@@ -6,9 +6,12 @@ const API = null; // later: URL of the new, separate Apps Script server
 const SAMPLE = {
   agent: { name: "James" },
   requests: [
-    { id: 1, title: "Send seller disclosure", addr: "22 Pine Rd, Warwick RI", status: "wait", va: "Janette", ask: "Janette asked: Which email should I send it to?", upd: "", waitSince: Date.now() - (3 * 60 + 12) * 6e4 },
-    { id: 2, title: "Order smoke inspection", addr: "14 Elm St, Cranston RI", status: "prog", va: "Jordan", upd: "Scheduled for Fri 12/04, 10 AM" },
-    { id: 3, title: "Update listing price", addr: "9 Oak Ave, Providence RI", status: "done", va: "Stephen", upd: "Completed Mon 12/01 · Price now $389,900" }
+    { id: 1, title: "Send seller disclosure", addr: "22 Pine Rd, Warwick RI", status: "wait", va: "Janette", ask: "Janette asked: Which email should I send it to?", upd: "", waitSince: Date.now() - (3 * 60 + 12) * 6e4,
+      hist: [[new Date("2026-12-01T09:05:00-05:00").getTime(), "You sent the request"], [new Date("2026-12-01T09:40:00-05:00").getTime(), "Janette picked it up"], [new Date("2026-12-01T14:20:00-05:00").getTime(), "Janette sent the seller disclosure draft to the attorney"], [Date.now() - (3 * 60 + 12) * 6e4, "Janette asked you: Which email should I send it to?"]] },
+    { id: 2, title: "Order smoke inspection", addr: "14 Elm St, Cranston RI", status: "prog", va: "Jordan", upd: "Scheduled for Fri 12/04, 10 AM",
+      hist: [[new Date("2026-12-02T15:10:00-05:00").getTime(), "You sent the request"], [new Date("2026-12-02T15:25:00-05:00").getTime(), "Jordan picked it up"], [new Date("2026-12-03T08:00:00-05:00").getTime(), "Jordan scheduled the inspection for Fri 12/04, 10 AM"]] },
+    { id: 3, title: "Update listing price", addr: "9 Oak Ave, Providence RI", status: "done", va: "Stephen", upd: "Completed Mon 12/01 · Price now $389,900",
+      hist: [[new Date("2026-11-30T11:00:00-05:00").getTime(), "You sent the request"], [new Date("2026-11-30T11:12:00-05:00").getTime(), "Stephen picked it up"], [new Date("2026-12-01T09:30:00-05:00").getTime(), "Stephen changed the price to $389,900 in MLS and TransactionDesk"], [new Date("2026-12-01T09:42:00-05:00").getTime(), "Stephen marked it Done"]] }
   ],
   deals: [
     { addr: "14 Elm St, Cranston RI", st: "uc", side: "Buy", price: "$342,000", dl: "Closing", date: "12/18/2026", agent: "James", va: "Jordan", stage: "Under Contract",
@@ -128,6 +131,7 @@ const views = {
       <div class="by">${x.va ? av(x.va, "sm") + `<span>Handled by ${esc(x.va)}</span>` : `<span>Waiting for a VA to pick it up</span>`}</div>
       ${x.meta ? `<div class="s" style="margin-top:8px">${esc(x.meta)}</div>` : ""}${x.upd ? `<p>${esc(x.upd)}</p>` : ""}${x.waitSince ? `<div class="waitline ${waitHrs(x.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(x.va)} has waited ${ago(x.waitSince)} for your answer</div>` : ""}${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}</div>
       ${x.status === "wait" ? `<button class="btn pri" onclick="openReply()">Reply to ${esc(x.va || "the team")}</button>` : ""}
+      ${x.hist && x.hist.length ? `<div class="grp"><div class="gh">History</div>${x.hist.slice().reverse().map(h => `<div class="task"><span class="dotl"></span><div><div class="tt">${esc(h[1])}</div><div class="s">${fmtET(h[0])}</div></div></div>`).join("")}</div>` : ""}
       <p class="note">Replies will go to the request card in KOS and an email copy to the team inbox (when connected).</p></div>`;
   },
   deals() {
@@ -242,6 +246,7 @@ function toggleMic() {
   rec.start(); $("#micb").textContent = "⏹ Stop"; $("#micb").classList.add("rec");
 }
 function stopMic() { if (rec) { try { rec.stop(); } catch (e) { } rec = null; } const b = $("#micb"); if (b) { b.textContent = "🎙 Talk"; b.classList.remove("rec"); } }
+const fmtET = v => { const d = new Date(v), p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "2-digit", day: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit" }).formatToParts(d).reduce((a, x) => (a[x.type] = x.value, a), {}); return `${p.month}/${p.day}/${p.year} · ${p.hour}:${p.minute} ${p.dayPeriod} ET`; };
 const fmtDT = v => { const d = new Date(v); return d.toLocaleString("en-US", { weekday: "short", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }); };
 
 async function send() {
@@ -250,17 +255,17 @@ async function send() {
   stopMic();
   if (replyId !== null) { // DEMO: reply to a VA question
     const r = SAMPLE.requests.find(x => x.id === replyId);
-    if (r) { r.ask = ""; r.waitSince = null; r.status = "prog"; r.upd = "You replied: " + text.slice(0, 60); latest = "Your reply was sent to " + r.va; }
+    if (r) { r.ask = ""; r.waitSince = null; r.status = "prog"; r.upd = "You replied: " + text.slice(0, 60); (r.hist = r.hist || []).push([Date.now(), "You replied: " + text.slice(0, 80)]); latest = "Your reply was sent to " + r.va; }
     closeSheet(); toast("Reply sent"); render(); return;
   }
   const when = sel.date ? "Needed by " + fmtDT(sel.date) : sel.urg === "Urgent" ? "Urgent · within 1 hour" : "Needed " + sel.urg.toLowerCase();
   const id = Date.now();
-  SAMPLE.requests.unshift({ id, title: text.length > 42 ? text.slice(0, 40) + "…" : (text || "Attachment"), addr: "New request", status: "new", va: "", meta: when, upd: "" });
+  SAMPLE.requests.unshift({ id, title: text.length > 42 ? text.slice(0, 40) + "…" : (text || "Attachment"), addr: "New request", status: "new", va: "", meta: when, upd: "", hist: [[Date.now(), "You sent the request"]] });
   latest = "Your request was sent to the team"; closeSheet(); toast("Request sent. A VA will pick it up."); go("#/requests");
   const delay = sel.urg === "Urgent" ? 4000 : 7000;
   setTimeout(() => { // DEMO: simulate a VA picking it up
     const r = SAMPLE.requests.find(x => x.id === id); if (!r) return;
-    r.status = "prog"; r.va = "Jordan"; r.upd = "Jordan picked this up"; latest = "Jordan is working on your request";
+    r.status = "prog"; r.va = "Jordan"; r.upd = "Jordan picked this up"; (r.hist = r.hist || []).push([Date.now(), "Jordan picked it up"]); latest = "Jordan is working on your request";
     toast("Jordan picked up your request"); render();
   }, delay);
 }
@@ -273,7 +278,7 @@ render();
 function beep() { try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.start(); o.stop(c.currentTime + .5); setTimeout(() => { const o2 = c.createOscillator(), g2 = c.createGain(); o2.connect(g2); g2.connect(c.destination); o2.frequency.value = 1175; g2.gain.setValueAtTime(.15, c.currentTime); g2.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o2.start(); o2.stop(c.currentTime + .5); }, 180); } catch (e) {} }
 function previewPush() {
   const r = SAMPLE.requests.find(x => x.id === 1); if (!r) return;
-  r.status = "wait"; r.waitSince = Date.now() - (3 * 60 + 12) * 6e4; r.ask = "Janette asked: Which email should I send it to?";
+  r.status = "wait"; r.waitSince = r.waitSince || Date.now() - (3 * 60 + 12) * 6e4; r.ask = "Janette asked: Which email should I send it to?";
   try { navigator.setAppBadge && navigator.setAppBadge(1); } catch (e) {}
   let n = document.getElementById("notif"); if (n) n.remove();
   n = document.createElement("div"); n.id = "notif"; n.className = "notif";
