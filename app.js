@@ -16,7 +16,18 @@ const SAMPLE = {
     { addr: "9 Oak Ave, Providence RI", st: "act", side: "List", price: "$389,900", dl: "Listed", date: "11/05/2026" },
     { addr: "71 Bay St, Narragansett RI", st: "soon", side: "Buy", price: "$528,000", dl: "Closing", date: "12/04/2026" }
   ],
-  prod: { closed: 14, goal: 20, vol: "$5.6M", uc: 5, buy: 8, list: 6, pending: 2 },
+  prod: {
+    year: 2026, level: "Level 6", split: "75/25", since: "Sep 2021",
+    kpi: [["Closed (sales + rental)", "16", "15 sales · 1 rental"], ["Volume (sale)", "$6.78M", "15 sales in 2026"], ["Net (sales + referrals)", "$105,489", "Lead agent net + referral"],
+          ["Under contract", "1", "$380K pending"], ["Active listings", "3", ""], ["Avg days on market", "60", "106.2% sale-to-list"]],
+    unitsByMonth: [0, 3, 2, 3, 3, 1, 3, 1, 1, 0, 3, 0],
+    volByMonth: [0, 0.8, 0.5, 1.2, 0.9, 0.7, 0.9, 0.3, 0.2, 0, 1.3, 0],
+    ucStage: [["Closing Prep", 1]], listStage: [["Listing Prep", 2], ["Coming Soon", 0], ["Active Listing", 1]],
+    mix: [["Buy", 13], ["List", 4], ["Referral", 1]],
+    area: [["Colchester CT", 2], ["Norwich CT", 2], ["Berlin CT", 1], ["West Haven CT", 1], ["Other", 9]],
+    deadlines: [["12/03/2026", "Closing · 64 Broadway Street"]],
+    years: [["2026", 16, "$6.78M", 12, 4, 1, "$105,489"], ["2025", 25.5, "$10.18M", 17, 10, 0, "$129,011"], ["2024", 24, "$5.95M", 17, 7, 0, "$80,470"], ["2023", 16, "$3.98M", 12, 4, 0, "—"], ["2022", 16, "$2.87M", 9, 11, 0, "—"]]
+  },
   va: { date: "Today, Tue 12/01 · Eastern time", list: [
     { n: "Jennifer", on: true, time: "2 PM - 10 PM", note: "Ends in 6h 30m", brk: "Break 6 PM - 6:30 PM", pct: 20 },
     { n: "Jordan", on: true, time: "9 AM - 5 PM", note: "Ends in 1h 30m", brk: "Break 2:30 PM - 3 PM", pct: 80 },
@@ -95,15 +106,23 @@ const views = {
       <div class="meta"><span>${x.side} · ${x.price}</span><span>${x.dl} ${x.date}</span></div></div>`).join("") + `</div>`;
   },
   production() {
-    const p = SAMPLE.prod, pc = Math.round(p.closed / p.goal * 100);
-    return header("My production") + `<div class="body"><div class="sub">2026 · Sample numbers</div>
-      <div class="stat"><div class="row"><span class="s">Sides closed vs goal</span><span class="s">${pc}%</span></div>
-        <div class="big">${p.closed} <small>of ${p.goal} sides</small></div><div class="meter"><i style="width:${pc}%"></i></div></div>
-      <div class="two"><div class="stat"><div class="s">Closed volume</div><div class="big" style="font-size:26px">${p.vol}</div></div>
-        <div class="stat"><div class="s">Under contract</div><div class="big" style="font-size:26px">${p.uc} deals</div></div>
-        <div class="stat"><div class="s">Buy sides</div><div class="big" style="font-size:26px">${p.buy}</div></div>
-        <div class="stat"><div class="s">List sides</div><div class="big" style="font-size:26px">${p.list}</div></div></div>
-      <div class="sub">December closings pending: ${p.pending} sides</div></div>`;
+    const p = SAMPLE.prod, M = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+    const bars = (arr, fmt) => { const mx = Math.max(...arr, 1); return `<div class="bars">${arr.map((v, i) => `<div class="bc"><span class="bv">${v ? fmt(v) : ""}</span><i style="height:${Math.round(v / mx * 100)}%"></i><span class="bm">${M[i]}</span></div>`).join("")}</div>`; };
+    const hb = rows => { const mx = Math.max(...rows.map(r => r[1]), 1); return rows.map(r => `<div class="hb"><span>${esc(r[0])}</span><div class="meter"><i style="width:${Math.round(r[1] / mx * 100)}%"></i></div><b>${r[1]}</b></div>`).join(""); };
+    return header("My production") + `<div class="body"><div class="demo2">Sample numbers</div>
+      <div class="stat prof">${av(SAMPLE.agent.name, "lg")}<div><div class="t">${esc(SAMPLE.agent.name)}</div><div class="s">${p.level} · ${p.split} split · With KEY since ${p.since}</div></div></div>
+      <div class="sec">${p.year} · this year</div>
+      <div class="kgrid">${p.kpi.map(k => `<div class="stat k"><div class="s">${k[0]}</div><div class="big sm">${k[1]}</div><div class="s">${k[2]}</div></div>`).join("")}</div>
+      <div class="stat"><div class="t">Closed units by month</div>${bars(p.unitsByMonth, v => v)}</div>
+      <div class="stat"><div class="t">Closed volume by month</div>${bars(p.volByMonth, v => "$" + v + "M")}</div>
+      <div class="stat"><div class="t">Under contract by stage</div>${hb(p.ucStage)}</div>
+      <div class="stat"><div class="t">Listings by stage</div>${hb(p.listStage)}</div>
+      <div class="stat"><div class="t">Deal mix</div>${hb(p.mix)}</div>
+      <div class="stat"><div class="t">Coverage area</div>${hb(p.area)}</div>
+      <div class="stat"><div class="row"><div class="t">Upcoming deadlines</div><span class="s">30 days</span></div>${p.deadlines.map(d => `<div class="s" style="margin-top:6px"><b>${d[0]}</b> ${esc(d[1])}</div>`).join("")}</div>
+      <div class="sec dark">Overall · all years</div>
+      <div class="stat" style="overflow-x:auto"><table class="yt"><tr><th>Year</th><th>Closed</th><th>Volume</th><th>Buy</th><th>List</th><th>Ref</th><th>Net</th></tr>
+        ${p.years.map(y => `<tr>${y.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div></div>`;
   },
   va() {
     const v = SAMPLE.va, on = v.list.filter(x => x.on).length;
