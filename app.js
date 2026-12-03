@@ -41,7 +41,8 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ini = n => n.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
 const av = (n, c = "") => `<div class="av ${c}">${esc(ini(n))}</div>`;
-const pill = { wait: ["p-wait", "Waiting on you"], prog: ["p-prog", "In progress"], done: ["p-done", "Done"],
+let latest = "Jordan is working on your request";
+const pill = { new: ["p-prog", "Sent"], wait: ["p-wait", "Waiting on you"], prog: ["p-prog", "In progress"], done: ["p-done", "Done"],
   uc: ["p-uc", "Under Contract"], act: ["p-act", "Active"], soon: ["p-soon", "Closing soon"] };
 
 let deferredInstall = null;
@@ -52,7 +53,7 @@ const standalone = () => matchMedia("(display-mode: standalone)").matches || nav
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
 
 function go(h) { // immediate "Opening…" feedback so a tap always feels registered
-  const o = document.createElement("div"); o.className = "opening"; o.textContent = "Opening…"; document.body.appendChild(o);
+  const o = document.createElement("div"); o.className = "opening"; o.textContent = "Opening…"; ($('#phone')||document.body).appendChild(o);
   setTimeout(() => { location.hash = h; o.remove(); window.scrollTo(0, 0); }, 150);
 }
 
@@ -66,7 +67,7 @@ const views = {
     const inst = standalone() ? "" : `<div class="install"><b>Install this app</b><div class="s">Put KEY Request on your phone like a normal app.</div>
       ${deferredInstall ? `<button class="btn pri" onclick="doInstall()">Install KEY Request</button>`
         : `<div class="s" style="margin-top:6px">iPhone: tap the Share button, then "Add to Home Screen".<br>Android: open the browser menu, then "Install app".</div>`}</div>`;
-    return `<div class="demo">Sample data · not connected yet</div>
+    return `<div class="demo">DEMO · sample data · not connected yet</div>
     <div class="hdr home"><div class="brand">KEY<small>REAL ESTATE</small></div>
       <div class="greet">${av(d.agent.name, "")}<span>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${esc(d.agent.name)}</span></div></div>
     <div class="body">
@@ -77,7 +78,7 @@ const views = {
         <button class="tile" onclick="go('#/production')"><span class="ico">↗</span>My production</button>
         <button class="tile" onclick="go('#/va')"><span class="ico">◷</span>VA schedule</button>
       </div>
-      <div class="latest"><small>Latest update</small>Jordan is working on your request</div>
+      <div class="latest"><small>Latest update</small>${esc(latest)}</div>
       ${inst}
     </div>`;
   },
@@ -87,16 +88,16 @@ const views = {
       r.map(x => `<button class="card ${x.status === "wait" ? "warn" : ""}" onclick="go('#/request/${x.id}')">
         <div class="row"><div><div class="t">${esc(x.title)}</div><div class="s">${esc(x.addr)}</div></div>
         <span class="pill ${pill[x.status][0]}">${pill[x.status][1]}</span></div>
-        <div class="by">${av(x.va, "sm")}<span>Handled by ${esc(x.va)}</span></div>
-        ${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}${x.upd ? `<div class="s" style="margin-top:8px">${esc(x.upd)}</div>` : ""}</button>`).join("") + `</div>`;
+        <div class="by">${x.va ? av(x.va, "sm") + `<span>Handled by ${esc(x.va)}</span>` : `<span>Waiting for a VA to pick it up</span>`}</div>
+        ${x.meta ? `<div class="s" style="margin-top:8px">${esc(x.meta)}</div>` : ""}${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}${x.upd ? `<div class="s" style="margin-top:8px">${esc(x.upd)}</div>` : ""}</button>`).join("") + `</div>`;
   },
   request(id) {
     const x = SAMPLE.requests.find(r => r.id == id); if (!x) return views.requests();
     return header("Request") + `<div class="body"><div class="card"><div class="row"><div><div class="t">${esc(x.title)}</div><div class="s">${esc(x.addr)}</div></div>
       <span class="pill ${pill[x.status][0]}">${pill[x.status][1]}</span></div>
-      <div class="by">${av(x.va, "sm")}<span>Handled by ${esc(x.va)}</span></div>
-      ${x.upd ? `<p>${esc(x.upd)}</p>` : ""}${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}</div>
-      ${x.status === "wait" ? `<button class="btn pri" onclick="openReply()">Reply to ${esc(x.va)}</button>` : ""}
+      <div class="by">${x.va ? av(x.va, "sm") + `<span>Handled by ${esc(x.va)}</span>` : `<span>Waiting for a VA to pick it up</span>`}</div>
+      ${x.meta ? `<div class="s" style="margin-top:8px">${esc(x.meta)}</div>` : ""}${x.upd ? `<p>${esc(x.upd)}</p>` : ""}${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}</div>
+      ${x.status === "wait" ? `<button class="btn pri" onclick="openReply()">Reply to ${esc(x.va || "the team")}</button>` : ""}
       <p class="note">Replies will go to the request card in KOS and an email copy to the team inbox (when connected).</p></div>`;
   },
   deals() {
@@ -142,23 +143,37 @@ window.addEventListener("hashchange", render);
 
 async function doInstall() { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; render(); }
 
-/* ---- New request / reply sheet ---- */
-let files = [], rec = null;
-function openSheet(title, ph, sendLabel) {
-  files = [];
-  const s = $("#sheet");
-  s.innerHTML = `<div class="panel"><h2>${title}</h2>
-    <textarea id="msg" placeholder="${ph}"></textarea>
+/* ---- New request / reply sheet (Option A: chips on one screen) ---- */
+let files = [], rec = null, sel = { type: "Deal", urg: "Urgent", when: "within 1 hour", date: "", prop: "" }, replyId = null;
+const TYPES = ["Deal", "Listing", "Marketing", "Client / Lead", "Other"];
+const URG = [["Urgent", "within 1 hour"], ["By end of day", "today"], ["Tomorrow", "tomorrow"], ["Next week", "next week"]];
+const chip = (label, on, fn, cls = "") => `<button class="chip ${cls} ${on ? "on" : ""}" onclick="${fn}">${label}</button>`;
+function sheetHTML() {
+  const reply = replyId !== null;
+  const urgChips = URG.map(u => chip(u[0] === "Urgent" ? `🔴 Urgent <small>· ${u[1]}</small>` : u[0], sel.urg === u[0] && !sel.date, `pickUrg('${u[0]}','${u[1]}')`, u[0] === "Urgent" ? "urg" : "")).join("")
+    + chip("📅 Pick a date…", !!sel.date, "pickDate()");
+  return `<div class="panel"><h2>${reply ? "Reply" : "New request"}</h2>
+    <textarea id="msg" placeholder="${reply ? "Type your answer…" : "Tell us what you need…"}">${esc(sheetText)}</textarea>
     <div class="acts"><button class="btn" id="micb" onclick="toggleMic()">🎙 Talk</button>
       <label class="btn" style="text-align:center;display:flex;align-items:center;justify-content:center">📎 Attach<input type="file" id="fi" multiple hidden onchange="addFiles(this)"></label></div>
-    <div class="files" id="fl"></div>
-    <button class="btn pri" onclick="send()">${sendLabel}</button>
+    <div class="files" id="fl">${files.map(f => "📎 " + esc(f.name)).join("  ")}</div>
+    ${reply ? "" : `<div class="lbl">What kind of request?</div><div class="chips">${TYPES.map(t => chip(t, sel.type === t, `pickType('${t}')`)).join("")}</div>
+    <div class="lbl">When do you need it?</div><div class="chips">${urgChips}</div>
+    ${sel.date ? `<input type="datetime-local" id="dt" class="dtin" value="${sel.date}" onchange="sel.date=this.value">` : ""}
+    <div class="lbl">Which property? (optional)</div>
+    <select id="prop" class="selbox" onchange="sel.prop=this.value"><option value="">Choose one of my deals</option>${SAMPLE.deals.map(d => `<option ${sel.prop === d.addr ? "selected" : ""}>${esc(d.addr)}</option>`).join("")}</select>`}
+    <button class="btn pri" style="margin-top:14px" onclick="send()">${reply ? "Send reply" : "Send request"}</button>
     <button class="link" style="width:100%;background:none;border:0" onclick="closeSheet()">Cancel</button>
     <div class="note" id="vn"></div></div>`;
-  s.hidden = false; s.onclick = e => { if (e.target === s) closeSheet(); };
 }
-const openNew = () => openSheet("New request", "Tell us what you need…", "Send request");
-const openReply = () => openSheet("Reply", "Type your answer…", "Send reply");
+let sheetText = "";
+function paint() { const m = $("#msg"); if (m) sheetText = m.value; $("#sheet").innerHTML = sheetHTML(); }
+function openSheet() { files = []; sheetText = ""; paint(); const s = $("#sheet"); s.hidden = false; s.onclick = e => { if (e.target === s) closeSheet(); }; }
+function openNew() { replyId = null; sel = { type: "Deal", urg: "Urgent", when: "within 1 hour", date: "", prop: "" }; openSheet(); }
+function openReply() { replyId = Number(location.hash.split("/")[2]); openSheet(); }
+function pickType(t) { sel.type = t; paint(); }
+function pickUrg(u, w) { sel.urg = u; sel.when = w; sel.date = ""; paint(); }
+function pickDate() { const d = new Date(Date.now() + 36e5); d.setMinutes(0); sel.date = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); sel.urg = "Date"; paint(); }
 function closeSheet() { stopMic(); $("#sheet").hidden = true; }
 function addFiles(i) { files = files.concat([...i.files]); $("#fl").textContent = files.map(f => "📎 " + f.name).join("  "); }
 
@@ -174,12 +189,27 @@ function toggleMic() {
   rec.start(); $("#micb").textContent = "⏹ Stop"; $("#micb").classList.add("rec");
 }
 function stopMic() { if (rec) { try { rec.stop(); } catch (e) { } rec = null; } const b = $("#micb"); if (b) { b.textContent = "🎙 Talk"; b.classList.remove("rec"); } }
+const fmtDT = v => { const d = new Date(v); return d.toLocaleString("en-US", { weekday: "short", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }); };
 
 async function send() {
   const text = $("#msg").value.trim();
   if (!text && !files.length) { toast("Please type or talk first."); return; }
-  if (!API) { toast("Preview only: sending is not connected yet."); return; }
-  /* later: POST {idToken, text, files} to the server; server emails the request to teamkey.re+tasks */
+  stopMic();
+  if (replyId !== null) { // DEMO: reply to a VA question
+    const r = SAMPLE.requests.find(x => x.id === replyId);
+    if (r) { r.ask = ""; r.status = "prog"; r.upd = "You replied: " + text.slice(0, 60); latest = "Your reply was sent to " + r.va; }
+    closeSheet(); toast("Reply sent"); render(); return;
+  }
+  const when = sel.date ? "Needed by " + fmtDT(sel.date) : sel.urg === "Urgent" ? "Urgent · within 1 hour" : "Needed " + sel.urg.toLowerCase();
+  const id = Date.now();
+  SAMPLE.requests.unshift({ id, title: text.length > 42 ? text.slice(0, 40) + "…" : (text || "Attachment"), addr: sel.prop || "No property selected", status: "new", va: "", meta: sel.type + " · " + when, upd: "" });
+  latest = "Your request was sent to the team"; closeSheet(); toast("Request sent. A VA will pick it up."); go("#/requests");
+  const delay = sel.urg === "Urgent" ? 4000 : 7000;
+  setTimeout(() => { // DEMO: simulate a VA picking it up
+    const r = SAMPLE.requests.find(x => x.id === id); if (!r) return;
+    r.status = "prog"; r.va = "Jordan"; r.upd = "Jordan picked this up"; latest = "Jordan is working on your request";
+    toast("Jordan picked up your request"); render();
+  }, delay);
 }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
