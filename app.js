@@ -6,15 +6,41 @@ const API = null; // later: URL of the new, separate Apps Script server
 const SAMPLE = {
   agent: { name: "James" },
   requests: [
-    { id: 1, title: "Send seller disclosure", addr: "22 Pine Rd, Warwick RI", status: "wait", va: "Janette", ask: "Janette asked: Which email should I send it to?", upd: "" },
+    { id: 1, title: "Send seller disclosure", addr: "22 Pine Rd, Warwick RI", status: "wait", va: "Janette", ask: "Janette asked: Which email should I send it to?", upd: "", waitSince: Date.now() - (3 * 60 + 12) * 6e4 },
     { id: 2, title: "Order smoke inspection", addr: "14 Elm St, Cranston RI", status: "prog", va: "Jordan", upd: "Scheduled for Fri 12/04, 10 AM" },
     { id: 3, title: "Update listing price", addr: "9 Oak Ave, Providence RI", status: "done", va: "Stephen", upd: "Completed Mon 12/01 · Price now $389,900" }
   ],
   deals: [
-    { addr: "14 Elm St, Cranston RI", st: "uc", side: "Buy", price: "$342,000", dl: "Closing", date: "12/18/2026" },
-    { addr: "22 Pine Rd, Warwick RI", st: "uc", side: "List", price: "$415,000", dl: "Closing", date: "12/22/2026" },
-    { addr: "9 Oak Ave, Providence RI", st: "act", side: "List", price: "$389,900", dl: "Listed", date: "11/05/2026" },
-    { addr: "71 Bay St, Narragansett RI", st: "soon", side: "Buy", price: "$528,000", dl: "Closing", date: "12/04/2026" }
+    { addr: "14 Elm St, Cranston RI", st: "uc", side: "Buy", price: "$342,000", dl: "Closing", date: "12/18/2026", agent: "James", va: "Jordan", stage: "Under Contract",
+      groups: [
+        ["Key Dates", [["Contract signed", "11/12/2026"], ["Inspection", "11/20/2026"], ["Appraisal", ""], ["Financing commitment", "12/03/2026"], ["Closing", "12/18/2026"]]],
+        ["Price and Money", [["Purchase price", "$342,000"], ["Escrow deposit", "$5,000"], ["Seller credit", ""]]],
+        ["People", [["Seller agent", "Pat Lee (sample)"], ["Lender", "Sample Mortgage Co."], ["Buyer attorney", ""]]],
+        ["Property", [["Type", "Single family"], ["Links", "Transaction Desk"]]]],
+      tasks: [["Schedule final walkthrough", "12/16/2026", "Jordan"], ["Send closing disclosure to attorney", "12/10/2026", "Jordan"], ["Confirm utilities transfer", "12/14/2026", "Cherry"]],
+      act: [["Wed 12/02", "Jordan", "Smoke inspection ordered"], ["Mon 11/30", "Cherry", "Financing commitment received"], ["Thu 11/12", "Jordan", "Contract uploaded"]] },
+    { addr: "22 Pine Rd, Warwick RI", st: "uc", side: "List", price: "$415,000", dl: "Closing", date: "12/22/2026", agent: "James", va: "Janette", stage: "Under Contract",
+      groups: [
+        ["Key Dates", [["Contract signed", "11/20/2026"], ["Inspection", "11/27/2026"], ["Appraisal", "12/08/2026"], ["Closing", "12/22/2026"]]],
+        ["Price and Money", [["List price", "$415,000"], ["Sale price", "$410,000"], ["Escrow deposit", "$5,000"]]],
+        ["People", [["Buyer agent", "Sam Ortiz (sample)"], ["Seller attorney", "Rossi Law (sample)"], ["Lender", ""]]],
+        ["Property", [["Type", "Single family"], ["Links", "Transaction Desk"]]]],
+      tasks: [["Send seller disclosure", "12/03/2026", "Janette"], ["Order payoff letter", "12/10/2026", "Janette"]],
+      act: [["Tue 12/01", "Janette", "Asked you which email to send the seller disclosure to"], ["Fri 11/27", "Stephen", "Inspection completed"], ["Fri 11/20", "Janette", "Contract uploaded"]] },
+    { addr: "9 Oak Ave, Providence RI", st: "act", side: "List", price: "$389,900", dl: "Listed", date: "11/05/2026", agent: "James", va: "Stephen", stage: "Active",
+      groups: [
+        ["Key Dates", [["Listing agreement", "10/20/2026"], ["Active date", "11/05/2026"], ["Open house", "11/14/2026"], ["Expiration", "04/20/2027"]]],
+        ["Listing price", [["List price", "$389,900"], ["Previous price", "$399,000"]]],
+        ["Listing info", [["MLS #", ""], ["Days on market", "28"], ["Type", "Condo"], ["Links", "Transaction Desk"]]]],
+      tasks: [["Review showing feedback", "12/07/2026", "Stephen"]],
+      act: [["Mon 12/01", "Stephen", "Price changed to $389,900"], ["Sat 11/14", "Stephen", "Open house posted"]] },
+    { addr: "71 Bay St, Narragansett RI", st: "soon", side: "Buy", price: "$528,000", dl: "Closing", date: "12/04/2026", agent: "James", va: "Cherry", stage: "Closing soon",
+      groups: [
+        ["Key Dates", [["Contract signed", "10/28/2026"], ["Inspection", "11/05/2026"], ["Closing", "12/04/2026"]]],
+        ["Price and Money", [["Purchase price", "$528,000"], ["Escrow deposit", "$10,000"]]],
+        ["People", [["Lender", "Sample Bank"], ["Buyer attorney", "Gray Law (sample)"]]]],
+      tasks: [["Final walkthrough", "12/03/2026", "Cherry"], ["Confirm wire instructions with attorney", "12/03/2026", "Cherry"]],
+      act: [["Wed 12/02", "Cherry", "Clear to close received"], ["Mon 11/30", "Cherry", "Appraisal received"]] }
   ],
   prod: {
     year: 2026, level: "Level 6", split: "75/25", since: "Sep 2021",
@@ -37,6 +63,8 @@ const SAMPLE = {
   ] }
 };
 
+const ago = ms => { const m = Math.floor((Date.now() - ms) / 6e4); if (m < 60) return m + " min"; const h = Math.floor(m / 60); if (h < 24) return h + (h === 1 ? " hour" : " hours"); const d = Math.floor(h / 24); return d + (d === 1 ? " day" : " days"); };
+const waitHrs = ms => (Date.now() - ms) / 36e5;
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ini = n => n.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
@@ -90,22 +118,42 @@ const views = {
         <div class="row"><div><div class="t">${esc(x.title)}</div><div class="s">${esc(x.addr)}</div></div>
         <span class="pill ${pill[x.status][0]}">${pill[x.status][1]}</span></div>
         <div class="by">${x.va ? av(x.va, "sm") + `<span>Handled by ${esc(x.va)}</span>` : `<span>Waiting for a VA to pick it up</span>`}</div>
-        ${x.meta ? `<div class="s" style="margin-top:8px">${esc(x.meta)}</div>` : ""}${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}${x.upd ? `<div class="s" style="margin-top:8px">${esc(x.upd)}</div>` : ""}</button>`).join("") + `</div>`;
+        ${x.meta ? `<div class="s" style="margin-top:8px">${esc(x.meta)}</div>` : ""}${x.waitSince ? `<div class="waitline ${waitHrs(x.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(x.va)} has waited ${ago(x.waitSince)} for your answer</div>` : ""}${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}${x.upd ? `<div class="s" style="margin-top:8px">${esc(x.upd)}</div>` : ""}</button>`).join("") + `</div>`;
   },
   request(id) {
     const x = SAMPLE.requests.find(r => r.id == id); if (!x) return views.requests();
     return header("Request") + `<div class="body"><div class="card"><div class="row"><div><div class="t">${esc(x.title)}</div><div class="s">${esc(x.addr)}</div></div>
       <span class="pill ${pill[x.status][0]}">${pill[x.status][1]}</span></div>
       <div class="by">${x.va ? av(x.va, "sm") + `<span>Handled by ${esc(x.va)}</span>` : `<span>Waiting for a VA to pick it up</span>`}</div>
-      ${x.meta ? `<div class="s" style="margin-top:8px">${esc(x.meta)}</div>` : ""}${x.upd ? `<p>${esc(x.upd)}</p>` : ""}${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}</div>
+      ${x.meta ? `<div class="s" style="margin-top:8px">${esc(x.meta)}</div>` : ""}${x.upd ? `<p>${esc(x.upd)}</p>` : ""}${x.waitSince ? `<div class="waitline ${waitHrs(x.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(x.va)} has waited ${ago(x.waitSince)} for your answer</div>` : ""}${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}</div>
       ${x.status === "wait" ? `<button class="btn pri" onclick="openReply()">Reply to ${esc(x.va || "the team")}</button>` : ""}
       <p class="note">Replies will go to the request card in KOS and an email copy to the team inbox (when connected).</p></div>`;
   },
   deals() {
     const d = SAMPLE.deals;
-    return header("My deals") + `<div class="body"><div class="sub">${d.length} active deals</div>` + d.map(x => `<div class="card">
+    return header("My deals") + `<div class="body"><div class="sub">${d.length} active deals · tap one for everything</div>` + d.map((x, i) => {
+      const w = SAMPLE.requests.find(r => r.addr === x.addr && r.waitSince);
+      return `<button class="card" onclick="go('#/deal/${i}')">
       <div class="row"><div class="t">${esc(x.addr)}</div><span class="pill ${pill[x.st][0]}">${pill[x.st][1]}</span></div>
-      <div class="meta"><span>${x.side} · ${x.price}</span><span>${x.dl} ${x.date}</span></div></div>`).join("") + `</div>`;
+      <div class="meta"><span>${x.side} · ${x.price}</span><span>${x.dl} ${x.date}</span></div>
+      ${w ? `<div class="waitline ${waitHrs(w.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(w.va)} has waited ${ago(w.waitSince)} for your answer</div>` : ""}</button>`; }).join("") + `</div>`;
+  },
+  deal(i) {
+    const x = SAMPLE.deals[i]; if (!x) return views.deals();
+    const reqs = SAMPLE.requests.filter(r => r.addr === x.addr), w = reqs.find(r => r.waitSince);
+    return header("Deal") + `<div class="body">
+      <div class="card" style="cursor:default"><div class="row"><div class="t">${esc(x.addr)}</div><span class="pill ${pill[x.st][0]}">${pill[x.st][1]}</span></div>
+        <div class="two2"><div>${av(x.agent, "sm")}<span><small>Agent</small>${esc(x.agent)}</span></div><div>${av(x.va, "sm")}<span><small>VA</small>${esc(x.va)}</span></div></div>
+        <div class="kv"><span>Side</span><b>${x.side}</b></div><div class="kv"><span>Property stage</span><b>${esc(x.stage)}</b></div></div>
+      ${w ? `<div class="card warn" style="cursor:default"><div class="waitline ${waitHrs(w.waitSince) >= 2 ? "hot" : ""}" style="margin:0 0 6px">⏱ ${esc(w.va)} has waited ${ago(w.waitSince)} for your answer</div>
+        <div class="t">${esc(w.title)}</div><div class="ask">${esc(w.ask)}</div><button class="btn pri" style="margin-top:10px" onclick="openReply(${w.id})">Reply to ${esc(w.va)}</button></div>` : ""}
+      ${x.groups.map(g => { const rows = g[1].filter(r => r[1]); return rows.length ? `<div class="grp"><div class="gh">${g[0]}</div>${rows.map(r => `<div class="kv"><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join("")}</div>` : ""; }).join("")}
+      <div class="grp"><div class="gh">Pending tasks <span class="cnt">${x.tasks.length}</span></div>
+        ${x.tasks.map(t => { const od = new Date(t[1]) < new Date(new Date().toDateString()); return `<div class="task"><span class="bx"></span><div><div class="tt">${esc(t[0])}</div><div class="s">Due ${t[1]}${od ? ' · <b style="color:var(--red)">Overdue</b>' : ""} · ${av(t[2], "xs")} ${esc(t[2])}</div></div></div>`; }).join("")}</div>
+      <div class="grp"><div class="gh">Requests for this property <span class="cnt">${reqs.length}</span></div>
+        ${reqs.length ? reqs.map(r => `<button class="task rq" onclick="go('#/request/${r.id}')"><div style="flex:1"><div class="tt">${esc(r.title)}</div><div class="s">${esc(r.va ? "Handled by " + r.va : "Waiting for a VA")}</div></div><span class="pill ${pill[r.status][0]}">${pill[r.status][1]}</span></button>`).join("") : `<div class="s" style="padding:8px 0">No requests yet.</div>`}</div>
+      <div class="grp"><div class="gh">Updates</div>
+        ${x.act.map(a => `<div class="task"><span class="dotl"></span><div><div class="tt">${esc(a[2])}</div><div class="s">${a[0]} · ${esc(a[1])}</div></div></div>`).join("")}</div></div>`;
   },
   production() {
     const p = SAMPLE.prod, M = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
@@ -174,7 +222,7 @@ let sheetText = "";
 function paint() { const m = $("#msg"); if (m) sheetText = m.value; $("#sheet").innerHTML = sheetHTML(); }
 function openSheet() { files = []; sheetText = ""; paint(); const s = $("#sheet"); s.hidden = false; s.onclick = e => { if (e.target === s) closeSheet(); }; }
 function openNew() { replyId = null; sel = { type: "Deal", urg: "Urgent", when: "within 1 hour", date: "", prop: "" }; openSheet(); }
-function openReply() { replyId = Number(location.hash.split("/")[2]); openSheet(); }
+function openReply(id) { replyId = id !== undefined ? id : Number(location.hash.split("/")[2]); openSheet(); }
 function pickType(t) { sel.type = t; paint(); }
 function pickUrg(u, w) { sel.urg = u; sel.when = w; sel.date = ""; paint(); }
 function pickDate() { const d = new Date(Date.now() + 36e5); d.setMinutes(0); sel.date = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); sel.urg = "Date"; paint(); }
@@ -201,7 +249,7 @@ async function send() {
   stopMic();
   if (replyId !== null) { // DEMO: reply to a VA question
     const r = SAMPLE.requests.find(x => x.id === replyId);
-    if (r) { r.ask = ""; r.status = "prog"; r.upd = "You replied: " + text.slice(0, 60); latest = "Your reply was sent to " + r.va; }
+    if (r) { r.ask = ""; r.waitSince = null; r.status = "prog"; r.upd = "You replied: " + text.slice(0, 60); latest = "Your reply was sent to " + r.va; }
     closeSheet(); toast("Reply sent"); render(); return;
   }
   const when = sel.date ? "Needed by " + fmtDT(sel.date) : sel.urg === "Urgent" ? "Urgent · within 1 hour" : "Needed " + sel.urg.toLowerCase();
