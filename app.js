@@ -108,6 +108,7 @@ const views = {
         <button class="tile" onclick="go('#/va')"><span class="ico">◷</span>VA schedule</button>
       </div>
       <div class="latest"><small>Latest update</small>${esc(latest)}</div>
+      <button class="demobtn" onclick="previewPush()">▶ Demo: a VA sends you a question (notification preview)</button>
       ${inst}
     </div>`;
   },
@@ -266,3 +267,19 @@ async function send() {
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
 render();
+
+
+// ---- Demo preview of a push notification + red badge (real app: sent by the server as a web push) ----
+function beep() { try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.start(); o.stop(c.currentTime + .5); setTimeout(() => { const o2 = c.createOscillator(), g2 = c.createGain(); o2.connect(g2); g2.connect(c.destination); o2.frequency.value = 1175; g2.gain.setValueAtTime(.15, c.currentTime); g2.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o2.start(); o2.stop(c.currentTime + .5); }, 180); } catch (e) {} }
+function previewPush() {
+  const r = SAMPLE.requests.find(x => x.id === 1); if (!r) return;
+  r.status = "wait"; r.waitSince = Date.now() - (3 * 60 + 12) * 6e4; r.ask = "Janette asked: Which email should I send it to?";
+  try { navigator.setAppBadge && navigator.setAppBadge(1); } catch (e) {}
+  let n = document.getElementById("notif"); if (n) n.remove();
+  n = document.createElement("div"); n.id = "notif"; n.className = "notif";
+  n.innerHTML = `<div class="nic">KEY</div><div class="ntx"><div class="nh"><b>KEY Request</b><span>now</span></div><div class="nt">Janette is waiting for your answer</div><div class="ns">22 Pine Rd · waiting 3 hours · "Which email should I send it to?"</div></div><span class="nbadge">1</span>`;
+  n.onclick = () => { n.remove(); try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch (e) {} go("#/request/1"); };
+  document.getElementById("phone").appendChild(n); beep();
+  setTimeout(() => { if (n.parentNode) n.classList.add("out"); }, 9000); setTimeout(() => n.remove(), 9500);
+  render();
+}
