@@ -150,18 +150,19 @@ const URG = [["Urgent", "within 1 hour"], ["By end of day", "today"], ["Tomorrow
 const chip = (label, on, fn, cls = "") => `<button class="chip ${cls} ${on ? "on" : ""}" onclick="${fn}">${label}</button>`;
 function sheetHTML() {
   const reply = replyId !== null;
-  const urgChips = URG.map(u => chip(u[0] === "Urgent" ? `🔴 Urgent <small>· ${u[1]}</small>` : u[0], sel.urg === u[0] && !sel.date, `pickUrg('${u[0]}','${u[1]}')`, u[0] === "Urgent" ? "urg" : "")).join("")
-    + chip("📅 Pick a date…", !!sel.date, "pickDate()");
+  const T = (ico, name, sub, u, w, on, cls = "") => `<button class="tile2 ${cls} ${on ? "on" : ""}" onclick="pickUrg('${u}','${w}')"><span>${ico}</span>${name}${sub ? `<small>${sub}</small>` : ""}</button>`;
   return `<div class="panel"><h2>${reply ? "Reply" : "New request"}</h2>
     <textarea id="msg" placeholder="${reply ? "Type your answer…" : "Tell us what you need…"}">${esc(sheetText)}</textarea>
     <div class="acts"><button class="btn" id="micb" onclick="toggleMic()">🎙 Talk</button>
       <label class="btn" style="text-align:center;display:flex;align-items:center;justify-content:center">📎 Attach<input type="file" id="fi" multiple hidden onchange="addFiles(this)"></label></div>
     <div class="files" id="fl">${files.map(f => "📎 " + esc(f.name)).join("  ")}</div>
-    ${reply ? "" : `<div class="lbl">What kind of request?</div><div class="chips">${TYPES.map(t => chip(t, sel.type === t, `pickType('${t}')`)).join("")}</div>
-    <div class="lbl">When do you need it?</div><div class="chips">${urgChips}</div>
-    ${sel.date ? `<input type="datetime-local" id="dt" class="dtin" value="${sel.date}" onchange="sel.date=this.value">` : ""}
-    <div class="lbl">Which property? (optional)</div>
-    <select id="prop" class="selbox" onchange="sel.prop=this.value"><option value="">Choose one of my deals</option>${SAMPLE.deals.map(d => `<option ${sel.prop === d.addr ? "selected" : ""}>${esc(d.addr)}</option>`).join("")}</select>`}
+    ${reply ? "" : `<div class="lbl">When do you need it?</div>
+    <div class="sq2">${T("⚡", "Urgent", "within 1 hour", "Urgent", "within 1 hour", sel.urg === "Urgent" && !sel.date, "urg")}
+      ${T("🕔", "By end of day", "", "By end of day", "today", sel.urg === "By end of day" && !sel.date)}
+      ${T("🌅", "Tomorrow", "", "Tomorrow", "tomorrow", sel.urg === "Tomorrow" && !sel.date)}
+      ${T("🗓", "Next week", "", "Next week", "next week", sel.urg === "Next week" && !sel.date)}</div>
+    <button class="tile2 wide ${sel.date ? "on" : ""}" onclick="pickDate()"><span style="font-size:20px">📅</span>Pick a date and time</button>
+    ${sel.date ? `<input type="datetime-local" id="dt" class="dtin" value="${sel.date}" onchange="sel.date=this.value">` : ""}`}
     <button class="btn pri" style="margin-top:14px" onclick="send()">${reply ? "Send reply" : "Send request"}</button>
     <button class="link" style="width:100%;background:none;border:0" onclick="closeSheet()">Cancel</button>
     <div class="note" id="vn"></div></div>`;
@@ -202,7 +203,7 @@ async function send() {
   }
   const when = sel.date ? "Needed by " + fmtDT(sel.date) : sel.urg === "Urgent" ? "Urgent · within 1 hour" : "Needed " + sel.urg.toLowerCase();
   const id = Date.now();
-  SAMPLE.requests.unshift({ id, title: text.length > 42 ? text.slice(0, 40) + "…" : (text || "Attachment"), addr: sel.prop || "No property selected", status: "new", va: "", meta: sel.type + " · " + when, upd: "" });
+  SAMPLE.requests.unshift({ id, title: text.length > 42 ? text.slice(0, 40) + "…" : (text || "Attachment"), addr: "New request", status: "new", va: "", meta: when, upd: "" });
   latest = "Your request was sent to the team"; closeSheet(); toast("Request sent. A VA will pick it up."); go("#/requests");
   const delay = sel.urg === "Urgent" ? 4000 : 7000;
   setTimeout(() => { // DEMO: simulate a VA picking it up
