@@ -30,7 +30,7 @@ const SAMPLE = {
   },
   va: { date: "Today, Tue 12/01 · Eastern time", list: [
     { n: "Jennifer", on: true, time: "2 PM - 10 PM", note: "Ends in 6h 30m", brk: "Break 6 PM - 6:30 PM", pct: 20 },
-    { n: "Jordan", on: true, time: "9 AM - 5 PM", note: "Ends in 1h 30m", brk: "Break 2:30 PM - 3 PM", pct: 80 },
+    { n: "Jordan", on: true, onBreak: true, back: "3:00 PM", time: "9 AM - 5 PM", note: "Shift ends 5 PM", brk: "Break 2:30 PM - 3:00 PM", pct: 80 },
     { n: "Cherry", on: true, time: "11 AM - 7 PM", note: "Ends in 3h 30m", brk: "", pct: 50 },
     { n: "Stephen", on: true, time: "10 AM - 6 PM", note: "Ends in 2h 30m", brk: "Break 2 PM - 2:30 PM", pct: 70 },
     { n: "Janette", on: false }
@@ -127,9 +127,11 @@ const views = {
         ${p.years.map(y => `<tr>${y.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div></div>`;
   },
   va() {
-    const v = SAMPLE.va, on = v.list.filter(x => x.on).length;
-    return header("VA schedule") + `<div class="body"><div class="sub">${v.date} · ${on} on shift</div><div class="vagrid">` +
-      v.list.map(x => x.on ? `<div class="va"><div class="nm">${av(x.n, "lg")}${esc(x.n)}</div><span class="tag">On shift</span>
+    const v = SAMPLE.va, brk = v.list.filter(x => x.onBreak).length, on = v.list.filter(x => x.on && !x.onBreak).length;
+    return header("VA schedule") + `<div class="body"><div class="sub">${v.date} · ${on} on shift${brk ? " · " + brk + " on break" : ""}</div><div class="vagrid">` +
+      v.list.map(x => x.onBreak ? `<div class="va brk"><div class="nm">${av(x.n, "lg")}${esc(x.n)}</div><span class="tag bt">☕ ON BREAK</span>
+        <div class="backbox"><small>Back at</small>${x.back}</div><div class="s" style="margin-top:6px">${x.brk}</div><div class="s">Shift ${x.time}</div></div>`
+      : x.on ? `<div class="va"><div class="nm">${av(x.n, "lg")}${esc(x.n)}</div><span class="tag">On shift</span>
         <div><b>${x.time}</b></div><div class="meter"><i style="width:${x.pct}%"></i></div><div class="s">${x.note}</div>${x.brk ? `<div class="s">${x.brk}</div>` : ""}</div>`
         : `<div class="va off"><div class="nm">${av(x.n, "sm")}${esc(x.n)}</div><span class="s">Day off</span></div>`).join("") + `</div></div>`;
   }
