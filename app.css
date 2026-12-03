@@ -94,3 +94,6 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 .tile2.on::after{content:"✓";position:absolute;top:8px;right:10px;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--teal);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .tile2.urg.on::after{color:var(--red)}
 .tile2.wide.on::after{top:50%;transform:translateY(-50%)}
+
+.av{overflow:hidden}.av img{width:100%;height:100%;object-fit:cover;display:block}
+.va .av.lg{width:56px;height:56px;border:2px solid var(--teal-l)}
