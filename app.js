@@ -152,7 +152,26 @@ function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = fal
 
 /* ---- Goals (stored on this phone/app, not in KOS). Formulas are written out in the chat for review. ---- */
 let goalTab = "me";
-function setGoalTab(t) { goalTab = t; render(); }
+function setGoalTab(t) { goalTab = t; render(); if (t === "agents") loadAgentGoals(); }
+async function loadAgentGoals() { try { const r = await call({ action: "agentGoals" }); if (r && r.ok) { SAMPLE.agentsG = { list: r.agents || [], edit: !!r.canEdit }; } else SAMPLE.agentsG = { err: true, list: [] }; } catch (e) { SAMPLE.agentsG = { err: true, list: [] }; } if (location.hash === "#/goal") render(); }
+async function editAgentGoal(i) {
+  const g = SAMPLE.agentsG; if (!g || !g.edit) return; const a = g.list[i]; if (!a) return;
+  const u = prompt("Units goal for " + a.name, a.goalU || ""); if (u === null) return;
+  const v = prompt("Volume goal for " + a.name + " (numbers only, like 4000000)", a.goalV || ""); if (v === null) return;
+  const r = await call({ action: "setAgentGoal", name: a.name, u: Number(u), v: Number(String(v).replace(/[^0-9.]/g, "")) });
+  if (r && r.ok) loadAgentGoals(); else alert("Could not save. Check the numbers.");
+}
+function goalTabs(on) { const t = [["me", "Personal"], ["team", "Team"], ["agents", "Agents"]]; return `<div class="gtabs">${t.map(x => `<button class="${on === x[0] ? "on" : ""}" onclick="setGoalTab('${x[0]}')">${x[1]}</button>`).join("")}</div>`; }
+function agentsView() {
+  const g = SAMPLE.agentsG;
+  if (!g) { loadAgentGoals(); return `<div class="card" style="cursor:default"><div class="t">Loading agents…</div></div>`; }
+  if (g.err) return `<div class="card" style="cursor:default"><div class="t">Could not load the agents</div><div class="s">Close the app and open it again.</div></div>`;
+  const col = (v, x) => v >= x ? "#2e9e5b" : "#c9645a", txt = (v, x) => v >= x ? "#1d7a44" : "#b0453b";
+  const bar = (v, x) => `<div class="gbar" style="margin:3px 0"><i style="width:${Math.min(100, v / x * 100)}%;background:${col(v, x)}"></i></div>`;
+  const rows = g.list.map((a, i) => a.goalU ? `<div class="arow" ${g.edit ? `onclick="editAgentGoal(${i})"` : ""}><b>${esc(a.name)}</b><div><div class="s" style="color:${txt(a.u, a.goalU)}">${Math.round(a.u * 10) / 10} of ${a.goalU}</div>${bar(a.u, a.goalU)}</div><div><div class="s" style="color:${txt(a.v, a.goalV)}">${moneyS(a.v)} of ${moneyS(a.goalV)}</div>${bar(a.v, a.goalV)}</div></div>`
+    : `<div class="arow" ${g.edit ? `onclick="editAgentGoal(${i})"` : ""}><b>${esc(a.name)}</b><div class="s" style="grid-column:2/4">No goal set${g.edit ? " · tap to set" : ""}</div></div>`).join("");
+  return `<div class="card" style="padding:8px 12px"><div class="arow ahd"><span>Agent</span><span>Units</span><span>Volume</span></div>${rows}</div><div class="s" style="padding:8px 0">${g.edit ? "Tap an agent to set or change the goal. " : ""}Closed sales only, this year.</div>`;
+}
 const goalKey = () => "goal:" + (AUTH.viewAs || AUTH.name || SAMPLE.agent.full || "x");
 function getGoal() { const g = SAMPLE.goal; return g && g.u > 0 && g.v > 0 ? g : null; }
 async function saveGoal() { const u = parseFloat($("#gU").value), v = parseFloat($("#gV").value); if (!(u > 0) || !(v > 0)) { toast("Please enter both numbers."); return; } toast("Saving…"); try { const j = await call({ action: "setGoal", u, v }); if (j && j.ok) { SAMPLE.goal = j.goal; saveSnap(); } else { toast("Could not save. Try again."); return; } } catch (e) { toast("Could not save. Check your connection."); return; } render(); }
@@ -328,9 +347,10 @@ const views = {
   },
   goal() {
     const p = SAMPLE.prod;
-    if ((!p || !p.closed) && SAMPLE.team) return header("My goal") + `<div class="body">${goalBody(teamStats(), true)}</div>`;
+    if ((!p || !p.closed) && SAMPLE.team) return header("My goal") + `<div class="body">${goalTabs(goalTab === "agents" ? "agents" : "team")}${goalTab === "agents" ? agentsView() : goalBody(teamStats(), true)}</div>`;
     if (!p || !p.closed) return header("My goal") + `<div class="body"><div class="card" style="cursor:default"><div class="t">Loading your numbers…</div><div class="s">Close the app and open it again if this stays.</div></div></div>`;
-    const tabs = SAMPLE.team ? `<div class="gtabs"><button class="${goalTab === "me" ? "on" : ""}" onclick="setGoalTab('me')">Personal goal</button><button class="${goalTab === "team" ? "on" : ""}" onclick="setGoalTab('team')">Team goal</button></div>` : "";
+    const tabs = SAMPLE.team ? goalTabs(goalTab) : "";
+    if (goalTab === "agents" && SAMPLE.team) return header("My goal") + `<div class="body">${tabs}${agentsView()}</div>`;
     if (goalTab === "team" && SAMPLE.team) return header("My goal") + `<div class="body">${tabs}${goalBody(teamStats(), true)}</div>`;
     const g = getGoal();
     if (!g) return header("Set your goals") + `<div class="body">${tabs}<div class="card gcard"><svg class="gic64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#fdf0d8"/><circle cx="32" cy="32" r="20" fill="none" stroke="#d9a233" stroke-width="4"/><circle cx="32" cy="32" r="11" fill="none" stroke="#d9a233" stroke-width="4"/><circle cx="32" cy="32" r="3.5" fill="#d9a233"/><path d="M32 32L50 14" stroke="#26343a" stroke-width="3" stroke-linecap="round"/></svg><div class="gt">Welcome, ${esc(SAMPLE.agent.name)}</div><div class="s">Set your goals for ${p.year}. You can change them later.</div></div>
