@@ -21,7 +21,7 @@ async function enter(token, session) {
     const pre = Promise.all([call({ action: "agents" }).catch(() => ({})), call({ action: "deals" }).catch(() => ({})), call({ action: "production" }).catch(() => ({})), call({ action: "schedule" }).catch(() => ({}))]);
     let j = await call({ action: "whoami" });
     if (!j.ok && AUTH.viewAs) { AUTH.viewAs = null; ss("va", null); j = await call({ action: "whoami" }); }
-    if (!j.ok) { AUTH.token = null; ss("tok", null); if (["BAD_SESSION", "SESSION_EXPIRED", "NO_ACCESS"].includes(j.error)) { AUTH.session = null; ls("sess", null); } AUTH.err = ["BAD_SESSION", "SESSION_EXPIRED"].includes(j.error) ? "" : j.error === "NO_ACCESS" ? "This email is not on the Team KEY access list. Please contact Jen." : j.error === "TOKEN_EXPIRED" ? "" : "Sign-in did not work (" + j.error + "). Please try again."; }
+    if (!j.ok) { AUTH.token = null; ss("tok", null); if (["BAD_SESSION", "SESSION_EXPIRED", "NO_ACCESS"].includes(j.error)) ls("sess", null); AUTH.session = null; AUTH.err = ["BAD_SESSION", "SESSION_EXPIRED"].includes(j.error) ? "" : j.error === "NO_ACCESS" ? "This email is not on the Team KEY access list. Please contact Jen." : j.error === "TOKEN_EXPIRED" ? "" : "Sign-in did not work (" + j.error + "). Please try again."; }
     else {
       if (j.session) { AUTH.session = j.session; ls("sess", j.session); }
       AUTH.name = j.name || ""; AUTH.role = j.role; AUTH.canViewAs = !!j.canViewAs; SAMPLE.agent.full = (j.viewingAs || j.name || ""); SAMPLE.agent.name = SAMPLE.agent.full.split(" ")[0] || "there";
@@ -32,7 +32,7 @@ async function enter(token, session) {
       if (d.ok) SAMPLE.deals = d.deals; else SAMPLE.dealsErr = true;
       if (p.ok) SAMPLE.prod = p.production; else SAMPLE.prodErr = true;
     }
-  } catch (e) { AUTH.token = null; ss("tok", null); AUTH.err = "The server is slow or there is no connection. Please try again."; }
+  } catch (e) { AUTH.token = null; AUTH.session = null; ss("tok", null); AUTH.err = "The server is slow or there is no connection. Please try again."; }
   AUTH.busy = false; render();
 }
 async function setViewAs(email) { AUTH.viewAs = email || null; ss("va", email || null); await enter(AUTH.token, AUTH.session); }
@@ -246,7 +246,7 @@ const views = {
 };
 
 function render() {
-  if (!AUTH.token) { $("#app").innerHTML = loginView(); mountGoogle(); return; }
+  if (!AUTH.token && !AUTH.session) { $("#app").innerHTML = loginView(); mountGoogle(); return; }
   if (AUTH.busy) {
     $("#app").innerHTML = `<div class="login"><div class="brand">KEY<small>REAL ESTATE</small></div><div class="ld"><div class="spin"></div></div><h2>Loading…</h2><p class="s" id="ldmsg">Signing you in…</p><div class="pbar"><i id="ldbar"></i></div><p class="s" id="ldsec"></p><div class="wi"><b>What you will see inside</b><div class="wic" id="wic"></div></div></div>`;
     const IC = p => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
