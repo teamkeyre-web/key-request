@@ -245,7 +245,12 @@ const views = {
 
 function render() {
   if (!AUTH.token) { $("#app").innerHTML = loginView(); mountGoogle(); return; }
-  if (AUTH.busy) { $("#app").innerHTML = `<div class="login"><div class="brand">KEY<small>REAL ESTATE</small></div><h2>Loading…</h2><p class="s">Getting your information. This can take up to a minute the first time.</p></div>`; return; }
+  if (AUTH.busy) {
+    $("#app").innerHTML = `<div class="login"><div class="brand">KEY<small>REAL ESTATE</small></div><div class="ld"><div class="spin"></div></div><h2>Loading…</h2><p class="s" id="ldmsg">Signing you in…</p><div class="pbar"><i id="ldbar"></i></div><p class="s" id="ldsec"></p></div>`;
+    clearInterval(window._ld); const t0 = Date.now(), M = ["Signing you in…", "Checking your access…", "Getting your deals…", "Getting your production numbers…", "Getting today's VA schedule…", "Almost there…", "Still working, thank you for waiting…"];
+    window._ld = setInterval(() => { const m = $("#ldmsg"); if (!m || !AUTH.busy) { clearInterval(window._ld); return; } const sec = Math.floor((Date.now() - t0) / 1000); m.textContent = M[Math.min(M.length - 1, Math.floor(sec / 4))]; $("#ldbar").style.width = Math.min(95, 100 * (1 - Math.exp(-sec / 18))) + "%"; $("#ldsec").textContent = sec < 8 ? "This can take up to a minute the first time." : "Working… " + sec + " seconds. Please keep this screen open."; }, 500);
+    return;
+  }
   const h = location.hash.replace(/^#\/?/, ""), [name, arg] = h.split("/");
   const v = views[name || "home"] || views.home;
   $("#app").innerHTML = staffBar() + v(arg);
