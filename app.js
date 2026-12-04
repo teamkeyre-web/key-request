@@ -1,7 +1,46 @@
 /* KEY Request: front-end only. SAMPLE DATA. Not connected to KOS, Zapier or any server yet.
    Privacy rule for the real version: the SERVER decides what each agent sees (verified Google sign-in token
    matched to the KOS Agents tab). This file never holds other agents' data. */
-const API = null; // later: URL of the new, separate Apps Script server
+const API = "https://script.google.com/macros/s/AKfycbyJCyViDGe6-hY2i9n2VjeLcz4H_VHUf5l8BHYEEn66i5Wh7-7d_1QyT09-YuiupfIkgw/exec";
+const CLIENT_ID = "337406619248-htja1pehknq2huir1cfeomfhqvgttoo1.apps.googleusercontent.com";
+// ---- Sign-in (the SERVER verifies the Google token and decides access; the phone only holds the token) ----
+const AUTH = { token: null, name: "", role: "", canViewAs: false, viewAs: null, agents: [], err: "", busy: false };
+function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} }
+async function call(body) {
+  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(Object.assign({ idToken: AUTH.token, viewAs: AUTH.viewAs || undefined }, body)) });
+  return r.json();
+}
+function signOut() { AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.canViewAs = false; AUTH.viewAs = null; ss("tok", null); ss("va", null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} render(); }
+async function enter(token) {
+  AUTH.busy = true; AUTH.err = ""; AUTH.token = token; AUTH.viewAs = ss("va") || null; render();
+  try {
+    let j = await call({ action: "whoami" });
+    if (!j.ok && AUTH.viewAs) { AUTH.viewAs = null; ss("va", null); j = await call({ action: "whoami" }); }
+    if (!j.ok) { AUTH.token = null; ss("tok", null); AUTH.err = j.error === "NO_ACCESS" ? "This email is not on the Team KEY access list. Please contact Jen." : j.error === "TOKEN_EXPIRED" ? "" : "Sign-in did not work (" + j.error + "). Please try again."; }
+    else {
+      ss("tok", token); AUTH.name = j.name || ""; AUTH.role = j.role; AUTH.canViewAs = !!j.canViewAs; SAMPLE.agent.name = (j.viewingAs && j.viewingAs.name || j.name || "").split(" ")[0] || "there";
+      if (AUTH.canViewAs) { const l = await call({ action: "agents" }); AUTH.agents = l.ok ? (l.agents || []) : []; }
+    }
+  } catch (e) { AUTH.token = null; AUTH.err = "No connection. Please try again."; }
+  AUTH.busy = false; render();
+}
+async function setViewAs(email) { AUTH.viewAs = email || null; ss("va", email || null); await enter(AUTH.token); }
+function loginView() {
+  return `<div class="login"><div class="brand">KEY<small>REAL ESTATE</small></div><h2>KEY Request</h2>
+  <p>Sign in with your Team KEY Google account.</p>${AUTH.busy ? `<p class="s">Signing in…</p>` : `<div id="gbtn"></div>`}
+  ${AUTH.err ? `<p class="lerr">${esc(AUTH.err)}</p>` : ""}</div>`;
+}
+function mountGoogle() {
+  const el = document.getElementById("gbtn"); if (!el) return;
+  if (!window.google || !google.accounts) { setTimeout(mountGoogle, 300); return; }
+  google.accounts.id.initialize({ client_id: CLIENT_ID, callback: r => enter(r.credential), auto_select: false });
+  google.accounts.id.renderButton(el, { theme: "outline", size: "large", text: "signin_with", width: 280 });
+}
+function staffBar() {
+  if (!AUTH.canViewAs) return "";
+  const opts = AUTH.agents.map(a => `<option value="${esc(a.email)}" ${AUTH.viewAs === a.email ? "selected" : ""}>${esc(a.name)}</option>`).join("");
+  return `<div class="staffbar"><span>${AUTH.viewAs ? "Viewing as" : "View as"}</span><select onchange="setViewAs(this.value)"><option value="">Admin view (everything)</option>${opts}</select><button onclick="signOut()">Sign out</button></div>`;
+}
 
 const SAMPLE = {
   agent: { name: "James" },
@@ -99,7 +138,7 @@ const views = {
     const inst = standalone() ? "" : `<div class="install"><b>Install this app</b><div class="s">Put KEY Request on your phone like a normal app.</div>
       ${deferredInstall ? `<button class="btn pri" onclick="doInstall()">Install KEY Request</button>`
         : `<div class="s" style="margin-top:6px">iPhone: tap the Share button, then "Add to Home Screen".<br>Android: open the browser menu, then "Install app".</div>`}</div>`;
-    return `<div class="demo">DEMO · sample data · not connected yet</div>
+    return `<div class="demo">Signed in as ${esc(AUTH.name)}. Requests, deals and production below are still SAMPLE data.</div>
     <div class="hdr home"><div class="brand">KEY<small>REAL ESTATE</small></div>
       <div class="greet">${av(d.agent.name, "")}<span>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${esc(d.agent.name)}</span></div></div>
     <div class="body">
@@ -191,9 +230,10 @@ const views = {
 };
 
 function render() {
+  if (!AUTH.token) { $("#app").innerHTML = loginView(); mountGoogle(); return; }
   const h = location.hash.replace(/^#\/?/, ""), [name, arg] = h.split("/");
   const v = views[name || "home"] || views.home;
-  $("#app").innerHTML = v(arg);
+  $("#app").innerHTML = staffBar() + v(arg);
 }
 window.addEventListener("hashchange", render);
 
@@ -271,7 +311,7 @@ async function send() {
 }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
-render();
+{ const t = ss("tok"); if (t) enter(t); else render(); }
 
 
 // ---- Demo preview of a push notification + red badge (real app: sent by the server as a web push) ----

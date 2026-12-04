@@ -121,3 +121,7 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 .nbadge{position:absolute;left:38px;top:4px;background:#d93025;color:#fff;border-radius:10px;min-width:20px;height:20px;font:700 12px/20px sans-serif;text-align:center;border:2px solid #fff}
 .nh{display:flex;justify-content:space-between;font-size:12px;color:#6b7780}.nh b{color:#2b3236}.nt{font-weight:700;font-size:14px;color:#2b3236;margin-top:2px}.ns{font-size:12.5px;color:#556068;margin-top:2px}
 @keyframes nin{from{transform:translateY(-120%);opacity:0}to{transform:none;opacity:1}}
+
+.login{padding:60px 24px;text-align:center}.login .brand{font:700 34px Georgia,serif;color:var(--teal)}.login .brand small{display:block;font:600 11px sans-serif;letter-spacing:3px;color:var(--mut)}
+.login h2{margin:28px 0 6px}.login p{color:var(--mut)}#gbtn{display:flex;justify-content:center;margin-top:24px}.lerr{color:var(--red)!important;font-weight:600;margin-top:18px}
+.staffbar{display:flex;gap:8px;align-items:center;background:#2b3236;color:#fff;padding:8px 10px;font-size:13px}.staffbar select{flex:1;min-width:0;padding:6px;border-radius:8px;border:0;font:inherit}.staffbar button{background:none;border:1px solid #8a959b;color:#fff;border-radius:8px;padding:5px 8px;font:inherit}
