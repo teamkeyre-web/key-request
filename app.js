@@ -318,7 +318,7 @@ const views = {
         <div class="two2"><div>${av(x.agent, "sm")}<span><small>Agent</small>${esc(x.agent)}</span></div><div>${av(x.va, "sm")}<span><small>VA</small>${esc(x.va)}</span></div></div>
         <div class="kv"><span>Side</span><b>${x.side}</b></div><div class="kv"><span>Property stage</span><b>${esc(x.stage)}</b></div></div>
       ${w ? `<div class="card warn" style="cursor:default"><div class="waitline ${waitHrs(w.waitSince) >= 2 ? "hot" : ""}" style="margin:0 0 6px">⏱ ${esc(w.va)} has waited ${ago(w.waitSince)} for your answer</div>
-        <div class="t">${esc(w.title)}</div><div class="ask">${esc(w.ask)}</div><button class="btn pri" style="margin-top:10px" onclick="openReply(${w.id})">Reply to ${esc(w.va)}</button></div>` : ""}
+        <div class="t">${esc(w.title)}</div><div class="ask">${esc(w.ask)}</div><button class="btn pri" style="margin-top:10px" onclick="openReply('${w.id}')">Reply to ${esc(w.va)}</button></div>` : ""}
       ${x.groups.map(g => { const rows = g[1].filter(r => r[1]); return rows.length ? `<div class="grp"><div class="gh">${g[0]}</div>${rows.map(r => `<div class="kv"><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join("")}</div>` : ""; }).join("")}
       <div class="grp"><div class="gh">Pending tasks <span class="cnt">${x.tasks.length}</span></div>
         ${x.tasks.map(t => { const od = new Date(t[1]) < new Date(new Date().toDateString()); return `<div class="task"><span class="bx"></span><div><div class="tt">${esc(t[0])}</div><div class="s">Due ${t[1]}${od ? ' · <b style="color:var(--red)">Overdue</b>' : ""} · ${av(t[2], "xs")} ${esc(t[2])}</div></div></div>`; }).join("")}</div>
@@ -471,8 +471,13 @@ async function send() {
   const text = $("#msg").value.trim();
   if (!text && !files.length) { toast("Please type or talk first."); return; }
   stopMic();
-  if (replyId !== null) { // DEMO: reply to a VA question
-    const r = SAMPLE.requests.find(x => x.id === replyId);
+  if (replyId !== null) { // reply to a VA question (real: the server posts it to the Conversation of the card in KOS)
+    const r = SAMPLE.requests.find(x => String(x.id) === String(replyId));
+    if (SAMPLE.live) {
+      const btn = document.querySelector("#sheet .btn.pri"); if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
+      let ok = false; try { const res = await call({ action: "reply", id: replyId, text }, 1); ok = !!(res && res.ok); } catch (e) {}
+      if (!ok) { toast("Could not send your reply. Please try again."); if (btn) { btn.disabled = false; btn.textContent = "Send reply"; } return; }
+    }
     if (r) { r.ask = ""; r.waitSince = null; r.status = "prog"; r.upd = "You replied: " + text.slice(0, 60); (r.hist = r.hist || []).push([Date.now(), "You replied: " + text.slice(0, 80)]); latest = "Your reply was sent to " + r.va; }
     closeSheet(); toast("Reply sent"); render(); return;
   }
