@@ -156,7 +156,8 @@ function setGoalTab(t) { goalTab = t; render(); if (t === "agents") loadAgentGoa
 async function loadAgentGoals() { try { const r = await call({ action: "agentGoals" }); if (r && r.ok) { SAMPLE.agentsG = { list: r.agents || [], edit: !!r.canEdit }; } else SAMPLE.agentsG = { err: true, list: [] }; } catch (e) { SAMPLE.agentsG = { err: true, list: [] }; } if (location.hash === "#/goal") render(); }
 async function editAgentGoal(i) {
   const g = SAMPLE.agentsG; if (!g || !g.edit) return; const a = g.list[i]; if (!a) return;
-  const u = prompt("Units goal for " + a.name, a.goalU || ""); if (u === null) return;
+  const u = prompt("Units goal for " + a.name + " (leave empty to remove the goal)", a.goalU || ""); if (u === null) return;
+  if (String(u).trim() === "" || Number(u) === 0) { if (!confirm("Remove the goal for " + a.name + "?")) return; const rr = await call({ action: "clearAgentGoal", name: a.name }); if (rr && rr.ok) loadAgentGoals(); else alert("Could not remove. Try again."); return; }
   const v = prompt("Volume goal for " + a.name + " (numbers only, like 4000000)", a.goalV || ""); if (v === null) return;
   const r = await call({ action: "setAgentGoal", name: a.name, u: Number(u), v: Number(String(v).replace(/[^0-9.]/g, "")) });
   if (r && r.ok) loadAgentGoals(); else alert("Could not save. Check the numbers.");
@@ -178,6 +179,7 @@ const goalKey = () => "goal:" + (AUTH.viewAs || AUTH.name || SAMPLE.agent.full |
 function getGoal() { const g = SAMPLE.goal; return g && g.u > 0 && g.v > 0 ? g : null; }
 async function saveGoal() { const u = parseFloat($("#gU").value), v = parseFloat($("#gV").value); if (!(u > 0) || !(v > 0)) { toast("Please enter both numbers."); return; } toast("Saving…"); try { const j = await call({ action: "setGoal", u, v }); if (j && j.ok) { SAMPLE.goal = j.goal; saveSnap(); } else { toast("Could not save. Try again."); return; } } catch (e) { toast("Could not save. Check your connection."); return; } render(); }
 function editGoal() { SAMPLE.goal = null; render(); }
+async function removeGoal() { if (!confirm("Remove the goals?")) return; try { const j = await call({ action: "clearGoal" }); if (j && j.ok) { SAMPLE.goal = null; saveSnap(); render(); } else toast("Could not remove. Try again."); } catch (e) { toast("Could not remove. Check your connection."); } }
 const yearFrac = () => { const n = new Date(), a = new Date(n.getFullYear(), 0, 1), b = new Date(n.getFullYear() + 1, 0, 1); return Math.min(1, Math.max(0.01, (n - a) / (b - a))); };
 const money0 = n => "$" + Math.round(n).toLocaleString("en-US");
 const moneyS = n => n >= 1e6 ? "$" + (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/, "") + "M" : n >= 1000 ? "$" + Math.round(n / 1000) + "K" : money0(n);
@@ -241,7 +243,7 @@ function goalBody(s, team) {
     ${hist.length ? `<div class="card"><div class="gh2">${team ? "History" : "Your history says"}</div>${hist.join("")}</div>` : ""}
     <div class="card"><div class="gh2">How to catch up</div>${recs.join("")}</div>
     ${needU || needV ? `<div class="s" style="margin-bottom:8px">Reach both goals and you earn the trophy 🏆</div>` : `<div class="card gcard">${medal}<div class="gt" style="color:#1d7a44">🏆 You reached both goals!</div></div>`}
-    ${team ? "" : `<button class="btn" onclick="editGoal()">Change my goals</button>`}
+    ${team ? "" : `<button class="btn" onclick="editGoal()">Change my goals</button><button class="btn" style="margin-top:8px;color:#b0453b" onclick="removeGoal()">Remove my goals</button>`}
     <div class="s" style="padding:10px 0">Closed deals only, from KOS All Closed.</div>`;
 }
 
