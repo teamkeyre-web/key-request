@@ -353,10 +353,22 @@ async function send() {
   }
   const when = sel.date ? "Needed by " + fmtDT(sel.date) : sel.urg === "Urgent" ? "Urgent · within 1 hour" : "Needed " + sel.urg.toLowerCase();
   const id = Date.now();
+  if (SAMPLE.live) { // REAL: the server sends it to KOS New Requests
+    const btn = document.querySelector("#sheet .btn.pri"); if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
+    try {
+      const total = files.reduce((s, f) => s + f.size, 0);
+      if (total > 5.5e6) { toast("Files are too big. Please attach less than 5 MB in total."); if (btn) { btn.disabled = false; btn.textContent = "Send request"; } return; }
+      const atts = await Promise.all(files.map(f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok({ name: f.name, type: f.type, data: String(r.result).split(",")[1] || "" }); r.onerror = no; r.readAsDataURL(f); })));
+      const res = await call({ action: "sendRequest", message: text, when, attachments: atts }, 1);
+      if (!res || !res.ok) { toast(res && res.error === "TOO_MANY" ? "Too many requests this hour. Please try again later." : "Could not send. Please try again."); if (btn) { btn.disabled = false; btn.textContent = "Send request"; } return; }
+    } catch (e) { toast("Could not send. Please check your signal and try again."); if (btn) { btn.disabled = false; btn.textContent = "Send request"; } return; }
+    SAMPLE.requests.unshift({ id, title: text.length > 42 ? text.slice(0, 40) + "…" : (text || "Attachment"), addr: "New request", status: "new", va: "", meta: when, upd: "Sent to the team", hist: [[Date.now(), "You sent the request"]] });
+    latest = "Your request was sent to the team"; closeSheet(); toast("Request sent. A VA will pick it up."); go("#/requests"); return;
+  }
   SAMPLE.requests.unshift({ id, title: text.length > 42 ? text.slice(0, 40) + "…" : (text || "Attachment"), addr: "New request", status: "new", va: "", meta: when, upd: "", hist: [[Date.now(), "You sent the request"]] });
   latest = "Your request was sent to the team"; closeSheet(); toast("Request sent. A VA will pick it up."); go("#/requests");
   const delay = sel.urg === "Urgent" ? 4000 : 7000;
-  setTimeout(() => { // DEMO: simulate a VA picking it up
+  setTimeout(() => { // DEMO only: simulate a VA picking it up
     const r = SAMPLE.requests.find(x => x.id === id); if (!r) return;
     r.status = "prog"; r.va = "Jordan"; r.upd = "Jordan picked this up"; (r.hist = r.hist || []).push([Date.now(), "Jordan picked it up"]); latest = "Jordan is working on your request";
     toast("Jordan picked up your request"); render();
