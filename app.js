@@ -4,25 +4,27 @@
 const API = "https://script.google.com/macros/s/AKfycbyJCyViDGe6-hY2i9n2VjeLcz4H_VHUf5l8BHYEEn66i5Wh7-7d_1QyT09-YuiupfIkgw/exec";
 const CLIENT_ID = "337406619248-htja1pehknq2huir1cfeomfhqvgttoo1.apps.googleusercontent.com";
 // ---- Sign-in (the SERVER verifies the Google token and decides access; the phone only holds the token) ----
-const AUTH = { token: null, name: "", role: "", canViewAs: false, viewAs: null, agents: [], err: "", busy: false };
+const AUTH = { session: null, token: null, name: "", role: "", canViewAs: false, viewAs: null, agents: [], err: "", busy: false };
+function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
 function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} }
 async function call(body) {
   const ac = new AbortController(), to = setTimeout(() => ac.abort(), 60000);
   try {
-    const r = await fetch(API, { method: "POST", signal: ac.signal, headers: { "Content-Type": "text/plain" }, body: JSON.stringify(Object.assign({ idToken: AUTH.token, viewAs: AUTH.viewAs || undefined }, body)) });
+    const r = await fetch(API, { method: "POST", signal: ac.signal, headers: { "Content-Type": "text/plain" }, body: JSON.stringify(Object.assign({ session: AUTH.session || undefined, idToken: AUTH.session ? undefined : AUTH.token, viewAs: AUTH.viewAs || undefined }, body)) });
     return await r.json();
   } finally { clearTimeout(to); }
 }
-function signOut() { AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.canViewAs = false; AUTH.viewAs = null; ss("tok", null); ss("va", null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} render(); }
-async function enter(token) {
-  AUTH.busy = true; AUTH.err = ""; AUTH.token = token; AUTH.viewAs = ss("va") || null; render();
+function signOut() { AUTH.session = null; ls("sess", null); AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.canViewAs = false; AUTH.viewAs = null; ss("tok", null); ss("va", null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} render(); }
+async function enter(token, session) {
+  AUTH.busy = true; AUTH.err = ""; AUTH.token = token; AUTH.session = session || null; AUTH.viewAs = ss("va") || null; render();
   try {
     const pre = Promise.all([call({ action: "agents" }).catch(() => ({})), call({ action: "deals" }).catch(() => ({})), call({ action: "production" }).catch(() => ({})), call({ action: "schedule" }).catch(() => ({}))]);
     let j = await call({ action: "whoami" });
     if (!j.ok && AUTH.viewAs) { AUTH.viewAs = null; ss("va", null); j = await call({ action: "whoami" }); }
-    if (!j.ok) { AUTH.token = null; ss("tok", null); AUTH.err = j.error === "NO_ACCESS" ? "This email is not on the Team KEY access list. Please contact Jen." : j.error === "TOKEN_EXPIRED" ? "" : "Sign-in did not work (" + j.error + "). Please try again."; }
+    if (!j.ok) { AUTH.token = null; ss("tok", null); if (["BAD_SESSION", "SESSION_EXPIRED", "NO_ACCESS"].includes(j.error)) { AUTH.session = null; ls("sess", null); } AUTH.err = ["BAD_SESSION", "SESSION_EXPIRED"].includes(j.error) ? "" : j.error === "NO_ACCESS" ? "This email is not on the Team KEY access list. Please contact Jen." : j.error === "TOKEN_EXPIRED" ? "" : "Sign-in did not work (" + j.error + "). Please try again."; }
     else {
-      ss("tok", token); AUTH.name = j.name || ""; AUTH.role = j.role; AUTH.canViewAs = !!j.canViewAs; SAMPLE.agent.full = (j.viewingAs || j.name || ""); SAMPLE.agent.name = SAMPLE.agent.full.split(" ")[0] || "there";
+      if (j.session) { AUTH.session = j.session; ls("sess", j.session); }
+      AUTH.name = j.name || ""; AUTH.role = j.role; AUTH.canViewAs = !!j.canViewAs; SAMPLE.agent.full = (j.viewingAs || j.name || ""); SAMPLE.agent.name = SAMPLE.agent.full.split(" ")[0] || "there";
       SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = []; SAMPLE.prod = null; SAMPLE.dealsErr = SAMPLE.prodErr = false;
       let [l, d, p, sc] = await pre; if (sc && sc.ok && sc.schedule) { SAMPLE.va = sc.schedule; SAMPLE.vaLive = true; } else SAMPLE.vaLive = false;
       if (AUTH.viewAs !== (ss("va") || null)) { [d, p] = await Promise.all([call({ action: "deals" }), call({ action: "production" })]); }
@@ -33,7 +35,7 @@ async function enter(token) {
   } catch (e) { AUTH.token = null; ss("tok", null); AUTH.err = "The server is slow or there is no connection. Please try again."; }
   AUTH.busy = false; render();
 }
-async function setViewAs(email) { AUTH.viewAs = email || null; ss("va", email || null); await enter(AUTH.token); }
+async function setViewAs(email) { AUTH.viewAs = email || null; ss("va", email || null); await enter(AUTH.token, AUTH.session); }
 function loginView() {
   return `<div class="login"><div class="brand">KEY<small>REAL ESTATE</small></div><h2>KEY Request</h2>
   <p>Sign in with your Team KEY Google account.</p>${AUTH.busy ? `<p class="s">Signing in…</p>` : `<div id="gbtn"></div>`}
@@ -344,7 +346,7 @@ async function send() {
 }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
-{ const t = ss("tok"); if (t) enter(t); else render(); }
+{ const sess = ls("sess"); if (sess) enter(null, sess); else render(); }
 
 
 // ---- Demo preview of a push notification + red badge (real app: sent by the server as a web push) ----

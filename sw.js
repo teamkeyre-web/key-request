@@ -1,5 +1,5 @@
-const CACHE = "key-request-v23";
-const FILES = ["./", "index.html", "app.css?v=23", "app.js?v=23", "manifest.webmanifest",
+const CACHE = "key-request-v24";
+const FILES = ["./", "index.html", "app.css?v=24", "app.js?v=24", "manifest.webmanifest",
   "va/jen.jpg", "va/stephen.jpg", "va/jordan.jpg", "va/cherry.jpg", "va/janette.jpg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
