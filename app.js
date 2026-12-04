@@ -17,14 +17,14 @@ function signOut() { AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.can
 async function enter(token) {
   AUTH.busy = true; AUTH.err = ""; AUTH.token = token; AUTH.viewAs = ss("va") || null; render();
   try {
-    const pre = Promise.all([call({ action: "agents" }).catch(() => ({})), call({ action: "deals" }).catch(() => ({})), call({ action: "production" }).catch(() => ({}))]);
+    const pre = Promise.all([call({ action: "agents" }).catch(() => ({})), call({ action: "deals" }).catch(() => ({})), call({ action: "production" }).catch(() => ({})), call({ action: "schedule" }).catch(() => ({}))]);
     let j = await call({ action: "whoami" });
     if (!j.ok && AUTH.viewAs) { AUTH.viewAs = null; ss("va", null); j = await call({ action: "whoami" }); }
     if (!j.ok) { AUTH.token = null; ss("tok", null); AUTH.err = j.error === "NO_ACCESS" ? "This email is not on the Team KEY access list. Please contact Jen." : j.error === "TOKEN_EXPIRED" ? "" : "Sign-in did not work (" + j.error + "). Please try again."; }
     else {
       ss("tok", token); AUTH.name = j.name || ""; AUTH.role = j.role; AUTH.canViewAs = !!j.canViewAs; SAMPLE.agent.name = (j.viewingAs || j.name || "").split(" ")[0] || "there";
       SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = []; SAMPLE.prod = null; SAMPLE.dealsErr = SAMPLE.prodErr = false;
-      let [l, d, p] = await pre;
+      let [l, d, p, sc] = await pre; if (sc && sc.ok && sc.schedule) { SAMPLE.va = sc.schedule; SAMPLE.vaLive = true; } else SAMPLE.vaLive = false;
       if (AUTH.viewAs !== (ss("va") || null)) { [d, p] = await Promise.all([call({ action: "deals" }), call({ action: "production" })]); }
       AUTH.agents = AUTH.canViewAs && l.ok ? (l.agents || []) : [];
       if (d.ok) SAMPLE.deals = d.deals; else SAMPLE.dealsErr = true;
@@ -147,7 +147,7 @@ const views = {
     const inst = standalone() ? "" : `<div class="install"><b>Install this app</b><div class="s">Put KEY Request on your phone like a normal app.</div>
       ${deferredInstall ? `<button class="btn pri" onclick="doInstall()">Install KEY Request</button>`
         : `<div class="s" style="margin-top:6px">iPhone: tap the Share button, then "Add to Home Screen".<br>Android: open the browser menu, then "Install app".</div>`}</div>`;
-    return `<div class="demo">Signed in as ${esc(AUTH.name)}. My deals and My production are live. Requests and VA schedule are still SAMPLE.</div>
+    return `<div class="demo">Signed in as ${esc(AUTH.name)}. ${SAMPLE.vaLive ? "My deals, My production and VA schedule are live. Requests are still SAMPLE." : "My deals and My production are live. Requests and VA schedule are still SAMPLE."}</div>
     <div class="hdr home"><div class="brand">KEY<small>REAL ESTATE</small></div>
       <div class="greet">${av(d.agent.name, "")}<span>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${esc(d.agent.name)}</span></div></div>
     <div class="body">
@@ -229,13 +229,16 @@ const views = {
       ${p.years ? `<div class="sec dark">Overall · all years</div><div class="stat" style="overflow-x:auto"><table class="yt"><tr><th>Year</th><th>Closed</th><th>Volume</th><th>Buy</th><th>List</th><th>Ref</th><th>Net</th></tr>${p.years.map(y => `<tr>${y.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>` : ""}</div>`;
   },
   va() {
-    const v = SAMPLE.va, brk = v.list.filter(x => x.onBreak).length, on = v.list.filter(x => x.on && !x.onBreak).length;
-    return header("VA schedule") + `<div class="body"><div class="sub">${v.date} · ${on} on shift${brk ? " · " + brk + " on break" : ""}</div><div class="vagrid">` +
-      v.list.map(x => x.onBreak ? `<div class="va brk"><div class="nm">${av(x.n, "lg")}${esc(x.n)}</div><span class="tag bt">☕ ON BREAK</span>
-        <div class="backbox"><small>Back at</small>${x.back}</div><div class="s" style="margin-top:6px">${x.brk}</div><div class="s">Shift ${x.time}</div></div>`
-      : x.on ? `<div class="va"><div class="nm">${av(x.n, "lg")}${esc(x.n)}</div><span class="tag">On shift</span>
-        <div><b>${x.time}</b></div><div class="meter"><i style="width:${x.pct}%"></i></div><div class="s">${x.note}</div>${x.brk ? `<div class="s">${x.brk}</div>` : ""}</div>`
-        : `<div class="va off"><div class="nm">${av(x.n, "sm")}${esc(x.n)}</div><span class="s">Day off</span></div>`).join("") + `</div></div>`;
+    const v = SAMPLE.va, L = v.list || [], brk = L.filter(x => x.state === "break" || x.onBreak).length, on = L.filter(x => ["on", "late"].includes(x.state) || (x.on && !x.onBreak && !x.state)).length;
+    const live = SAMPLE.vaLive;
+    const tag = { on: "On shift", late: "Not timed in yet", wait: "Starts later", done: "Done for today" };
+    if (live && !L.length) return header("VA schedule") + `<div class="body"><div class="card" style="cursor:default"><div class="t">No schedule for today</div><div class="s">${esc(v.date || "")}</div></div></div>`;
+    return header("VA schedule") + `<div class="body">${live ? "" : `<div class="demo2">Sample schedule</div>`}<div class="sub">${esc(v.date)} · Eastern time · ${on} on shift${brk ? " · " + brk + " on break" : ""}</div><div class="vagrid">` +
+      L.map(x => (x.state === "break" || x.onBreak) ? `<div class="va brk"><div class="nm">${av(x.n, "lg")}${esc(x.n)}</div><span class="tag bt">☕ ON BREAK</span>
+        <div class="backbox"><small>Back at</small>${esc(x.back)}</div><div class="s" style="margin-top:6px">${esc(x.brk || "")}</div><div class="s">Shift ${esc(x.time)}</div></div>`
+      : (x.state ? x.state !== "off" : x.on) ? `<div class="va ${x.state === "done" ? "dn" : ""}"><div class="nm">${av(x.n, "lg")}${esc(x.n)}</div><span class="tag">${esc(tag[x.state] || "On shift")}</span>
+        <div><b>${esc(x.time)}</b></div>${x.state === "on" && x.pct !== undefined ? `<div class="meter"><i style="width:${x.pct}%"></i></div>` : ""}<div class="s">${esc(x.note || "")}</div>${x.brk ? `<div class="s">${esc(x.brk)}</div>` : ""}</div>`
+        : `<div class="va off"><div class="nm">${av(x.n, "sm")}${esc(x.n)}</div><span class="s">${esc(x.label || "Day off")}</span></div>`).join("") + `</div></div>`;
   }
 };
 
@@ -249,7 +252,7 @@ function render() {
 window.addEventListener("hashchange", render);
 
 const MN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const fU = n => (n === 1 ? "1 unit" : n + " units"), fM = n => "$" + Math.round(n).toLocaleString("en-US");
+const fU = n => n + (n > 1 ? " units" : " unit"), fM = n => "$" + Math.round(n).toLocaleString("en-US");
 function showDetail(kind, i) {
   const p = SAMPLE.prod; if (!p || !p.closed) return;
   let title, sub, rows;

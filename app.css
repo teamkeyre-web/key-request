@@ -131,3 +131,4 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 .dr{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
 .dr b{white-space:nowrap;color:var(--teal)}.dr .tt{font-weight:600}
 .bm{font-size:10px}
+.va.dn{opacity:.75}
