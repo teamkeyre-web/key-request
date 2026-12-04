@@ -144,3 +144,7 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 .wi ul{list-style:none;margin:0;padding:0}.wi li{padding:5px 0;border-top:1px solid var(--line);color:var(--mut)}.wi li:first-child{border-top:0}.wi li b{color:var(--char);display:block}
 
 .va.off .av{filter:grayscale(1);opacity:.7}.va.off .nm{font-size:14px;color:var(--mut)}
+
+.wic{display:flex;gap:12px;align-items:center;min-height:52px;transition:opacity .25s;color:var(--mut)}
+.wic b{display:block;color:var(--char);font-size:14px}
+.wiic{flex:none;width:40px;height:40px;border-radius:50%;background:var(--teal-l);color:var(--teal);display:flex;align-items:center;justify-content:center}
