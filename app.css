@@ -149,4 +149,4 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 .wic b{display:block;color:var(--char);font-size:14px}
 .wiic{flex:none;width:40px;height:40px;border-radius:50%;background:var(--teal-l);color:var(--teal);display:flex;align-items:center;justify-content:center}
 
-.logo{display:block;width:230px;max-width:70%;margin:0 auto 14px}.logow{display:block;height:34px;width:auto}
+.logo{display:block;width:130px;max-width:50%;margin:0 auto 10px}.kos{display:block;width:230px;max-width:75%;margin:6px auto 10px}.logow{display:block;height:34px;width:auto}
