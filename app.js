@@ -162,7 +162,7 @@ const money0 = n => "$" + Math.round(n).toLocaleString("en-US");
 const moneyS = n => n >= 1e6 ? "$" + (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/, "") + "M" : n >= 1000 ? "$" + Math.round(n / 1000) + "K" : money0(n);
 function myStats(g) {
   const p = SAMPLE.prod, cl = p.closed || [], uc = p.ucList || [];
-  const du = cl.reduce((a, c) => a + c.units, 0), dv = cl.reduce((a, c) => a + c.vol, 0);
+  const du = cl.reduce((a, c) => a + (c.gu !== undefined ? c.gu : c.units), 0), dv = cl.reduce((a, c) => a + (c.gv !== undefined ? c.gv : c.vol), 0);
   const num = x => parseFloat(String(x || "").replace(/[^0-9.]/g, "")) || 0;
   const ucU = uc.length, ucV = uc.reduce((a, c) => a + num(c.price), 0);
   const ly = (p.ylist || []).find(y => y.y === p.year - 1), today = new Date(); today.setHours(0, 0, 0, 0);
@@ -185,7 +185,7 @@ function goalBody(s, team) {
   const dl = n => (Math.round(n * 10) / 10) + (Math.round(n * 10) / 10 === 1 ? " deal" : " deals");
   const n = new Date(), md = String(n.getMonth() + 1).padStart(2, "0") + "/" + String(n.getDate()).padStart(2, "0");
   const status = dU >= 0.5 ? ["Ahead of pace", "ok", `${dl(dU)} ahead as of ${md}`] : dU > -0.5 ? ["On pace", "ok", `Right on pace as of ${md}`] : dU > -1.5 ? ["Almost on pace", "warn", `${dl(-dU)} behind as of ${md}`] : ["Behind pace", "bad", `${dl(-dU)} behind as of ${md}`];
-  const dial = `<svg class="gic64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="${status[1] === "ok" ? "#dff3e6" : "#fdf0d8"}"/><circle cx="32" cy="32" r="20" fill="none" stroke="#d9a233" stroke-width="4"/><circle cx="32" cy="32" r="11" fill="none" stroke="#d9a233" stroke-width="4"/><circle cx="32" cy="32" r="3.5" fill="#d9a233"/><path d="M32 32L50 14" stroke="#26343a" stroke-width="3" stroke-linecap="round"/></svg>`;
+  const dial = `<svg class="gic64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="${s.u >= s.gu && s.v >= s.gv ? "#dff3e6" : "#f8dcd8"}"/><circle cx="32" cy="32" r="20" fill="none" stroke="#d9a233" stroke-width="4"/><circle cx="32" cy="32" r="11" fill="none" stroke="#d9a233" stroke-width="4"/><circle cx="32" cy="32" r="3.5" fill="#d9a233"/><path d="M32 32L50 14" stroke="#26343a" stroke-width="3" stroke-linecap="round"/></svg>`;
   const bar = (pct, col) => `<div class="gbar"><i style="width:${pct}%;background:${col}"></i><u style="left:${should}%"></u></div>`;
   const sIc = (bg, body) => `<svg class="gic" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="${bg}"/>${body}</svg>`;
   const ico = {
@@ -208,9 +208,10 @@ function goalBody(s, team) {
   else recs.push(rec("usd", `You reached your volume goal.`));
   if (s.act) recs.push(rec("cal", `You have <b>${s.act} active listing${s.act === 1 ? "" : "s"}</b>. Each one that goes under contract moves you closer.`));
   if (s.soon !== undefined) recs.push(rec("clk", s.soon ? `You have <b>${s.soon} closing${s.soon === 1 ? "" : "s"} in the next 30 days</b>. Keep ${s.soon === 1 ? "it" : "them"} on time. Check My deals.` : `<b>No closings in the next 30 days.</b> Look at what is under contract and help it move.`));
-  return `<div class="card gcard">${dial}<div class="gt">${status[0]}</div><div class="s">${status[2]}</div></div>
-    <div class="two"><div class="card gc2"><div class="s">${team ? "Team units goal" : "Units goal"}</div><div class="gbig">${Math.round(s.u * 10) / 10} <span class="s">of ${s.gu}</span></div>${bar(pctU, "#3b73b9")}<div class="s">${pctU}% · should be ${should}%</div></div>
-    <div class="card gc2"><div class="s">${team ? "Team volume goal" : "Volume goal"}</div><div class="gbig">${moneyS(s.v)} <span class="s">of ${moneyS(s.gv)}</span></div>${bar(pctV, "#c9645a")}<div class="s">${pctV}% · should be ${should}%</div></div></div>
+  const both = s.u >= s.gu && s.v >= s.gv;
+  return `<div class="card gcard" style="border-color:${both ? "#2e9e5b" : "#e3b3ad"};background:${both ? "#eef8f1" : "#fdf3f1"}">${dial}<div class="gt" style="color:${both ? "#1d7a44" : "#b0453b"}">${both ? "Goal reached" : status[0]}</div><div class="s">${status[2]}</div></div>
+    <div class="two"><div class="card gc2" style="border-color:${s.u >= s.gu ? "#2e9e5b" : "#e3b3ad"}"><div class="s">${team ? "Team units goal" : "Units goal"}</div><div class="gbig" style="color:${s.u >= s.gu ? "#1d7a44" : "#b0453b"}">${Math.round(s.u * 10) / 10} <span class="s">of ${s.gu}</span></div>${bar(pctU, s.u >= s.gu ? "#2e9e5b" : "#c9645a")}<div class="s">${pctU}% · should be ${should}%</div></div>
+    <div class="card gc2" style="border-color:${s.v >= s.gv ? "#2e9e5b" : "#e3b3ad"}"><div class="s">${team ? "Team volume goal" : "Volume goal"}</div><div class="gbig" style="color:${s.v >= s.gv ? "#1d7a44" : "#b0453b"}">${moneyS(s.v)} <span class="s">of ${moneyS(s.gv)}</span></div>${bar(pctV, s.v >= s.gv ? "#2e9e5b" : "#c9645a")}<div class="s">${pctV}% · should be ${should}%</div></div></div>
     <div class="s" style="margin:4px 0 8px">Gold line = where you should be today</div>
     <div class="card"><div class="gh2">What is left to reach your goal</div>${row("Still to close", dl(needU) + " · " + moneyS(needV))}${row("Already under contract", dl(s.ucU) + " · " + moneyS(s.ucV))}${row("Still to find", dl(toFindU) + " · " + moneyS(toFindV))}</div>
     ${hist.length ? `<div class="card"><div class="gh2">${team ? "History" : "Your history says"}</div>${hist.join("")}</div>` : ""}
@@ -364,7 +365,9 @@ function render() {
   }
   const h = location.hash.replace(/^#\/?/, ""), [name, arg] = h.split("/");
   const v = views[name || "home"] || views.home;
+  const keepY = (render.last === location.hash) ? window.scrollY : 0; render.last = location.hash;
   $("#app").innerHTML = staffBar() + v(arg);
+  if (keepY) window.scrollTo(0, keepY);
 }
 window.addEventListener("hashchange", render);
 
