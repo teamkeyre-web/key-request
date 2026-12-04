@@ -26,7 +26,7 @@ function signOut() { ls("snap", null); AUTH.session = null; ls("sess", null); AU
 async function enter(token, session, silent) {
   AUTH.busy = !silent; AUTH.err = ""; AUTH.token = token; AUTH.session = session || null; AUTH.viewAs = ss("va") || null; if (!silent) render();
   try {
-    const pre = Promise.all([call({ action: "agents" }).catch(() => ({})), call({ action: "deals" }).catch(() => ({})), call({ action: "production" }).catch(() => ({})), call({ action: "schedule" }).catch(() => ({}))]);
+    const pre = Promise.all([call({ action: "agents" }).catch(() => ({})), call({ action: "deals" }).catch(() => ({})), call({ action: "production" }).catch(() => ({})), call({ action: "schedule" }).catch(() => ({})), call({ action: "requests" }).catch(() => ({}))]);
     let j = await call({ action: "whoami" });
     if (!j.ok && AUTH.viewAs) { AUTH.viewAs = null; ss("va", null); j = await call({ action: "whoami" }); }
     if (!j.ok && silent && !["BAD_SESSION", "SESSION_EXPIRED", "NO_ACCESS"].includes(j.error)) { AUTH.session = session; AUTH.busy = false; return; }
@@ -35,8 +35,8 @@ async function enter(token, session, silent) {
       if (j.session) { AUTH.session = j.session; ls("sess", j.session); }
       AUTH.name = j.name || ""; AUTH.role = j.role; AUTH.canViewAs = !!j.canViewAs; SAMPLE.agent.full = (j.viewingAs || j.name || ""); SAMPLE.agent.name = SAMPLE.agent.full.split(" ")[0] || "there";
       SAMPLE.live = true; SAMPLE.requests = []; if (!silent) { SAMPLE.deals = []; SAMPLE.prod = null; } SAMPLE.dealsErr = SAMPLE.prodErr = false;
-      let [l, d, p, sc] = await pre; if (sc && sc.ok && sc.schedule) { SAMPLE.va = sc.schedule; SAMPLE.vaLive = true; } else SAMPLE.vaLive = false;
-      if (AUTH.viewAs !== (ss("va") || null)) { [d, p] = await Promise.all([call({ action: "deals" }), call({ action: "production" })]); }
+      let [l, d, p, sc, rq] = await pre; if (rq && rq.ok && Array.isArray(rq.requests)) SAMPLE.requests = rq.requests; if (sc && sc.ok && sc.schedule) { SAMPLE.va = sc.schedule; SAMPLE.vaLive = true; } else SAMPLE.vaLive = false;
+      if (AUTH.viewAs !== (ss("va") || null)) { let r2; [d, p, r2] = await Promise.all([call({ action: "deals" }), call({ action: "production" }), call({ action: "requests" }).catch(() => ({}))]); if (r2 && r2.ok) SAMPLE.requests = r2.requests || []; }
       AUTH.agents = AUTH.canViewAs && l.ok ? (l.agents || []) : [];
       if (d.ok) SAMPLE.deals = d.deals; else if (!silent) SAMPLE.dealsErr = true;
       if (p.ok) SAMPLE.prod = p.production; else if (!silent) SAMPLE.prodErr = true;
@@ -320,7 +320,7 @@ let sheetText = "";
 function paint() { const m = $("#msg"); if (m) sheetText = m.value; $("#sheet").innerHTML = sheetHTML(); }
 function openSheet() { files = []; sheetText = ""; paint(); const s = $("#sheet"); s.hidden = false; s.onclick = e => { if (e.target === s) closeSheet(); }; }
 function openNew() { replyId = null; sel = { type: "Deal", urg: "Urgent", when: "within 1 hour", date: "", prop: "" }; openSheet(); }
-function openReply(id) { replyId = id !== undefined ? id : Number(location.hash.split("/")[2]); openSheet(); }
+function openReply(id) { replyId = id !== undefined ? id : decodeURIComponent(location.hash.split("/")[2] || ""); openSheet(); }
 function pickType(t) { sel.type = t; paint(); }
 function pickUrg(u, w) { sel.urg = u; sel.when = w; sel.date = ""; paint(); }
 function pickDate() { const d = new Date(Date.now() + 36e5); d.setMinutes(0); sel.date = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); sel.urg = "Date"; paint(); }
