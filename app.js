@@ -18,7 +18,7 @@ async function enter(token) {
     if (!j.ok && AUTH.viewAs) { AUTH.viewAs = null; ss("va", null); j = await call({ action: "whoami" }); }
     if (!j.ok) { AUTH.token = null; ss("tok", null); AUTH.err = j.error === "NO_ACCESS" ? "This email is not on the Team KEY access list. Please contact Jen." : j.error === "TOKEN_EXPIRED" ? "" : "Sign-in did not work (" + j.error + "). Please try again."; }
     else {
-      ss("tok", token); AUTH.name = j.name || ""; AUTH.role = j.role; AUTH.canViewAs = !!j.canViewAs; SAMPLE.agent.name = (j.viewingAs && j.viewingAs.name || j.name || "").split(" ")[0] || "there";
+      ss("tok", token); AUTH.name = j.name || ""; AUTH.role = j.role; AUTH.canViewAs = !!j.canViewAs; SAMPLE.agent.name = (j.viewingAs || j.name || "").split(" ")[0] || "there";
       if (AUTH.canViewAs) { const l = await call({ action: "agents" }); AUTH.agents = l.ok ? (l.agents || []) : []; }
     }
   } catch (e) { AUTH.token = null; AUTH.err = "No connection. Please try again."; }
