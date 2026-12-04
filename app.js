@@ -22,7 +22,7 @@ async function enter(token) {
     if (!j.ok && AUTH.viewAs) { AUTH.viewAs = null; ss("va", null); j = await call({ action: "whoami" }); }
     if (!j.ok) { AUTH.token = null; ss("tok", null); AUTH.err = j.error === "NO_ACCESS" ? "This email is not on the Team KEY access list. Please contact Jen." : j.error === "TOKEN_EXPIRED" ? "" : "Sign-in did not work (" + j.error + "). Please try again."; }
     else {
-      ss("tok", token); AUTH.name = j.name || ""; AUTH.role = j.role; AUTH.canViewAs = !!j.canViewAs; SAMPLE.agent.name = (j.viewingAs || j.name || "").split(" ")[0] || "there";
+      ss("tok", token); AUTH.name = j.name || ""; AUTH.role = j.role; AUTH.canViewAs = !!j.canViewAs; SAMPLE.agent.full = (j.viewingAs || j.name || ""); SAMPLE.agent.name = SAMPLE.agent.full.split(" ")[0] || "there";
       SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = []; SAMPLE.prod = null; SAMPLE.dealsErr = SAMPLE.prodErr = false;
       let [l, d, p, sc] = await pre; if (sc && sc.ok && sc.schedule) { SAMPLE.va = sc.schedule; SAMPLE.vaLive = true; } else SAMPLE.vaLive = false;
       if (AUTH.viewAs !== (ss("va") || null)) { [d, p] = await Promise.all([call({ action: "deals" }), call({ action: "production" })]); }
@@ -119,8 +119,9 @@ const waitHrs = ms => (Date.now() - ms) / 36e5;
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ini = n => n.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
-const PHOTO = { Alan: "agents/alan.jpg", "Alan Yick": "agents/alan.jpg", Jennifer: "va/jen.jpg", Jen: "va/jen.jpg", Stephen: "va/stephen.jpg", Jordan: "va/jordan.jpg", Cherry: "va/cherry.jpg", Janette: "va/janette.jpg", Janet: "va/janette.jpg" };
-const av = (n, c = "") => PHOTO[n] ? `<div class="av ${c}"><img src="${PHOTO[n]}" alt="${esc(n)}"></div>` : `<div class="av ${c}">${esc(ini(n))}</div>`;
+const PHOTO = { Kate: "agents/kate.jpg", James: "agents/james-feeney.jpg", Emily: "agents/emily.jpg", Danielle: "agents/danielle.jpg", Kelda: "agents/kelda.jpg", Gary: "agents/gary.jpg", Naomi: "agents/naomi.jpg", Kaprece: "agents/kaprece.jpg", Rainer: "agents/rainer.jpg", Raelynn: "agents/raelynn.jpg", Monique: "agents/monique.jpg", Amanda: "agents/amanda.jpg", Heather: "agents/heather.jpg", Dawn: "agents/dawn.jpg", Cole: "agents/cole.jpg", "Michelle Sireci": "agents/michelle-sireci.jpg", Alan: "agents/alan.jpg", "Alan Yick": "agents/alan.jpg", Jennifer: "va/jen.jpg", Jen: "va/jen.jpg", Stephen: "va/stephen.jpg", Jordan: "va/jordan.jpg", Cherry: "va/cherry.jpg", Janette: "va/janette.jpg", Janet: "va/janette.jpg" };
+const photoFor = n => PHOTO[n] || PHOTO[String(n).split(/\s+/)[0]];
+const av = (n, c = "") => photoFor(n) ? `<div class="av ${c}"><img src="${photoFor(n)}" alt="${esc(n)}"></div>` : `<div class="av ${c}">${esc(ini(n))}</div>`;
 let latest = "Jordan is working on your request";
 const pill = { new: ["p-prog", "Sent"], wait: ["p-wait", "Waiting on you"], prog: ["p-prog", "In progress"], done: ["p-done", "Done"],
   uc: ["p-uc", "Under Contract"], act: ["p-act", "Active"], soon: ["p-soon", "Closing soon"] };
@@ -149,7 +150,7 @@ const views = {
         : `<div class="s" style="margin-top:6px">iPhone: tap the Share button, then "Add to Home Screen".<br>Android: open the browser menu, then "Install app".</div>`}</div>`;
     return `<div class="demo">Signed in as ${esc(AUTH.name)}. ${SAMPLE.vaLive ? "My deals, My production and VA schedule are live. Requests are still SAMPLE." : "My deals and My production are live. Requests and VA schedule are still SAMPLE."}</div>
     <div class="hdr home"><div class="brand">KEY<small>REAL ESTATE</small></div>
-      <div class="greet">${av(d.agent.name, "")}<span>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${esc(d.agent.name)}</span></div></div>
+      <div class="greet">${av(d.agent.full || d.agent.name, "")}<span>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${esc(d.agent.name)}</span></div></div>
     <div class="body">
       <button class="newbtn" onclick="openNew()"><span class="mic">🎙</span><span><b>New request</b><span>Talk, type, or attach</span></span></button>
       <div class="grid">
@@ -216,7 +217,7 @@ const views = {
     const bars = (arr, fmt, kind) => { const mx = Math.max(...arr, 1); return `<div class="bars">${arr.map((v, i) => `<div class="bc" ${v && p.closed ? `onclick="showDetail('${kind}',${i})" style="cursor:pointer"` : ""}><span class="bv">${v ? fmt(v) : ""}</span><i style="height:${Math.round(v / mx * 100)}%"></i><span class="bm">${M[i]}</span></div>`).join("")}</div>`; };
     const hb = rows => { const mx = Math.max(...rows.map(r => r[1]), 1); return rows.map(r => `<div class="hb"><span>${esc(r[0])}</span><div class="meter"><i style="width:${Math.round(r[1] / mx * 100)}%"></i></div><b>${r[1]}</b></div>`).join(""); };
     return header("My production") + `<div class="body">${SAMPLE.live ? "" : `<div class="demo2">Sample numbers</div>`}
-      <div class="stat prof">${av(SAMPLE.agent.name, "lg")}<div><div class="t">${esc(SAMPLE.agent.name)}</div>${p.level ? `<div class="s">${p.level} · ${p.split} split · With KEY since ${p.since}</div>` : ""}</div></div>
+      <div class="stat prof">${av(SAMPLE.agent.full || SAMPLE.agent.name, "lg")}<div><div class="t">${esc(SAMPLE.agent.name)}</div>${p.level ? `<div class="s">${p.level} · ${p.split} split · With KEY since ${p.since}</div>` : ""}</div></div>
       <div class="sec">${p.year} · this year</div>
       <div class="kgrid">${p.kpi.map((k, i) => `<div class="stat k" ${p.closed ? `onclick="showDetail('${["cu", "cv", "uc", "ac"][i]}')" style="cursor:pointer"` : ""}><div class="s">${k[0]}</div><div class="big sm">${k[1]}</div><div class="s">${k[2]}</div></div>`).join("")}</div>
       <div class="stat"><div class="t">Closed units by month</div>${bars(p.unitsByMonth, v => v, "mu")}<div class="s tap">Tap a month to see the deals</div></div>
