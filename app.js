@@ -43,7 +43,7 @@ async function enter(token, session) {
 }
 async function setViewAs(email) { AUTH.viewAs = email || null; ss("va", email || null); await enter(AUTH.token, AUTH.session); }
 function loginView() {
-  return `<div class="login"><div class="brand">KEY<small>REAL ESTATE</small></div><h2>KEY Request</h2>
+  return `<div class="login"><img class="logo" src="logo.png" alt="KEY Real Estate"><h2>KEY Request</h2>
   <p>Sign in with your Team KEY Google account.</p>${AUTH.busy ? `<p class="s">Signing in…</p>` : `<div id="gbtn"></div>`}
   ${AUTH.err ? `<p class="lerr">${esc(AUTH.err)}</p>` : ""}</div>`;
 }
@@ -157,7 +157,7 @@ const views = {
       ${deferredInstall ? `<button class="btn pri" onclick="doInstall()">Install KEY Request</button>`
         : `<div class="s" style="margin-top:6px">iPhone: tap the Share button, then "Add to Home Screen".<br>Android: open the browser menu, then "Install app".</div>`}</div>`;
     return `<div class="demo">Signed in as ${esc(AUTH.name)}. ${SAMPLE.vaLive ? "My deals, My production and VA schedule are live. Requests are still SAMPLE." : "My deals and My production are live. Requests and VA schedule are still SAMPLE."}</div>
-    <div class="hdr home"><div class="brand">KEY<small>REAL ESTATE</small></div>
+    <div class="hdr home"><img class="logow" src="logo-white.png" alt="KEY Real Estate">
       <div class="greet">${av(d.agent.full || d.agent.name, "")}<span>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${esc(d.agent.name)}</span></div></div>
     <div class="body">
       <button class="newbtn" onclick="openNew()"><span class="mic">🎙</span><span><b>New request</b><span>Talk, type, or attach</span></span></button>
@@ -254,7 +254,7 @@ const views = {
 function render() {
   if (!AUTH.token && !AUTH.session) { $("#app").innerHTML = loginView(); mountGoogle(); return; }
   if (AUTH.busy) {
-    $("#app").innerHTML = `<div class="login"><div class="brand">KEY<small>REAL ESTATE</small></div><div class="ld"><div class="spin"></div></div><h2>Loading…</h2><p class="s" id="ldmsg">Signing you in…</p><div class="pbar"><i id="ldbar"></i></div><p class="s" id="ldsec"></p><div class="wi"><b>What you will see inside</b><div class="wic" id="wic"></div></div></div>`;
+    $("#app").innerHTML = `<div class="login"><img class="logo" src="logo.png" alt="KEY Real Estate"><div class="ld"><div class="spin"></div></div><h2>Loading…</h2><p class="s" id="ldmsg">Signing you in…</p><div class="pbar"><i id="ldbar"></i></div><p class="s" id="ldsec"></p><div class="wi"><b>What you will see inside</b><div class="wic" id="wic"></div></div></div>`;
     const IC = p => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
     const WI = [[IC('<path d="M12 5v14M5 12h14"/>'), "New request", "Send a request to the VAs by voice, typing, or attaching a file.", "#d97706"], [IC('<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>'), "My requests", "See who is working on it and when the VA needs you.", "#2563eb"], [IC('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'), "My deals", "Your own deals, in one place.", "#16a34a"], [IC('<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>'), "My production", "Your closed units and volume. Tap any card to see the deals.", "#7c3aed"], [IC('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), "VA schedule", "Who is working today.", "#db2777"]];
     let wi = 0; const showWi = () => { const e = $("#wic"); if (!e) return; const w = WI[wi++ % WI.length]; e.style.opacity = 0; setTimeout(() => { if (!$("#wic")) return; e.innerHTML = `<span class="wiic" style="color:${w[3]};background:${w[3]}1f">${w[0]}</span><span><b>${w[1]}</b>${w[2]}</span>`; e.style.opacity = 1; }, 250); };
