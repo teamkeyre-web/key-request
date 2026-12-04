@@ -134,7 +134,7 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 .va.dn{opacity:.75}
 
 .ld{display:flex;justify-content:center;margin:18px 0 6px}
-.spin{width:38px;height:38px;border:4px solid #d5e4e4;border-top-color:#0f766e;border-radius:50%;animation:sp 1s linear infinite}
+.spin{width:38px;height:38px;border:4px solid var(--teal-l);border-top-color:var(--teal);border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .pbar{height:6px;background:#e3ecec;border-radius:3px;margin:12px auto;max-width:240px;overflow:hidden}
-.pbar i{display:block;height:100%;width:2%;background:#0f766e;border-radius:3px;transition:width .5s}
+.pbar i{display:block;height:100%;width:2%;background:var(--teal);border-radius:3px;transition:width .5s}
