@@ -200,7 +200,7 @@ const views = {
     if (SAMPLE.live && !d.length) return header("My deals") + `<div class="body"><div class="card" style="cursor:default"><div class="t">${SAMPLE.dealsErr ? "Could not load your deals" : "No active deals right now"}</div><div class="s">${SAMPLE.dealsErr ? "Please close the app and open it again." : "When you have an active listing or a deal under contract, it will show here."}</div></div></div>`;
     const pd = s => { const m = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(s || ""); return m ? +(m[3] + m[1] + m[2]) : 99999999; };
     const open = d.map((x, i) => ({ x, i })).filter(o => o.x.st !== "closed" && !/^closed$/i.test(o.x.stage || ""));
-    const grp = (title, f) => { const L = open.filter(f).sort((a, b) => pd(a.x.date) - pd(b.x.date)); return L.length ? `<div class="gh" style="border-radius:8px;margin:14px 0 8px">${title}<span class="cnt">${L.length}</span></div>` + L.map(o => { const x = o.x, i = o.i;
+    const grp = (title, f) => { const L = open.filter(f).sort((a, b) => pd(a.x.date) - pd(b.x.date)); return L.length ? `<div class="gh ${title==="Listings"?"gl":"gu"}" style="border-radius:8px;margin:14px 0 8px">${title}<span class="cnt">${L.length}</span></div>` + L.map(o => { const x = o.x, i = o.i;
       const w = SAMPLE.requests.find(r => r.addr === x.addr && r.waitSince);
       return `<button class="card" onclick="go('#/deal/${i}')">
       <div class="row"><div class="t">${esc(x.addr)}</div><span class="pill ${pill[x.st][0]}">${pill[x.st][1]}</span></div>
