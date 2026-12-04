@@ -168,9 +168,10 @@ function agentsView() {
   if (g.err) return `<div class="card" style="cursor:default"><div class="t">Could not load the agents</div><div class="s">Close the app and open it again.</div></div>`;
   const col = (v, x) => v >= x ? "#2e9e5b" : "#c9645a", txt = (v, x) => v >= x ? "#1d7a44" : "#b0453b";
   const bar = (v, x) => `<div class="gbar" style="margin:3px 0"><i style="width:${Math.min(100, v / x * 100)}%;background:${col(v, x)}"></i></div>`;
-  const rows = g.list.map((a, i) => a.goalU ? `<div class="arow" ${g.edit ? `onclick="editAgentGoal(${i})"` : ""}><b>${esc(a.name)}</b><div><div class="s" style="color:${txt(a.u, a.goalU)}">${Math.round(a.u * 10) / 10} of ${a.goalU}</div>${bar(a.u, a.goalU)}</div><div><div class="s" style="color:${txt(a.v, a.goalV)}">${moneyS(a.v)} of ${moneyS(a.goalV)}</div>${bar(a.v, a.goalV)}</div></div>`
-    : `<div class="arow" ${g.edit ? `onclick="editAgentGoal(${i})"` : ""}><b>${esc(a.name)}</b><div class="s" style="grid-column:2/4">No goal set${g.edit ? " · tap to set" : ""}</div></div>`).join("");
-  return `<div class="card" style="padding:8px 12px"><div class="arow ahd"><span>Agent</span><span>Units</span><span>Volume</span></div>${rows}</div><div class="s" style="padding:8px 0">${g.edit ? "Tap an agent to set or change the goal. " : ""}Closed sales only, this year.</div>`;
+  const com = a => a.goalC ? `<div><div class="s" style="color:${txt(a.ce || 0, a.goalC)}">${a.ce != null ? moneyS(a.ce) + " of " : "Goal "}${moneyS(a.goalC)}</div>${a.ce != null ? bar(a.ce, a.goalC) : ""}</div>` : `<div class="s">—</div>`;
+  const rows = g.list.map((a, i) => a.goalU ? `<div class="arow" ${g.edit ? `onclick="editAgentGoal(${i})"` : ""}><b>${esc(a.name)}</b><div><div class="s" style="color:${txt(a.u, a.goalU)}">${Math.round(a.u * 10) / 10} of ${a.goalU}</div>${bar(a.u, a.goalU)}</div><div><div class="s" style="color:${txt(a.v, a.goalV)}">${moneyS(a.v)} of ${moneyS(a.goalV)}</div>${bar(a.v, a.goalV)}</div>${com(a)}</div>`
+    : `<div class="arow" ${g.edit ? `onclick="editAgentGoal(${i})"` : ""}><b>${esc(a.name)}</b><div class="s" style="grid-column:2/4">No goal set${g.edit ? " · tap to set" : ""}</div>${com(a)}</div>`).join("");
+  return `<div class="card" style="padding:8px 12px"><div class="arow ahd"><span>Agent</span><span>Units</span><span>Volume</span><span>Commission</span></div>${rows}</div><div class="s" style="padding:8px 0">${g.edit ? "Tap an agent to set or change the goal. " : ""}Closed sales only, this year.</div>`;
 }
 const goalKey = () => "goal:" + (AUTH.viewAs || AUTH.name || SAMPLE.agent.full || "x");
 function getGoal() { const g = SAMPLE.goal; return g && g.u > 0 && g.v > 0 ? g : null; }
