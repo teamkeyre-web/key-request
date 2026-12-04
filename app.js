@@ -174,7 +174,8 @@ function goalSummary() {
   const p = SAMPLE.prod; if (!p || !p.closed) return SAMPLE.team ? "Team goal" : "Tap to open";
   const g = getGoal(); if (!g) return "Set your " + p.year + " goal";
   const s = myStats(g), pace = g.u * yearFrac(), d = s.u - pace;
-  return fU1(s.u) + " of " + g.u + " · " + (d >= 0 ? "ahead of pace" : "behind pace");
+  const hit = s.u >= g.u && s.v >= g.v;
+  return (hit ? "⭐ " : "") + fU1(s.u) + " of " + g.u + " · " + (hit ? "goal reached" : d >= 0 ? "ahead of pace" : "behind pace");
 }
 const fU1 = n => (Math.round(n * 10) / 10) + (n === 1 ? " unit" : " units");
 function goalBody(s, team) {
@@ -209,14 +210,16 @@ function goalBody(s, team) {
   if (s.act) recs.push(rec("cal", `You have <b>${s.act} active listing${s.act === 1 ? "" : "s"}</b>. Each one that goes under contract moves you closer.`));
   if (s.soon !== undefined) recs.push(rec("clk", s.soon ? `You have <b>${s.soon} closing${s.soon === 1 ? "" : "s"} in the next 30 days</b>. Keep ${s.soon === 1 ? "it" : "them"} on time. Check My deals.` : `<b>No closings in the next 30 days.</b> Look at what is under contract and help it move.`));
   const both = s.u >= s.gu && s.v >= s.gv;
-  return `<div class="card gcard" style="border-color:${both ? "#2e9e5b" : "#e3b3ad"};background:${both ? "#eef8f1" : "#fdf3f1"}">${dial}<div class="gt" style="color:${both ? "#1d7a44" : "#b0453b"}">${both ? "Goal reached" : status[0]}</div><div class="s">${status[2]}</div></div>
-    <div class="two"><div class="card gc2" style="border-color:${s.u >= s.gu ? "#2e9e5b" : "#e3b3ad"}"><div class="s">${team ? "Team units goal" : "Units goal"}</div><div class="gbig" style="color:${s.u >= s.gu ? "#1d7a44" : "#b0453b"}">${Math.round(s.u * 10) / 10} <span class="s">of ${s.gu}</span></div>${bar(pctU, s.u >= s.gu ? "#2e9e5b" : "#c9645a")}<div class="s">${pctU}% · should be ${should}%</div></div>
-    <div class="card gc2" style="border-color:${s.v >= s.gv ? "#2e9e5b" : "#e3b3ad"}"><div class="s">${team ? "Team volume goal" : "Volume goal"}</div><div class="gbig" style="color:${s.v >= s.gv ? "#1d7a44" : "#b0453b"}">${moneyS(s.v)} <span class="s">of ${moneyS(s.gv)}</span></div>${bar(pctV, s.v >= s.gv ? "#2e9e5b" : "#c9645a")}<div class="s">${pctV}% · should be ${should}%</div></div></div>
+  const star = `<svg class="gstar" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#f6d77a" stroke="#d9a233" stroke-width="2"/><path d="M16 6l3 6.3 6.9.9-5 4.8 1.3 6.8L16 21.5 9.8 24.8l1.3-6.8-5-4.8 6.9-.9z" fill="#fff8e1" stroke="#b9791a" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+  const medal = `<svg class="gmedal" viewBox="0 0 48 64"><path d="M10 2h10l6 18H16zM38 2H28l-6 18h10z" fill="#2e9e5b"/><circle cx="24" cy="42" r="17" fill="#f6d77a" stroke="#d9a233" stroke-width="3"/><circle cx="24" cy="42" r="11.5" fill="none" stroke="#d9a233" stroke-width="1.5"/><path d="M24 33l2.6 5.5 6 .8-4.4 4.2 1.1 6L24 46.5 18.7 49.5l1.1-6-4.4-4.2 6-.8z" fill="#fff8e1" stroke="#b9791a" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
+  return `<div class="card gcard" style="border-color:${both ? "#2e9e5b" : "#e3b3ad"};background:${both ? "#eef8f1" : "#fdf3f1"}">${both ? medal : dial}<div class="gt" style="color:${both ? "#1d7a44" : "#b0453b"}">${both ? "Goal reached" : status[0]}</div><div class="s">${status[2]}</div></div>
+    <div class="two"><div class="card gc2" style="border-color:${s.u >= s.gu ? "#2e9e5b" : "#e3b3ad"}">${s.u >= s.gu ? star : ""}<div class="s">${team ? "Team units goal" : "Units goal"}</div><div class="gbig" style="color:${s.u >= s.gu ? "#1d7a44" : "#b0453b"}">${Math.round(s.u * 10) / 10} <span class="s">of ${s.gu}</span></div>${bar(pctU, s.u >= s.gu ? "#2e9e5b" : "#c9645a")}<div class="s">${pctU}% · should be ${should}%</div></div>
+    <div class="card gc2" style="border-color:${s.v >= s.gv ? "#2e9e5b" : "#e3b3ad"}">${s.v >= s.gv ? star : ""}<div class="s">${team ? "Team volume goal" : "Volume goal"}</div><div class="gbig" style="color:${s.v >= s.gv ? "#1d7a44" : "#b0453b"}">${moneyS(s.v)} <span class="s">of ${moneyS(s.gv)}</span></div>${bar(pctV, s.v >= s.gv ? "#2e9e5b" : "#c9645a")}<div class="s">${pctV}% · should be ${should}%</div></div></div>
     <div class="s" style="margin:4px 0 8px">Gold line = where you should be today</div>
     <div class="card"><div class="gh2">What is left to reach your goal</div>${row("Still to close", dl(needU) + " · " + moneyS(needV))}${row("Already under contract", dl(s.ucU) + " · " + moneyS(s.ucV))}${row("Still to find", dl(toFindU) + " · " + moneyS(toFindV))}</div>
     ${hist.length ? `<div class="card"><div class="gh2">${team ? "History" : "Your history says"}</div>${hist.join("")}</div>` : ""}
     <div class="card"><div class="gh2">How to catch up</div>${recs.join("")}</div>
-    ${needU || needV ? `<div class="s" style="margin-bottom:8px">Reach both goals and you earn the trophy 🏆</div>` : `<div class="card gcard"><div class="gt">🏆 You reached both goals!</div></div>`}
+    ${needU || needV ? `<div class="s" style="margin-bottom:8px">Reach both goals and you earn the trophy 🏆</div>` : `<div class="card gcard">${medal}<div class="gt" style="color:#1d7a44">🏆 You reached both goals!</div></div>`}
     ${team ? "" : `<button class="btn" onclick="editGoal()">Change my goals</button>`}
     <div class="s" style="padding:10px 0">Closed deals only, from KOS All Closed.</div>`;
 }
