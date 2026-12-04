@@ -119,7 +119,7 @@ const waitHrs = ms => (Date.now() - ms) / 36e5;
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ini = n => n.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
-const PHOTO = { Jennifer: "va/jen.jpg", Jen: "va/jen.jpg", Stephen: "va/stephen.jpg", Jordan: "va/jordan.jpg", Cherry: "va/cherry.jpg", Janette: "va/janette.jpg", Janet: "va/janette.jpg" };
+const PHOTO = { Alan: "agents/alan.jpg", "Alan Yick": "agents/alan.jpg", Jennifer: "va/jen.jpg", Jen: "va/jen.jpg", Stephen: "va/stephen.jpg", Jordan: "va/jordan.jpg", Cherry: "va/cherry.jpg", Janette: "va/janette.jpg", Janet: "va/janette.jpg" };
 const av = (n, c = "") => PHOTO[n] ? `<div class="av ${c}"><img src="${PHOTO[n]}" alt="${esc(n)}"></div>` : `<div class="av ${c}">${esc(ini(n))}</div>`;
 let latest = "Jordan is working on your request";
 const pill = { new: ["p-prog", "Sent"], wait: ["p-wait", "Waiting on you"], prog: ["p-prog", "In progress"], done: ["p-done", "Done"],
