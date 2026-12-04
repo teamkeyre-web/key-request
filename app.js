@@ -7,12 +7,18 @@ const CLIENT_ID = "337406619248-htja1pehknq2huir1cfeomfhqvgttoo1.apps.googleuser
 const AUTH = { session: null, token: null, name: "", role: "", canViewAs: false, viewAs: null, agents: [], err: "", busy: false };
 function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
 function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} }
-async function call(body) {
-  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 60000);
-  try {
-    const r = await fetch(API, { method: "POST", signal: ac.signal, headers: { "Content-Type": "text/plain" }, body: JSON.stringify(Object.assign({ session: AUTH.session || undefined, idToken: AUTH.session ? undefined : AUTH.token, viewAs: AUTH.viewAs || undefined }, body)) });
-    return await r.json();
-  } finally { clearTimeout(to); }
+async function call(body, tries = 3) {
+  for (let n = 1; ; n++) {
+    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 60000);
+    try {
+      const r = await fetch(API, { method: "POST", signal: ac.signal, headers: { "Content-Type": "text/plain" }, body: JSON.stringify(Object.assign({ session: AUTH.session || undefined, idToken: AUTH.session ? undefined : AUTH.token, viewAs: AUTH.viewAs || undefined }, body)) });
+      return await r.json();
+    } catch (e) {
+      // The server sometimes rejects one of several simultaneous requests; these are read-only, so try again.
+      if (n >= tries) throw e;
+      await new Promise(res => setTimeout(res, 700 * n));
+    } finally { clearTimeout(to); }
+  }
 }
 function signOut() { AUTH.session = null; ls("sess", null); AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.canViewAs = false; AUTH.viewAs = null; ss("tok", null); ss("va", null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} render(); }
 async function enter(token, session) {
@@ -250,8 +256,8 @@ function render() {
   if (AUTH.busy) {
     $("#app").innerHTML = `<div class="login"><div class="brand">KEY<small>REAL ESTATE</small></div><div class="ld"><div class="spin"></div></div><h2>Loading…</h2><p class="s" id="ldmsg">Signing you in…</p><div class="pbar"><i id="ldbar"></i></div><p class="s" id="ldsec"></p><div class="wi"><b>What you will see inside</b><div class="wic" id="wic"></div></div></div>`;
     const IC = p => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-    const WI = [[IC('<path d="M12 5v14M5 12h14"/>'), "New request", "Send a request to the VAs by voice, typing, or attaching a file."], [IC('<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>'), "My requests", "See who is working on it and when the VA needs you."], [IC('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'), "My deals", "Your own deals, in one place."], [IC('<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>'), "My production", "Your closed units and volume. Tap any card to see the deals."], [IC('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), "VA schedule", "Who is working today."]];
-    let wi = 0; const showWi = () => { const e = $("#wic"); if (!e) return; const w = WI[wi++ % WI.length]; e.style.opacity = 0; setTimeout(() => { if (!$("#wic")) return; e.innerHTML = `<span class="wiic">${w[0]}</span><span><b>${w[1]}</b>${w[2]}</span>`; e.style.opacity = 1; }, 250); };
+    const WI = [[IC('<path d="M12 5v14M5 12h14"/>'), "New request", "Send a request to the VAs by voice, typing, or attaching a file.", "#d97706"], [IC('<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>'), "My requests", "See who is working on it and when the VA needs you.", "#2563eb"], [IC('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'), "My deals", "Your own deals, in one place.", "#16a34a"], [IC('<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>'), "My production", "Your closed units and volume. Tap any card to see the deals.", "#7c3aed"], [IC('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), "VA schedule", "Who is working today.", "#db2777"]];
+    let wi = 0; const showWi = () => { const e = $("#wic"); if (!e) return; const w = WI[wi++ % WI.length]; e.style.opacity = 0; setTimeout(() => { if (!$("#wic")) return; e.innerHTML = `<span class="wiic" style="color:${w[3]};background:${w[3]}1f">${w[0]}</span><span><b>${w[1]}</b>${w[2]}</span>`; e.style.opacity = 1; }, 250); };
     showWi(); clearInterval(window._wi); window._wi = setInterval(() => { if (!$("#wic") || !AUTH.busy) { clearInterval(window._wi); return; } showWi(); }, 3500);
     clearInterval(window._ld); const t0 = Date.now(), M = ["Signing you in…", "Checking your access…", "Getting your deals…", "Getting your production numbers…", "Getting today's VA schedule…", "Almost there…", "Still working, thank you for waiting…"];
     window._ld = setInterval(() => { const m = $("#ldmsg"); if (!m || !AUTH.busy) { clearInterval(window._ld); return; } const sec = Math.floor((Date.now() - t0) / 1000); m.textContent = M[Math.min(M.length - 1, Math.floor(sec / 4))]; $("#ldbar").style.width = Math.min(95, 100 * (1 - Math.exp(-sec / 18))) + "%"; $("#ldsec").textContent = sec < 8 ? "This can take up to a minute the first time." : "Working… " + sec + " seconds. Please keep this screen open."; }, 500);
