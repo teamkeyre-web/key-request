@@ -159,15 +159,17 @@ async function saveGoal() { const u = parseFloat($("#gU").value), v = parseFloat
 function editGoal() { SAMPLE.goal = null; render(); }
 const yearFrac = () => { const n = new Date(), a = new Date(n.getFullYear(), 0, 1), b = new Date(n.getFullYear() + 1, 0, 1); return Math.min(1, Math.max(0.01, (n - a) / (b - a))); };
 const money0 = n => "$" + Math.round(n).toLocaleString("en-US");
-const moneyS = n => n >= 1e6 ? "$" + (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/, "") + "M" : money0(n);
+const moneyS = n => n >= 1e6 ? "$" + (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/, "") + "M" : n >= 1000 ? "$" + Math.round(n / 1000) + "K" : money0(n);
 function myStats(g) {
   const p = SAMPLE.prod, cl = p.closed || [], uc = p.ucList || [];
   const du = cl.reduce((a, c) => a + c.units, 0), dv = cl.reduce((a, c) => a + c.vol, 0);
   const num = x => parseFloat(String(x || "").replace(/[^0-9.]/g, "")) || 0;
   const ucU = uc.length, ucV = uc.reduce((a, c) => a + num(c.price), 0);
-  return { gu: g.u, gv: g.v, u: du, v: dv, ucU, ucV, act: (p.actList || []).length };
+  const ly = (p.ylist || []).find(y => y.y === p.year - 1), today = new Date(); today.setHours(0, 0, 0, 0);
+  const soon = uc.filter(c => { const m = String(c.date || "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!m) return false; const d = new Date(+m[3], +m[1] - 1, +m[2]), k = (d - today) / 864e5; return k >= 0 && k <= 30; }).length;
+  return { gu: g.u, gv: g.v, u: du, v: dv, ucU, ucV, act: (p.actList || []).length, ly: ly ? { u: ly.u, v: ly.v } : null, soon };
 }
-function teamStats() { const t = SAMPLE.team; return { gu: t.goalU, gv: t.goalV, u: t.units, v: t.volume, ucU: t.ucUnits || 0, ucV: t.ucVolume || 0, act: t.active || 0 }; }
+function teamStats() { const t = SAMPLE.team; return { gu: t.goalU, gv: t.goalV, u: t.units, v: t.volume, ucU: t.ucUnits || 0, ucV: t.ucVolume || 0, act: t.active || 0, ly: t.lastYear || null }; }
 function goalSummary() {
   const p = SAMPLE.prod; if (!p || !p.closed) return SAMPLE.team ? "Team goal" : "Tap to open";
   const g = getGoal(); if (!g) return "Set your " + p.year + " goal";
@@ -176,31 +178,46 @@ function goalSummary() {
 }
 const fU1 = n => (Math.round(n * 10) / 10) + (n === 1 ? " unit" : " units");
 function goalBody(s, team) {
-  const t = yearFrac(), paceU = s.gu * t, paceV = s.gv * t, dU = s.u - paceU, dV = s.v - paceV;
-  const pctU = Math.min(100, s.u / s.gu * 100), pctV = Math.min(100, s.v / s.gv * 100);
-  const monthsLeft = Math.max(0.5, 12 * (1 - t)), needU = Math.max(0, s.gu - s.u), needV = Math.max(0, s.gv - s.v);
-  const proj = s.u / t, projV = s.v / t;
-  const bar = (pct, pace, col) => `<div class="gbar"><i style="width:${pct}%;background:${col}"></i><u style="left:${Math.min(100, pace)}%"></u></div>`;
-  const st = d => d >= 0 ? `<b style="color:#1a8d8f">Ahead by ${typeof d === "string" ? d : ""}</b>` : "";
-  const tagU = dU >= 0 ? `<span class="gtag ok">Ahead of pace</span>` : `<span class="gtag bad">Behind pace</span>`;
-  const tagV = dV >= 0 ? `<span class="gtag ok">Ahead of pace</span>` : `<span class="gtag bad">Behind pace</span>`;
-  const ms = Math.ceil(monthsLeft);
-  const tips = [];
-  tips.push(["◎", needU ? `Close ${fU1(needU)} more` : "Unit goal reached", needU ? `That is about ${(needU / monthsLeft).toFixed(1)} per month for the rest of the year.` : "You are at or above your unit goal."]);
-  tips.push(["⌂", s.ucU ? `${s.ucU} under contract now` : "Nothing under contract yet", s.ucU ? `If they all close, you reach ${fU1(s.u + s.ucU)}${s.ucV ? " and about " + moneyS(s.v + s.ucV) : ""}.` : "Getting your next deal under contract is the fastest way to catch up."]);
-  const avgNow = s.u ? s.v / s.u : 0, avgNeed = needU ? needV / needU : 0;
-  tips.push(["$", needV ? `Average ${moneyS(avgNeed || needV)} per remaining deal` : "Volume goal reached", needV ? (avgNow ? `Your closed average so far is ${moneyS(avgNow)}.` : "You have no closed deals yet this year.") : "You are at or above your volume goal."]);
-  tips.push(["◷", `${ms} month${ms === 1 ? "" : "s"} left`, `At your pace so far you finish near ${fU1(proj)} and ${moneyS(projV)}${s.act ? ". You have " + s.act + " active listing" + (s.act === 1 ? "" : "s") + " that can still convert." : "."}`]);
-  return `<div class="stat"><div class="row"><div class="t">${team ? "Team goal" : "Units"} · closed deals</div>${tagU}</div>
-      <div class="big">${fU1(s.u)} <span class="s">of ${s.gu}</span></div>${bar(pctU, t * 100, "#1a8d8f")}
-      <div class="s">Pace today: ${fU1(paceU)} · ${dU >= 0 ? "ahead by " : "behind by "}${fU1(Math.abs(dU))}</div></div>
-    <div class="stat"><div class="row"><div class="t">Volume</div>${tagV}</div>
-      <div class="big">${moneyS(s.v)} <span class="s">of ${moneyS(s.gv)}</span></div>${bar(pctV, t * 100, "#54acb1")}
-      <div class="s">Pace today: ${moneyS(paceV)} · ${dV >= 0 ? "ahead by " : "behind by "}${moneyS(Math.abs(dV))}</div></div>
-    <div class="sec">How to catch up</div>
-    ${tips.map(x => `<div class="stat gtip"><span class="gic">${x[0]}</span><div><div class="t">${esc(x[1])}</div><div class="s">${esc(x[2])}</div></div></div>`).join("")}
-    ${team ? "" : `<button class="btn" style="margin-top:6px" onclick="editGoal()">Change my goal</button>`}
-    <div class="s" style="padding:10px 0">Closed deals only, from KOS All Closed. The line on each bar is where you should be today.</div>`;
+  const t = yearFrac(), paceU = s.gu * t, dU = s.u - paceU;
+  const pctU = Math.round(Math.min(100, s.u / s.gu * 100)), pctV = Math.round(Math.min(100, s.v / s.gv * 100)), should = Math.round(t * 100);
+  const needU = Math.max(0, s.gu - s.u), needV = Math.max(0, s.gv - s.v);
+  const toFindU = Math.max(0, needU - s.ucU), toFindV = Math.max(0, needV - s.ucV);
+  const dl = n => (Math.round(n * 10) / 10) + (Math.round(n * 10) / 10 === 1 ? " deal" : " deals");
+  const n = new Date(), md = String(n.getMonth() + 1).padStart(2, "0") + "/" + String(n.getDate()).padStart(2, "0");
+  const status = dU >= 0.5 ? ["Ahead of pace", "ok", `${dl(dU)} ahead as of ${md}`] : dU > -0.5 ? ["On pace", "ok", `Right on pace as of ${md}`] : dU > -1.5 ? ["Almost on pace", "warn", `${dl(-dU)} behind as of ${md}`] : ["Behind pace", "bad", `${dl(-dU)} behind as of ${md}`];
+  const dial = `<svg class="gic64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="${status[1] === "ok" ? "#dff3e6" : "#fdf0d8"}"/><circle cx="32" cy="32" r="20" fill="none" stroke="#d9a233" stroke-width="4"/><circle cx="32" cy="32" r="11" fill="none" stroke="#d9a233" stroke-width="4"/><circle cx="32" cy="32" r="3.5" fill="#d9a233"/><path d="M32 32L50 14" stroke="#26343a" stroke-width="3" stroke-linecap="round"/></svg>`;
+  const bar = (pct, col) => `<div class="gbar"><i style="width:${pct}%;background:${col}"></i><u style="left:${should}%"></u></div>`;
+  const sIc = (bg, body) => `<svg class="gic" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="${bg}"/>${body}</svg>`;
+  const ico = {
+    doc: sIc("#dfe9f6", '<path d="M10 8h9l4 4v12H10z" fill="none" stroke="#2f5d9e" stroke-width="2.2" stroke-linejoin="round"/><path d="M13 17h7M13 21h5" stroke="#2f5d9e" stroke-width="2" stroke-linecap="round"/>'),
+    cal: sIc("#dff3e6", '<rect x="8" y="9" width="16" height="15" rx="2" fill="none" stroke="#1d6b3c" stroke-width="2.2"/><path d="M8 14h16M12 6v5M20 6v5" stroke="#1d6b3c" stroke-width="2.2" stroke-linecap="round"/>'),
+    usd: sIc("#dff3e6", '<path d="M16 7v18M20 11h-6a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6h-7" fill="none" stroke="#1d6b3c" stroke-width="2.2" stroke-linecap="round"/>'),
+    clk: sIc("#fdf0d8", '<circle cx="16" cy="16" r="9" fill="none" stroke="#b9791a" stroke-width="2.2"/><path d="M16 11v5l3 2" fill="none" stroke="#b9791a" stroke-width="2.4" stroke-linecap="round"/>')
+  };
+  const row = (a, b) => `<div class="hist"><span>${a}</span><b>${b}</b></div>`;
+  const rec = (i, html) => `<div class="rec">${ico[i]}<div>${html}</div></div>`;
+  const avgNow = s.u ? s.v / s.u : (s.ly && s.ly.u ? s.ly.v / s.ly.u : 0), avgNeed = needU ? needV / needU : 0;
+  const hist = [];
+  if (s.ly && s.ly.u) { hist.push(row("Last year you closed", dl(s.ly.u))); hist.push(row("Last year's volume", moneyS(s.ly.v))); hist.push(row("Your average sale", moneyS(s.ly.v / s.ly.u))); }
+  else if (s.u) hist.push(row("Your average sale this year", moneyS(avgNow)));
+  const recs = [];
+  if (needU) recs.push(rec("doc", toFindU ? `Get <b>${dl(toFindU)} more under contract</b> soon. Deals that go under contract late in the year may close in January.` : `All the deals you still need are already under contract. <b>Keep them on track to close.</b>`));
+  else recs.push(rec("doc", `You reached your deal goal. <b>Keep going</b>.`));
+  if (needV && needU) recs.push(rec("usd", `To reach ${moneyS(s.gv)}, aim for deals near <b>${moneyS(avgNeed)}</b>.${avgNow ? ` Your average is ${moneyS(avgNow)}${avgNow < avgNeed ? ", so look at higher-priced listings." : ", so you are on track."}` : ""}`));
+  else if (needV) recs.push(rec("usd", `You still need <b>${moneyS(needV)}</b> in volume to reach ${moneyS(s.gv)}.`));
+  else recs.push(rec("usd", `You reached your volume goal.`));
+  if (s.act) recs.push(rec("cal", `You have <b>${s.act} active listing${s.act === 1 ? "" : "s"}</b>. Each one that goes under contract moves you closer.`));
+  if (s.soon !== undefined) recs.push(rec("clk", s.soon ? `You have <b>${s.soon} closing${s.soon === 1 ? "" : "s"} in the next 30 days</b>. Keep ${s.soon === 1 ? "it" : "them"} on time. Check My deals.` : `<b>No closings in the next 30 days.</b> Look at what is under contract and help it move.`));
+  return `<div class="card gcard">${dial}<div class="gt">${status[0]}</div><div class="s">${status[2]}</div></div>
+    <div class="two"><div class="card gc2"><div class="s">${team ? "Team units goal" : "Units goal"}</div><div class="gbig">${Math.round(s.u * 10) / 10} <span class="s">of ${s.gu}</span></div>${bar(pctU, "#3b73b9")}<div class="s">${pctU}% · should be ${should}%</div></div>
+    <div class="card gc2"><div class="s">${team ? "Team volume goal" : "Volume goal"}</div><div class="gbig">${moneyS(s.v)} <span class="s">of ${moneyS(s.gv)}</span></div>${bar(pctV, "#c9645a")}<div class="s">${pctV}% · should be ${should}%</div></div></div>
+    <div class="s" style="margin:4px 0 8px">Gold line = where you should be today</div>
+    <div class="card"><div class="gh2">What is left to reach your goal</div>${row("Still to close", dl(needU) + " · " + moneyS(needV))}${row("Already under contract", dl(s.ucU) + " · " + moneyS(s.ucV))}${row("Still to find", dl(toFindU) + " · " + moneyS(toFindV))}</div>
+    ${hist.length ? `<div class="card"><div class="gh2">${team ? "History" : "Your history says"}</div>${hist.join("")}</div>` : ""}
+    <div class="card"><div class="gh2">How to catch up</div>${recs.join("")}</div>
+    ${needU || needV ? `<div class="s" style="margin-bottom:8px">Reach both goals and you earn the trophy 🏆</div>` : `<div class="card gcard"><div class="gt">🏆 You reached both goals!</div></div>`}
+    ${team ? "" : `<button class="btn" onclick="editGoal()">Change my goals</button>`}
+    <div class="s" style="padding:10px 0">Closed deals only, from KOS All Closed.</div>`;
 }
 
 function go(h) { // immediate "Opening…" feedback so a tap always feels registered
@@ -312,10 +329,11 @@ const views = {
     const tabs = SAMPLE.team ? `<div class="gtabs"><button class="${goalTab === "me" ? "on" : ""}" onclick="setGoalTab('me')">Personal goal</button><button class="${goalTab === "team" ? "on" : ""}" onclick="setGoalTab('team')">Team goal</button></div>` : "";
     if (goalTab === "team" && SAMPLE.team) return header("My goal") + `<div class="body">${tabs}${goalBody(teamStats(), true)}</div>`;
     const g = getGoal();
-    if (!g) return header("My goal") + `<div class="body">${tabs}<div class="stat"><div class="t">Set your ${p.year} goal</div><div class="s" style="margin:4px 0 10px">Two numbers. You can change them any time.</div>
-      <label class="s">Closed units (deals) for ${p.year}</label><input id="gU" type="number" inputmode="decimal" min="1" placeholder="e.g. 24" class="gin">
-      <label class="s">Closed volume for ${p.year} ($)</label><input id="gV" type="number" inputmode="numeric" min="1" placeholder="e.g. 10000000" class="gin">
-      <button class="btn pri" style="margin-top:12px" onclick="saveGoal()">Save my goal</button></div></div>`;
+    if (!g) return header("Set your goals") + `<div class="body">${tabs}<div class="card gcard"><svg class="gic64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#fdf0d8"/><circle cx="32" cy="32" r="20" fill="none" stroke="#d9a233" stroke-width="4"/><circle cx="32" cy="32" r="11" fill="none" stroke="#d9a233" stroke-width="4"/><circle cx="32" cy="32" r="3.5" fill="#d9a233"/><path d="M32 32L50 14" stroke="#26343a" stroke-width="3" stroke-linecap="round"/></svg><div class="gt">Welcome, ${esc(SAMPLE.agent.name)}</div><div class="s">Set your goals for ${p.year}. You can change them later.</div></div>
+      <div class="card"><div class="gh2">Units goal</div><div class="s">How many deals do you want to close?</div><input id="gU" type="number" inputmode="decimal" min="1" placeholder="e.g. 24" class="gin">
+      <div class="gh2">Volume goal</div><div class="s">How much sales volume do you want to close?</div><input id="gV" type="number" inputmode="numeric" min="1" placeholder="e.g. 9000000" class="gin">
+      ${(() => { const ly = (p.ylist || []).find(y => y.y === p.year - 1); return ly ? `<div class="s">Last year: ${Math.round(ly.u * 10) / 10} deals, ${moneyS(ly.v)}. This helps us show your progress.</div>` : ""; })()}</div>
+      <button class="btn pri" onclick="saveGoal()">Save my goals</button></div>`;
     return header("My goal") + `<div class="body">${tabs}${goalBody(myStats(g), false)}</div>`;
   },
   va() {
