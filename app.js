@@ -20,25 +20,29 @@ async function call(body, tries = 3) {
     } finally { clearTimeout(to); }
   }
 }
-function signOut() { AUTH.session = null; ls("sess", null); AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.canViewAs = false; AUTH.viewAs = null; ss("tok", null); ss("va", null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} render(); }
-async function enter(token, session) {
-  AUTH.busy = true; AUTH.err = ""; AUTH.token = token; AUTH.session = session || null; AUTH.viewAs = ss("va") || null; render();
+function saveSnap() { ls("snap", JSON.stringify({ n: AUTH.name, r: AUTH.role, cv: AUTH.canViewAs, ag: AUTH.agents, full: SAMPLE.agent.full, d: SAMPLE.deals, p: SAMPLE.prod, va: SAMPLE.va, vl: SAMPLE.vaLive, vw: AUTH.viewAs })); }
+function loadSnap() { try { const o = JSON.parse(ls("snap") || "null"); if (!o || !o.n) return false; if ((o.vw || null) !== (ss("va") || null)) return false; AUTH.name = o.n; AUTH.role = o.r; AUTH.canViewAs = o.cv; AUTH.agents = o.ag || []; SAMPLE.agent.full = o.full; SAMPLE.agent.name = (o.full || "").split(" ")[0] || "there"; SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = o.d || []; SAMPLE.prod = o.p; if (o.va) SAMPLE.va = o.va; SAMPLE.vaLive = !!o.vl; return true; } catch (e) { return false; } }
+function signOut() { ls("snap", null); AUTH.session = null; ls("sess", null); AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.canViewAs = false; AUTH.viewAs = null; ss("tok", null); ss("va", null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} render(); }
+async function enter(token, session, silent) {
+  AUTH.busy = !silent; AUTH.err = ""; AUTH.token = token; AUTH.session = session || null; AUTH.viewAs = ss("va") || null; if (!silent) render();
   try {
     const pre = Promise.all([call({ action: "agents" }).catch(() => ({})), call({ action: "deals" }).catch(() => ({})), call({ action: "production" }).catch(() => ({})), call({ action: "schedule" }).catch(() => ({}))]);
     let j = await call({ action: "whoami" });
     if (!j.ok && AUTH.viewAs) { AUTH.viewAs = null; ss("va", null); j = await call({ action: "whoami" }); }
+    if (!j.ok && silent && !["BAD_SESSION", "SESSION_EXPIRED", "NO_ACCESS"].includes(j.error)) { AUTH.session = session; AUTH.busy = false; return; }
     if (!j.ok) { AUTH.token = null; ss("tok", null); if (["BAD_SESSION", "SESSION_EXPIRED", "NO_ACCESS"].includes(j.error)) ls("sess", null); AUTH.session = null; AUTH.err = ["BAD_SESSION", "SESSION_EXPIRED"].includes(j.error) ? "" : j.error === "NO_ACCESS" ? "This email is not on the Team KEY access list. Please contact Jen." : j.error === "TOKEN_EXPIRED" ? "" : "Sign-in did not work (" + j.error + "). Please try again."; }
     else {
       if (j.session) { AUTH.session = j.session; ls("sess", j.session); }
       AUTH.name = j.name || ""; AUTH.role = j.role; AUTH.canViewAs = !!j.canViewAs; SAMPLE.agent.full = (j.viewingAs || j.name || ""); SAMPLE.agent.name = SAMPLE.agent.full.split(" ")[0] || "there";
-      SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = []; SAMPLE.prod = null; SAMPLE.dealsErr = SAMPLE.prodErr = false;
+      SAMPLE.live = true; SAMPLE.requests = []; if (!silent) { SAMPLE.deals = []; SAMPLE.prod = null; } SAMPLE.dealsErr = SAMPLE.prodErr = false;
       let [l, d, p, sc] = await pre; if (sc && sc.ok && sc.schedule) { SAMPLE.va = sc.schedule; SAMPLE.vaLive = true; } else SAMPLE.vaLive = false;
       if (AUTH.viewAs !== (ss("va") || null)) { [d, p] = await Promise.all([call({ action: "deals" }), call({ action: "production" })]); }
       AUTH.agents = AUTH.canViewAs && l.ok ? (l.agents || []) : [];
-      if (d.ok) SAMPLE.deals = d.deals; else SAMPLE.dealsErr = true;
-      if (p.ok) SAMPLE.prod = p.production; else SAMPLE.prodErr = true;
+      if (d.ok) SAMPLE.deals = d.deals; else if (!silent) SAMPLE.dealsErr = true;
+      if (p.ok) SAMPLE.prod = p.production; else if (!silent) SAMPLE.prodErr = true;
+      saveSnap();
     }
-  } catch (e) { AUTH.token = null; AUTH.session = null; ss("tok", null); AUTH.err = "The server is slow or there is no connection. Please try again."; }
+  } catch (e) { if (silent) { AUTH.session = session; AUTH.busy = false; return; } AUTH.token = null; AUTH.session = null; ss("tok", null); AUTH.err = "The server is slow or there is no connection. Please try again."; }
   AUTH.busy = false; render();
 }
 async function setViewAs(email) { AUTH.viewAs = email || null; ss("va", email || null); await enter(AUTH.token, AUTH.session); }
@@ -356,7 +360,7 @@ async function send() {
 }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
-{ const sess = ls("sess"); if (sess) enter(null, sess); else render(); }
+{ const sess = ls("sess"); if (sess && loadSnap()) { AUTH.session = sess; AUTH.busy = false; render(); enter(null, sess, true).then(() => render()); } else if (sess) enter(null, sess); else render(); }
 
 
 // ---- Demo preview of a push notification + red badge (real app: sent by the server as a web push) ----
