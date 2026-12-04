@@ -20,8 +20,8 @@ async function call(body, tries = 3) {
     } finally { clearTimeout(to); }
   }
 }
-function saveSnap() { ls("snap", JSON.stringify({ n: AUTH.name, r: AUTH.role, cv: AUTH.canViewAs, ag: AUTH.agents, full: SAMPLE.agent.full, d: SAMPLE.deals, p: SAMPLE.prod, va: SAMPLE.va, vl: SAMPLE.vaLive, vw: AUTH.viewAs })); }
-function loadSnap() { try { const o = JSON.parse(ls("snap") || "null"); if (!o || !o.n) return false; if ((o.vw || null) !== (ss("va") || null)) return false; AUTH.name = o.n; AUTH.role = o.r; AUTH.canViewAs = o.cv; AUTH.agents = o.ag || []; SAMPLE.agent.full = o.full; SAMPLE.agent.name = (o.full || "").split(" ")[0] || "there"; SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = o.d || []; SAMPLE.prod = o.p; if (o.va) SAMPLE.va = o.va; SAMPLE.vaLive = !!o.vl; return true; } catch (e) { return false; } }
+function saveSnap() { ls("snap", JSON.stringify({ n: AUTH.name, r: AUTH.role, cv: AUTH.canViewAs, ag: AUTH.agents, full: SAMPLE.agent.full, d: SAMPLE.deals, p: SAMPLE.prod, va: SAMPLE.va, vl: SAMPLE.vaLive, vw: AUTH.viewAs, g: SAMPLE.goal, tm: SAMPLE.team })); }
+function loadSnap() { try { const o = JSON.parse(ls("snap") || "null"); if (!o || !o.n) return false; if ((o.vw || null) !== (ss("va") || null)) return false; AUTH.name = o.n; AUTH.role = o.r; AUTH.canViewAs = o.cv; AUTH.agents = o.ag || []; SAMPLE.agent.full = o.full; SAMPLE.agent.name = (o.full || "").split(" ")[0] || "there"; SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = o.d || []; SAMPLE.prod = o.p; if (o.va) SAMPLE.va = o.va; SAMPLE.vaLive = !!o.vl; SAMPLE.goal = o.g || null; SAMPLE.team = o.tm || null; return true; } catch (e) { return false; } }
 function signOut() { ls("snap", null); AUTH.session = null; ls("sess", null); AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.canViewAs = false; AUTH.viewAs = null; ss("tok", null); ss("va", null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} render(); }
 async function enter(token, session, silent) {
   AUTH.busy = !silent; AUTH.err = ""; AUTH.token = token; AUTH.session = session || null; AUTH.viewAs = ss("va") || null; if (!silent) render();
@@ -38,6 +38,7 @@ async function enter(token, session, silent) {
       let [l, d, p, sc, rq] = await pre; if (rq && rq.ok && Array.isArray(rq.requests)) SAMPLE.requests = rq.requests; if (sc && sc.ok && sc.schedule) { SAMPLE.va = sc.schedule; SAMPLE.vaLive = true; } else SAMPLE.vaLive = false;
       if (AUTH.viewAs !== (ss("va") || null)) { let r2; [d, p, r2] = await Promise.all([call({ action: "deals" }), call({ action: "production" }), call({ action: "requests" }).catch(() => ({}))]); if (r2 && r2.ok) SAMPLE.requests = r2.requests || []; }
       AUTH.agents = AUTH.canViewAs && l.ok ? (l.agents || []) : [];
+      try { const gj = await call({ action: "goal" }); if (gj && gj.ok) { SAMPLE.goal = gj.goal || null; SAMPLE.team = gj.team || null; } } catch (e) {}
       if (d.ok) SAMPLE.deals = d.deals; else if (!silent) SAMPLE.dealsErr = true;
       if (p.ok) SAMPLE.prod = p.production; else if (!silent) SAMPLE.prodErr = true;
       saveSnap();
@@ -153,9 +154,9 @@ function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = fal
 let goalTab = "me";
 function setGoalTab(t) { goalTab = t; render(); }
 const goalKey = () => "goal:" + (AUTH.viewAs || AUTH.name || SAMPLE.agent.full || "x");
-function getGoal() { try { const g = JSON.parse(ls(goalKey()) || "null"); return g && g.u > 0 && g.v > 0 ? g : null; } catch (e) { return null; } }
-function saveGoal() { const u = parseFloat($("#gU").value), v = parseFloat($("#gV").value); if (!(u > 0) || !(v > 0)) { toast("Please enter both numbers."); return; } ls(goalKey(), JSON.stringify({ u, v, y: SAMPLE.prod.year })); render(); }
-function editGoal() { ls(goalKey(), null); render(); }
+function getGoal() { const g = SAMPLE.goal; return g && g.u > 0 && g.v > 0 ? g : null; }
+async function saveGoal() { const u = parseFloat($("#gU").value), v = parseFloat($("#gV").value); if (!(u > 0) || !(v > 0)) { toast("Please enter both numbers."); return; } toast("Saving…"); try { const j = await call({ action: "setGoal", u, v }); if (j && j.ok) { SAMPLE.goal = j.goal; saveSnap(); } else { toast("Could not save. Try again."); return; } } catch (e) { toast("Could not save. Check your connection."); return; } render(); }
+function editGoal() { SAMPLE.goal = null; render(); }
 const yearFrac = () => { const n = new Date(), a = new Date(n.getFullYear(), 0, 1), b = new Date(n.getFullYear() + 1, 0, 1); return Math.min(1, Math.max(0.01, (n - a) / (b - a))); };
 const money0 = n => "$" + Math.round(n).toLocaleString("en-US");
 const moneyS = n => n >= 1e6 ? "$" + (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/, "") + "M" : money0(n);
@@ -168,7 +169,7 @@ function myStats(g) {
 }
 function teamStats() { const t = SAMPLE.team; return { gu: t.goalU, gv: t.goalV, u: t.units, v: t.volume, ucU: t.ucUnits || 0, ucV: t.ucVolume || 0, act: t.active || 0 }; }
 function goalSummary() {
-  const p = SAMPLE.prod; if (!p || !p.closed) return "Tap to open";
+  const p = SAMPLE.prod; if (!p || !p.closed) return SAMPLE.team ? "Team goal" : "Tap to open";
   const g = getGoal(); if (!g) return "Set your " + p.year + " goal";
   const s = myStats(g), pace = g.u * yearFrac(), d = s.u - pace;
   return fU1(s.u) + " of " + g.u + " · " + (d >= 0 ? "ahead of pace" : "behind pace");
@@ -306,6 +307,7 @@ const views = {
   },
   goal() {
     const p = SAMPLE.prod;
+    if ((!p || !p.closed) && SAMPLE.team) return header("My goal") + `<div class="body">${goalBody(teamStats(), true)}</div>`;
     if (!p || !p.closed) return header("My goal") + `<div class="body"><div class="card" style="cursor:default"><div class="t">Loading your numbers…</div><div class="s">Close the app and open it again if this stays.</div></div></div>`;
     const tabs = SAMPLE.team ? `<div class="gtabs"><button class="${goalTab === "me" ? "on" : ""}" onclick="setGoalTab('me')">Personal goal</button><button class="${goalTab === "team" ? "on" : ""}" onclick="setGoalTab('team')">Team goal</button></div>` : "";
     if (goalTab === "team" && SAMPLE.team) return header("My goal") + `<div class="body">${tabs}${goalBody(teamStats(), true)}</div>`;
