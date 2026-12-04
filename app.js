@@ -138,7 +138,7 @@ const vaRank = n => { const i = VAORD.indexOf(String(n).trim().split(/\s+/)[0].t
 const splitCls = sp => { const n = parseInt(String(sp), 10); return n >= 90 ? "sp4" : n >= 80 ? "sp3" : n >= 70 ? "sp2" : "sp1"; };
 const photoFor = n => PHOTO[n] || PHOTO[String(n).split(/\s+/)[0]];
 const av = (n, c = "") => photoFor(n) ? `<div class="av ${c}"><img src="${photoFor(n)}" alt="${esc(n)}"></div>` : `<div class="av ${c}">${esc(ini(n))}</div>`;
-let latest = "Jordan is working on your request";
+let latest = "";
 const pill = { new: ["p-prog", "Sent"], wait: ["p-wait", "Waiting on you"], prog: ["p-prog", "In progress"], done: ["p-done", "Done"],
   uc: ["p-uc", "Under Contract"], act: ["p-act", "Active"], soon: ["p-soon", "Closing soon"] };
 
@@ -148,6 +148,59 @@ window.addEventListener("appinstalled", () => { deferredInstall = null; render()
 const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
 
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
+
+/* ---- Goals (stored on this phone/app, not in KOS). Formulas are written out in the chat for review. ---- */
+let goalTab = "me";
+function setGoalTab(t) { goalTab = t; render(); }
+const goalKey = () => "goal:" + (AUTH.viewAs || AUTH.name || SAMPLE.agent.full || "x");
+function getGoal() { try { const g = JSON.parse(ls(goalKey()) || "null"); return g && g.u > 0 && g.v > 0 ? g : null; } catch (e) { return null; } }
+function saveGoal() { const u = parseFloat($("#gU").value), v = parseFloat($("#gV").value); if (!(u > 0) || !(v > 0)) { toast("Please enter both numbers."); return; } ls(goalKey(), JSON.stringify({ u, v, y: SAMPLE.prod.year })); render(); }
+function editGoal() { ls(goalKey(), null); render(); }
+const yearFrac = () => { const n = new Date(), a = new Date(n.getFullYear(), 0, 1), b = new Date(n.getFullYear() + 1, 0, 1); return Math.min(1, Math.max(0.01, (n - a) / (b - a))); };
+const money0 = n => "$" + Math.round(n).toLocaleString("en-US");
+const moneyS = n => n >= 1e6 ? "$" + (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/, "") + "M" : money0(n);
+function myStats(g) {
+  const p = SAMPLE.prod, cl = p.closed || [], uc = p.ucList || [];
+  const du = cl.reduce((a, c) => a + c.units, 0), dv = cl.reduce((a, c) => a + c.vol, 0);
+  const num = x => parseFloat(String(x || "").replace(/[^0-9.]/g, "")) || 0;
+  const ucU = uc.length, ucV = uc.reduce((a, c) => a + num(c.price), 0);
+  return { gu: g.u, gv: g.v, u: du, v: dv, ucU, ucV, act: (p.actList || []).length };
+}
+function teamStats() { const t = SAMPLE.team; return { gu: t.goalU, gv: t.goalV, u: t.units, v: t.volume, ucU: t.ucUnits || 0, ucV: t.ucVolume || 0, act: t.active || 0 }; }
+function goalSummary() {
+  const p = SAMPLE.prod; if (!p || !p.closed) return "Tap to open";
+  const g = getGoal(); if (!g) return "Set your " + p.year + " goal";
+  const s = myStats(g), pace = g.u * yearFrac(), d = s.u - pace;
+  return fU1(s.u) + " of " + g.u + " · " + (d >= 0 ? "ahead of pace" : "behind pace");
+}
+const fU1 = n => (Math.round(n * 10) / 10) + (n === 1 ? " unit" : " units");
+function goalBody(s, team) {
+  const t = yearFrac(), paceU = s.gu * t, paceV = s.gv * t, dU = s.u - paceU, dV = s.v - paceV;
+  const pctU = Math.min(100, s.u / s.gu * 100), pctV = Math.min(100, s.v / s.gv * 100);
+  const monthsLeft = Math.max(0.5, 12 * (1 - t)), needU = Math.max(0, s.gu - s.u), needV = Math.max(0, s.gv - s.v);
+  const proj = s.u / t, projV = s.v / t;
+  const bar = (pct, pace, col) => `<div class="gbar"><i style="width:${pct}%;background:${col}"></i><u style="left:${Math.min(100, pace)}%"></u></div>`;
+  const st = d => d >= 0 ? `<b style="color:#1a8d8f">Ahead by ${typeof d === "string" ? d : ""}</b>` : "";
+  const tagU = dU >= 0 ? `<span class="gtag ok">Ahead of pace</span>` : `<span class="gtag bad">Behind pace</span>`;
+  const tagV = dV >= 0 ? `<span class="gtag ok">Ahead of pace</span>` : `<span class="gtag bad">Behind pace</span>`;
+  const ms = Math.ceil(monthsLeft);
+  const tips = [];
+  tips.push(["◎", needU ? `Close ${fU1(needU)} more` : "Unit goal reached", needU ? `That is about ${(needU / monthsLeft).toFixed(1)} per month for the rest of the year.` : "You are at or above your unit goal."]);
+  tips.push(["⌂", s.ucU ? `${s.ucU} under contract now` : "Nothing under contract yet", s.ucU ? `If they all close, you reach ${fU1(s.u + s.ucU)}${s.ucV ? " and about " + moneyS(s.v + s.ucV) : ""}.` : "Getting your next deal under contract is the fastest way to catch up."]);
+  const avgNow = s.u ? s.v / s.u : 0, avgNeed = needU ? needV / needU : 0;
+  tips.push(["$", needV ? `Average ${moneyS(avgNeed || needV)} per remaining deal` : "Volume goal reached", needV ? (avgNow ? `Your closed average so far is ${moneyS(avgNow)}.` : "You have no closed deals yet this year.") : "You are at or above your volume goal."]);
+  tips.push(["◷", `${ms} month${ms === 1 ? "" : "s"} left`, `At your pace so far you finish near ${fU1(proj)} and ${moneyS(projV)}${s.act ? ". You have " + s.act + " active listing" + (s.act === 1 ? "" : "s") + " that can still convert." : "."}`]);
+  return `<div class="stat"><div class="row"><div class="t">${team ? "Team goal" : "Units"} · closed deals</div>${tagU}</div>
+      <div class="big">${fU1(s.u)} <span class="s">of ${s.gu}</span></div>${bar(pctU, t * 100, "#1a8d8f")}
+      <div class="s">Pace today: ${fU1(paceU)} · ${dU >= 0 ? "ahead by " : "behind by "}${fU1(Math.abs(dU))}</div></div>
+    <div class="stat"><div class="row"><div class="t">Volume</div>${tagV}</div>
+      <div class="big">${moneyS(s.v)} <span class="s">of ${moneyS(s.gv)}</span></div>${bar(pctV, t * 100, "#54acb1")}
+      <div class="s">Pace today: ${moneyS(paceV)} · ${dV >= 0 ? "ahead by " : "behind by "}${moneyS(Math.abs(dV))}</div></div>
+    <div class="sec">How to catch up</div>
+    ${tips.map(x => `<div class="stat gtip"><span class="gic">${x[0]}</span><div><div class="t">${esc(x[1])}</div><div class="s">${esc(x[2])}</div></div></div>`).join("")}
+    ${team ? "" : `<button class="btn" style="margin-top:6px" onclick="editGoal()">Change my goal</button>`}
+    <div class="s" style="padding:10px 0">Closed deals only, from KOS All Closed. The line on each bar is where you should be today.</div>`;
+}
 
 function go(h) { // immediate "Opening…" feedback so a tap always feels registered
   const o = document.createElement("div"); o.className = "opening"; o.textContent = "Opening…"; ($('#phone')||document.body).appendChild(o);
@@ -175,7 +228,8 @@ const views = {
         <button class="tile" onclick="go('#/production')"><span class="ico">↗</span>My production</button>
         <button class="tile" onclick="go('#/va')"><span class="ico">◷</span>VA schedule</button>
       </div>
-      <div class="latest"><small>Latest update</small>${esc(latest)}</div>
+      <button class="goalcard" onclick="go('#/goal')"><span class="ico">◎</span><span><b>My goal</b><small>${goalSummary()}</small></span><span class="chev">›</span></button>
+      ${latest ? `<div class="latest"><small>Latest update</small>${esc(latest)}</div>` : ""}
       ${SAMPLE.live ? "" : `<button class="demobtn" onclick="previewPush()">▶ Demo: a VA sends you a question (notification preview)</button>`}
       ${inst}
     </div>`;
@@ -249,6 +303,18 @@ const views = {
       ${p.area ? `<div class="stat"><div class="t">Coverage area</div>${hb(p.area, ["#1a8d8f", "#54acb1", "#2f5d9e"])}</div>` : ""}
       ${p.deadlines ? `<div class="stat"><div class="row"><div class="t">Upcoming deadlines</div><span class="s">30 days</span></div>${p.deadlines.map(d => `<div class="s" style="margin-top:6px"><b>${d[0]}</b> ${esc(d[1])}</div>`).join("")}</div>` : ""}
       ${p.years ? `<div class="sec dark">Overall · all years</div><div class="stat" style="overflow-x:auto"><table class="yt"><tr><th>Year</th><th>Closed</th><th>Volume</th><th>Buy</th><th>List</th><th>Ref</th><th>Net</th></tr>${p.years.map(y => `<tr>${y.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>` : ""}</div>`;
+  },
+  goal() {
+    const p = SAMPLE.prod;
+    if (!p || !p.closed) return header("My goal") + `<div class="body"><div class="card" style="cursor:default"><div class="t">Loading your numbers…</div><div class="s">Close the app and open it again if this stays.</div></div></div>`;
+    const tabs = SAMPLE.team ? `<div class="gtabs"><button class="${goalTab === "me" ? "on" : ""}" onclick="setGoalTab('me')">Personal goal</button><button class="${goalTab === "team" ? "on" : ""}" onclick="setGoalTab('team')">Team goal</button></div>` : "";
+    if (goalTab === "team" && SAMPLE.team) return header("My goal") + `<div class="body">${tabs}${goalBody(teamStats(), true)}</div>`;
+    const g = getGoal();
+    if (!g) return header("My goal") + `<div class="body">${tabs}<div class="stat"><div class="t">Set your ${p.year} goal</div><div class="s" style="margin:4px 0 10px">Two numbers. You can change them any time.</div>
+      <label class="s">Closed units (deals) for ${p.year}</label><input id="gU" type="number" inputmode="decimal" min="1" placeholder="e.g. 24" class="gin">
+      <label class="s">Closed volume for ${p.year} ($)</label><input id="gV" type="number" inputmode="numeric" min="1" placeholder="e.g. 10000000" class="gin">
+      <button class="btn pri" style="margin-top:12px" onclick="saveGoal()">Save my goal</button></div></div>`;
+    return header("My goal") + `<div class="body">${tabs}${goalBody(myStats(g), false)}</div>`;
   },
   va() {
     const v = SAMPLE.va, L = v.list || [], brk = L.filter(x => x.state === "break" || x.onBreak).length, on = L.filter(x => x.state === "on" || (x.on && !x.onBreak && !x.state)).length;
