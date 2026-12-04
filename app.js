@@ -20,6 +20,10 @@ async function enter(token) {
     else {
       ss("tok", token); AUTH.name = j.name || ""; AUTH.role = j.role; AUTH.canViewAs = !!j.canViewAs; SAMPLE.agent.name = (j.viewingAs || j.name || "").split(" ")[0] || "there";
       if (AUTH.canViewAs) { const l = await call({ action: "agents" }); AUTH.agents = l.ok ? (l.agents || []) : []; }
+      SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = []; SAMPLE.prod = null; SAMPLE.dealsErr = SAMPLE.prodErr = false;
+      const [d, p] = await Promise.all([call({ action: "deals" }), call({ action: "production" })]);
+      if (d.ok) SAMPLE.deals = d.deals; else SAMPLE.dealsErr = true;
+      if (p.ok) SAMPLE.prod = p.production; else SAMPLE.prodErr = true;
     }
   } catch (e) { AUTH.token = null; AUTH.err = "No connection. Please try again."; }
   AUTH.busy = false; render();
@@ -138,7 +142,7 @@ const views = {
     const inst = standalone() ? "" : `<div class="install"><b>Install this app</b><div class="s">Put KEY Request on your phone like a normal app.</div>
       ${deferredInstall ? `<button class="btn pri" onclick="doInstall()">Install KEY Request</button>`
         : `<div class="s" style="margin-top:6px">iPhone: tap the Share button, then "Add to Home Screen".<br>Android: open the browser menu, then "Install app".</div>`}</div>`;
-    return `<div class="demo">Signed in as ${esc(AUTH.name)}. Requests, deals and production below are still SAMPLE data.</div>
+    return `<div class="demo">Signed in as ${esc(AUTH.name)}. My deals and My production are live. Requests and VA schedule are still SAMPLE.</div>
     <div class="hdr home"><div class="brand">KEY<small>REAL ESTATE</small></div>
       <div class="greet">${av(d.agent.name, "")}<span>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${esc(d.agent.name)}</span></div></div>
     <div class="body">
@@ -150,7 +154,7 @@ const views = {
         <button class="tile" onclick="go('#/va')"><span class="ico">◷</span>VA schedule</button>
       </div>
       <div class="latest"><small>Latest update</small>${esc(latest)}</div>
-      <button class="demobtn" onclick="previewPush()">▶ Demo: a VA sends you a question (notification preview)</button>
+      ${SAMPLE.live ? "" : `<button class="demobtn" onclick="previewPush()">▶ Demo: a VA sends you a question (notification preview)</button>`}
       ${inst}
     </div>`;
   },
@@ -175,6 +179,7 @@ const views = {
   },
   deals() {
     const d = SAMPLE.deals;
+    if (SAMPLE.live && !d.length) return header("My deals") + `<div class="body"><div class="card" style="cursor:default"><div class="t">${SAMPLE.dealsErr ? "Could not load your deals" : "No active deals right now"}</div><div class="s">${SAMPLE.dealsErr ? "Please close the app and open it again." : "When you have an active listing or a deal under contract, it will show here."}</div></div></div>`;
     return header("My deals") + `<div class="body"><div class="sub">${d.length} active deals · tap one for everything</div>` + d.map((x, i) => {
       const w = SAMPLE.requests.find(r => r.addr === x.addr && r.waitSince);
       return `<button class="card" onclick="go('#/deal/${i}')">
@@ -200,23 +205,23 @@ const views = {
         ${x.act.map(a => `<div class="task"><span class="dotl"></span><div><div class="tt">${esc(a[2])}</div><div class="s">${a[0]} · ${esc(a[1])}</div></div></div>`).join("")}</div></div>`;
   },
   production() {
-    const p = SAMPLE.prod, M = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+    const p = SAMPLE.prod;
+    if (SAMPLE.live && (!p || p.all)) return header("My production") + `<div class="body"><div class="card" style="cursor:default"><div class="t">${SAMPLE.prodErr || !p ? "Could not load production" : "Pick an agent"}</div><div class="s">${SAMPLE.prodErr || !p ? "Please close the app and open it again." : 'Use the "View as" bar at the top to choose an agent and see their production.'}</div></div></div>`;
+    const M = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
     const bars = (arr, fmt) => { const mx = Math.max(...arr, 1); return `<div class="bars">${arr.map((v, i) => `<div class="bc"><span class="bv">${v ? fmt(v) : ""}</span><i style="height:${Math.round(v / mx * 100)}%"></i><span class="bm">${M[i]}</span></div>`).join("")}</div>`; };
     const hb = rows => { const mx = Math.max(...rows.map(r => r[1]), 1); return rows.map(r => `<div class="hb"><span>${esc(r[0])}</span><div class="meter"><i style="width:${Math.round(r[1] / mx * 100)}%"></i></div><b>${r[1]}</b></div>`).join(""); };
-    return header("My production") + `<div class="body"><div class="demo2">Sample numbers</div>
-      <div class="stat prof">${av(SAMPLE.agent.name, "lg")}<div><div class="t">${esc(SAMPLE.agent.name)}</div><div class="s">${p.level} · ${p.split} split · With KEY since ${p.since}</div></div></div>
+    return header("My production") + `<div class="body">${SAMPLE.live ? "" : `<div class="demo2">Sample numbers</div>`}
+      <div class="stat prof">${av(SAMPLE.agent.name, "lg")}<div><div class="t">${esc(SAMPLE.agent.name)}</div>${p.level ? `<div class="s">${p.level} · ${p.split} split · With KEY since ${p.since}</div>` : ""}</div></div>
       <div class="sec">${p.year} · this year</div>
       <div class="kgrid">${p.kpi.map(k => `<div class="stat k"><div class="s">${k[0]}</div><div class="big sm">${k[1]}</div><div class="s">${k[2]}</div></div>`).join("")}</div>
       <div class="stat"><div class="t">Closed units by month</div>${bars(p.unitsByMonth, v => v)}</div>
       <div class="stat"><div class="t">Closed volume by month</div>${bars(p.volByMonth, v => "$" + v + "M")}</div>
-      <div class="stat"><div class="t">Under contract by stage</div>${hb(p.ucStage)}</div>
-      <div class="stat"><div class="t">Listings by stage</div>${hb(p.listStage)}</div>
-      <div class="stat"><div class="t">Deal mix</div>${hb(p.mix)}</div>
-      <div class="stat"><div class="t">Coverage area</div>${hb(p.area)}</div>
-      <div class="stat"><div class="row"><div class="t">Upcoming deadlines</div><span class="s">30 days</span></div>${p.deadlines.map(d => `<div class="s" style="margin-top:6px"><b>${d[0]}</b> ${esc(d[1])}</div>`).join("")}</div>
-      <div class="sec dark">Overall · all years</div>
-      <div class="stat" style="overflow-x:auto"><table class="yt"><tr><th>Year</th><th>Closed</th><th>Volume</th><th>Buy</th><th>List</th><th>Ref</th><th>Net</th></tr>
-        ${p.years.map(y => `<tr>${y.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div></div>`;
+      ${p.ucStage && p.ucStage.length ? `<div class="stat"><div class="t">Under contract by stage</div>${hb(p.ucStage)}</div>` : ""}
+      ${p.listStage ? `<div class="stat"><div class="t">Listings by stage</div>${hb(p.listStage)}</div>` : ""}
+      ${p.mix ? `<div class="stat"><div class="t">Closed deals: buy vs list</div>${hb(p.mix)}</div>` : ""}
+      ${p.area ? `<div class="stat"><div class="t">Coverage area</div>${hb(p.area)}</div>` : ""}
+      ${p.deadlines ? `<div class="stat"><div class="row"><div class="t">Upcoming deadlines</div><span class="s">30 days</span></div>${p.deadlines.map(d => `<div class="s" style="margin-top:6px"><b>${d[0]}</b> ${esc(d[1])}</div>`).join("")}</div>` : ""}
+      ${p.years ? `<div class="sec dark">Overall · all years</div><div class="stat" style="overflow-x:auto"><table class="yt"><tr><th>Year</th><th>Closed</th><th>Volume</th><th>Buy</th><th>List</th><th>Ref</th><th>Net</th></tr>${p.years.map(y => `<tr>${y.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>` : ""}</div>`;
   },
   va() {
     const v = SAMPLE.va, brk = v.list.filter(x => x.onBreak).length, on = v.list.filter(x => x.on && !x.onBreak).length;
