@@ -7,25 +7,30 @@ const CLIENT_ID = "337406619248-htja1pehknq2huir1cfeomfhqvgttoo1.apps.googleuser
 const AUTH = { token: null, name: "", role: "", canViewAs: false, viewAs: null, agents: [], err: "", busy: false };
 function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} }
 async function call(body) {
-  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(Object.assign({ idToken: AUTH.token, viewAs: AUTH.viewAs || undefined }, body)) });
-  return r.json();
+  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 60000);
+  try {
+    const r = await fetch(API, { method: "POST", signal: ac.signal, headers: { "Content-Type": "text/plain" }, body: JSON.stringify(Object.assign({ idToken: AUTH.token, viewAs: AUTH.viewAs || undefined }, body)) });
+    return await r.json();
+  } finally { clearTimeout(to); }
 }
 function signOut() { AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.canViewAs = false; AUTH.viewAs = null; ss("tok", null); ss("va", null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} render(); }
 async function enter(token) {
   AUTH.busy = true; AUTH.err = ""; AUTH.token = token; AUTH.viewAs = ss("va") || null; render();
   try {
+    const pre = Promise.all([call({ action: "agents" }).catch(() => ({})), call({ action: "deals" }).catch(() => ({})), call({ action: "production" }).catch(() => ({}))]);
     let j = await call({ action: "whoami" });
     if (!j.ok && AUTH.viewAs) { AUTH.viewAs = null; ss("va", null); j = await call({ action: "whoami" }); }
     if (!j.ok) { AUTH.token = null; ss("tok", null); AUTH.err = j.error === "NO_ACCESS" ? "This email is not on the Team KEY access list. Please contact Jen." : j.error === "TOKEN_EXPIRED" ? "" : "Sign-in did not work (" + j.error + "). Please try again."; }
     else {
       ss("tok", token); AUTH.name = j.name || ""; AUTH.role = j.role; AUTH.canViewAs = !!j.canViewAs; SAMPLE.agent.name = (j.viewingAs || j.name || "").split(" ")[0] || "there";
-      if (AUTH.canViewAs) { const l = await call({ action: "agents" }); AUTH.agents = l.ok ? (l.agents || []) : []; }
       SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = []; SAMPLE.prod = null; SAMPLE.dealsErr = SAMPLE.prodErr = false;
-      const [d, p] = await Promise.all([call({ action: "deals" }), call({ action: "production" })]);
+      let [l, d, p] = await pre;
+      if (AUTH.viewAs !== (ss("va") || null)) { [d, p] = await Promise.all([call({ action: "deals" }), call({ action: "production" })]); }
+      AUTH.agents = AUTH.canViewAs && l.ok ? (l.agents || []) : [];
       if (d.ok) SAMPLE.deals = d.deals; else SAMPLE.dealsErr = true;
       if (p.ok) SAMPLE.prod = p.production; else SAMPLE.prodErr = true;
     }
-  } catch (e) { AUTH.token = null; AUTH.err = "No connection. Please try again."; }
+  } catch (e) { AUTH.token = null; ss("tok", null); AUTH.err = "The server is slow or there is no connection. Please try again."; }
   AUTH.busy = false; render();
 }
 async function setViewAs(email) { AUTH.viewAs = email || null; ss("va", email || null); await enter(AUTH.token); }
@@ -236,6 +241,7 @@ const views = {
 
 function render() {
   if (!AUTH.token) { $("#app").innerHTML = loginView(); mountGoogle(); return; }
+  if (AUTH.busy) { $("#app").innerHTML = `<div class="login"><div class="brand">KEY<small>REAL ESTATE</small></div><h2>Loading…</h2><p class="s">Getting your information. This can take up to a minute the first time.</p></div>`; return; }
   const h = location.hash.replace(/^#\/?/, ""), [name, arg] = h.split("/");
   const v = views[name || "home"] || views.home;
   $("#app").innerHTML = staffBar() + v(arg);
