@@ -125,3 +125,9 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 .login{padding:60px 24px;text-align:center}.login .brand{font:700 34px Georgia,serif;color:var(--teal)}.login .brand small{display:block;font:600 11px sans-serif;letter-spacing:3px;color:var(--mut)}
 .login h2{margin:28px 0 6px}.login p{color:var(--mut)}#gbtn{display:flex;justify-content:center;margin-top:24px}.lerr{color:var(--red)!important;font-weight:600;margin-top:18px}
 .staffbar{display:flex;gap:8px;align-items:center;background:#2b3236;color:#fff;padding:8px 10px;font-size:13px}.staffbar select{flex:1;min-width:0;padding:6px;border-radius:8px;border:0;font:inherit}.staffbar button{background:none;border:1px solid #8a959b;color:#fff;border-radius:8px;padding:5px 8px;font:inherit}
+
+.tap{font-size:12px;color:var(--mut);margin-top:6px;text-align:center}
+.dpanel{max-height:85vh;display:flex;flex-direction:column}.dlist{overflow-y:auto;flex:1}
+.dr{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.dr b{white-space:nowrap;color:var(--teal)}.dr .tt{font-weight:600}
+.bm{font-size:10px}

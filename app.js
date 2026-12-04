@@ -212,18 +212,18 @@ const views = {
   production() {
     const p = SAMPLE.prod;
     if (SAMPLE.live && (!p || p.all)) return header("My production") + `<div class="body"><div class="card" style="cursor:default"><div class="t">${SAMPLE.prodErr || !p ? "Could not load production" : "Pick an agent"}</div><div class="s">${SAMPLE.prodErr || !p ? "Please close the app and open it again." : 'Use the "View as" bar at the top to choose an agent and see their production.'}</div></div></div>`;
-    const M = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
-    const bars = (arr, fmt) => { const mx = Math.max(...arr, 1); return `<div class="bars">${arr.map((v, i) => `<div class="bc"><span class="bv">${v ? fmt(v) : ""}</span><i style="height:${Math.round(v / mx * 100)}%"></i><span class="bm">${M[i]}</span></div>`).join("")}</div>`; };
+    const M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const bars = (arr, fmt, kind) => { const mx = Math.max(...arr, 1); return `<div class="bars">${arr.map((v, i) => `<div class="bc" ${v && p.closed ? `onclick="showDetail('${kind}',${i})" style="cursor:pointer"` : ""}><span class="bv">${v ? fmt(v) : ""}</span><i style="height:${Math.round(v / mx * 100)}%"></i><span class="bm">${M[i]}</span></div>`).join("")}</div>`; };
     const hb = rows => { const mx = Math.max(...rows.map(r => r[1]), 1); return rows.map(r => `<div class="hb"><span>${esc(r[0])}</span><div class="meter"><i style="width:${Math.round(r[1] / mx * 100)}%"></i></div><b>${r[1]}</b></div>`).join(""); };
     return header("My production") + `<div class="body">${SAMPLE.live ? "" : `<div class="demo2">Sample numbers</div>`}
       <div class="stat prof">${av(SAMPLE.agent.name, "lg")}<div><div class="t">${esc(SAMPLE.agent.name)}</div>${p.level ? `<div class="s">${p.level} · ${p.split} split · With KEY since ${p.since}</div>` : ""}</div></div>
       <div class="sec">${p.year} · this year</div>
-      <div class="kgrid">${p.kpi.map(k => `<div class="stat k"><div class="s">${k[0]}</div><div class="big sm">${k[1]}</div><div class="s">${k[2]}</div></div>`).join("")}</div>
-      <div class="stat"><div class="t">Closed units by month</div>${bars(p.unitsByMonth, v => v)}</div>
-      <div class="stat"><div class="t">Closed volume by month</div>${bars(p.volByMonth, v => "$" + v + "M")}</div>
-      ${p.ucStage && p.ucStage.length ? `<div class="stat"><div class="t">Under contract by stage</div>${hb(p.ucStage)}</div>` : ""}
+      <div class="kgrid">${p.kpi.map((k, i) => `<div class="stat k" ${p.closed ? `onclick="showDetail('${["cu", "cv", "uc", "ac"][i]}')" style="cursor:pointer"` : ""}><div class="s">${k[0]}</div><div class="big sm">${k[1]}</div><div class="s">${k[2]}</div></div>`).join("")}</div>
+      <div class="stat"><div class="t">Closed units by month</div>${bars(p.unitsByMonth, v => v, "mu")}<div class="s tap">Tap a month to see the deals</div></div>
+      <div class="stat"><div class="t">Closed volume by month</div>${bars(p.volByMonth, v => "$" + v + "M", "mv")}<div class="s tap">Tap a month to see the deals</div></div>
+      ${p.ucStage && p.ucStage.length ? `<div class="stat" ${p.ucList ? `onclick="showDetail('uc')" style="cursor:pointer"` : ""}><div class="t">Under contract by stage</div>${hb(p.ucStage)}</div>` : ""}
       ${p.listStage ? `<div class="stat"><div class="t">Listings by stage</div>${hb(p.listStage)}</div>` : ""}
-      ${p.mix ? `<div class="stat"><div class="t">Closed deals: buy vs list</div>${hb(p.mix)}</div>` : ""}
+      ${p.mix ? `<div class="stat" ${p.closed ? `onclick="showDetail('cu')" style="cursor:pointer"` : ""}><div class="t">Closed deals: buy vs list</div>${hb(p.mix)}</div>` : ""}
       ${p.area ? `<div class="stat"><div class="t">Coverage area</div>${hb(p.area)}</div>` : ""}
       ${p.deadlines ? `<div class="stat"><div class="row"><div class="t">Upcoming deadlines</div><span class="s">30 days</span></div>${p.deadlines.map(d => `<div class="s" style="margin-top:6px"><b>${d[0]}</b> ${esc(d[1])}</div>`).join("")}</div>` : ""}
       ${p.years ? `<div class="sec dark">Overall · all years</div><div class="stat" style="overflow-x:auto"><table class="yt"><tr><th>Year</th><th>Closed</th><th>Volume</th><th>Buy</th><th>List</th><th>Ref</th><th>Net</th></tr>${p.years.map(y => `<tr>${y.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>` : ""}</div>`;
@@ -248,6 +248,19 @@ function render() {
 }
 window.addEventListener("hashchange", render);
 
+const MN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const fU = n => (n === 1 ? "1 unit" : n + " units"), fM = n => "$" + Math.round(n).toLocaleString("en-US");
+function showDetail(kind, i) {
+  const p = SAMPLE.prod; if (!p || !p.closed) return;
+  let title, sub, rows;
+  const cl = list => list.map(c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div><div class="s">${esc(c.date)} · ${c.side} side${c.client ? " · " + esc(c.client) : ""}</div></div><b>${kind === "cv" || kind === "mv" ? fM(c.vol) : fU(c.units)}</b></div>`).join("");
+  if (kind === "cu" || kind === "cv") { const L = p.closed, vol = kind === "cv"; title = vol ? "Closed volume" : "Closed units"; sub = vol ? fM(L.reduce((a, c) => a + c.vol, 0)) + " · " + L.length + " closings in " + p.year : fU(L.reduce((a, c) => a + c.units, 0)) + " in " + p.year; rows = L.length ? cl(L) : ""; }
+  else if (kind === "mu" || kind === "mv") { const L = p.closed.filter(c => c.m === i), vol = kind === "mv"; title = MN[i] + " " + p.year; sub = vol ? fM(L.reduce((a, c) => a + c.vol, 0)) : fU(L.reduce((a, c) => a + c.units, 0)); rows = cl(L); }
+  else if (kind === "uc") { title = "Under contract"; sub = p.ucList.length + " deals"; rows = p.ucList.map(c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div><div class="s">${esc(c.stage)}${c.date ? " · closing " + esc(c.date) : ""} · ${c.side} side</div></div><b>${esc(c.price)}</b></div>`).join(""); }
+  else { title = "Active listings"; sub = p.actList.length + " listings"; rows = p.actList.map(c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div><div class="s">${esc(c.stage || "Active")} · ${c.side} side</div></div><b>${esc(c.price)}</b></div>`).join(""); }
+  const s = $("#sheet"); s.hidden = false; s.onclick = e => { if (e.target === s) closeSheet(); };
+  s.innerHTML = `<div class="panel dpanel"><h2>${esc(title)}</h2><div class="s" style="margin:-6px 0 10px">${esc(sub)}</div><div class="dlist">${rows || `<div class="s" style="padding:12px 0">Nothing here yet.</div>`}</div><button class="btn pri" style="margin-top:12px" onclick="closeSheet()">Close</button></div>`;
+}
 async function doInstall() { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; render(); }
 
 /* ---- New request / reply sheet (Option A: chips on one screen) ---- */
