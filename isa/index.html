@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KEY ISA Hub</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+  html,body{margin:0;height:100%;background:#f6f8f8;font-family:Inter,"Segoe UI",Arial,sans-serif;color:#343433}
+  .login{max-width:360px;margin:0 auto;padding:56px 24px;text-align:center}
+  .login img.logo{width:200px;max-width:70%}
+  .login h1{font-size:22px;margin:22px 0 6px;color:#1F8F8D}
+  .login p{font-size:15px;line-height:1.45;margin:10px 0}
+  .login .s{color:#6b7478}
+  .login .lerr{color:#c0392b;font-weight:600}
+  #gbtn{display:inline-block;margin-top:14px}
+</style>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+<div class="login" id="login">
+  <img class="logo" src="../logo-line.png" alt="KEY Real Estate">
+  <h1>ISA Hub</h1>
+  <p id="msg">Sign in with your Google account.</p>
+  <div id="gbtn"></div>
+  <p class="lerr" id="err"></p>
+</div>
+<script>
+(function () {
+  'use strict';
+  var GATE = 'https://script.google.com/macros/s/AKfycbyq8qQuinBhAoWyk4-YGMlcCZk0J9PoUL7ScSWsJGAFmAY744cD6k0ei_pu8va91MAL/exec';
+  var CLIENT_ID = '276571038346-os8bau66qttd72ta5thd9i3lkgukpljl.apps.googleusercontent.com';
+  var TOKEN = '';
+
+  function post(body) {
+    body.action = 'isaGate'; body.idToken = TOKEN;
+    return fetch(GATE, { method: 'POST', body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+  }
+  function show(msg, err) {
+    var m = document.getElementById('msg'), e = document.getElementById('err');
+    if (m) m.textContent = msg || ''; if (e) e.textContent = err || '';
+  }
+
+  // Replaces google.script.run so the KOS screens talk to the gateway instead of Apps Script.
+  function makeRun(ok, fail) {
+    return new Proxy({}, { get: function (t, name) {
+      if (name === 'withSuccessHandler') return function (f) { return makeRun(f, fail); };
+      if (name === 'withFailureHandler') return function (f) { return makeRun(ok, f); };
+      if (name === 'withUserObject') return function () { return makeRun(ok, fail); };
+      return function (arg) {
+        post({ op: 'call', fn: String(name), arg: arg === undefined ? null : arg }).then(function (j) {
+          if (j && j.ok) { if (ok) ok(j.result); return; }
+          var code = j && j.error && j.error.code;
+          if (code === 'SIGN_IN') { sessionStorage.setItem('isaRe', '1'); location.reload(); return; }
+          if (fail) fail(new Error((j && j.error && j.error.message) || 'Request failed'));
+        }).catch(function () { if (fail) fail(new Error('Connection problem. Please try again.')); });
+      };
+    } });
+  }
+  function start(credential) {
+    TOKEN = credential; show('Signing in…', '');
+    var b = document.getElementById('gbtn'); if (b) b.style.display = 'none';
+    post({ op: 'page' }).then(function (j) {
+      if (!j || !j.ok || !j.html) {
+        var msg = (j && j.error && j.error.message) || 'Sign-in did not work. Please try again.';
+        show('', msg); if (b) b.style.display = ''; return;
+      }
+      window.google = window.google || {};
+      window.google.script = {
+        run: makeRun(null, null),
+        history: { push: function () {}, replace: function () {}, setChangeHandler: function () {} },
+        url: { getLocation: function (cb) { var h = String(location.hash || '').replace(/^#/, ''); cb({ hash: h, parameter: {}, parameters: {}, queryString: '' }); } },
+        host: { close: function () {}, setHeight: function () {}, setWidth: function () {}, editor: { focus: function () {} } }
+      };
+      document.open(); document.write(j.html); document.close();
+    }).catch(function () { show('', 'The server is slow or there is no connection. Please try again.'); if (b) b.style.display = ''; });
+  }
+
+  function init() {
+    if (!window.google || !google.accounts) { setTimeout(init, 300); return; }
+    google.accounts.id.initialize({ client_id: CLIENT_ID, callback: function (r) { start(r.credential); }, auto_select: true });
+    google.accounts.id.renderButton(document.getElementById('gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', width: 280 });
+    google.accounts.id.prompt();
+  }
+  init();
+})();
+</script>
+</body>
+</html>
