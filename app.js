@@ -39,6 +39,7 @@ async function enter(token, session, silent) {
       if (AUTH.viewAs !== (ss("va") || null)) { let r2; [d, p, r2] = await Promise.all([call({ action: "deals" }), call({ action: "production" }), call({ action: "requests" }).catch(() => ({}))]); if (r2 && r2.ok) SAMPLE.requests = r2.requests || []; }
       AUTH.agents = AUTH.canViewAs && l.ok ? (l.agents || []) : [];
       try { const gj = await call({ action: "goal" }); if (gj && gj.ok) { SAMPLE.goal = gj.goal || null; SAMPLE.team = gj.team || null; } } catch (e) {}
+      SAMPLE.attn = null; if (SAMPLE.team) call({ action: "attention" }).then(j => { if (j && j.ok) { SAMPLE.attn = j.attention; if (/^#?\/?$/.test(location.hash)) render(); } }).catch(() => {});
       if (d.ok) SAMPLE.deals = d.deals; else if (!silent) SAMPLE.dealsErr = true;
       if (p.ok) SAMPLE.prod = p.production; else if (!silent) SAMPLE.prodErr = true;
       saveSnap();
@@ -271,6 +272,12 @@ function header(title) {
   return `<div class="hdr"><div class="bar"><button aria-label="Back" onclick="goBack()">‹</button><span>${title}</span><span class="k">KEY</span></div></div>`;
 }
 
+const attnLabel = e => e.kind === "birthday" ? "Birthday" : e.years + "-year work anniversary";
+const attnIcon = e => e.kind === "birthday" ? "🎂" : e.milestone ? "🏆" : "🎉";
+function attnCard() {
+  const a = SAMPLE.attn, n = a.today.length, m = a.today.concat(a.upcoming).filter(e => e.milestone).length;
+  return `<button class="attncard" onclick="go('#/attention')"><span class="an">${n || "•"}</span><span class="at"><b>Needs attention</b><small>${n ? n + " today" : "Nothing today"} · ${a.upcoming.length} coming up${m ? " · " + m + " milestone" + (m > 1 ? "s" : "") : ""}</small></span><span class="chev">›</span></button>`;
+}
 const isAdminHome = () => !!SAMPLE.team || (!AUTH.viewAs && AUTH.role === "admin");
 const views = {
   home() {
@@ -291,6 +298,7 @@ const views = {
         <button class="tile t-va" onclick="go('#/va')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>VA schedule</button>
       </div>
       <div class="pills"><button class="gpill pill-goal${isAdminHome() ? "" : " wide"}" onclick="go('#/goal')"><span class="ib"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><span class="pt">My goal<small>${goalSummary()}</small></span></button></div>
+      ${isAdminHome() && SAMPLE.attn ? attnCard() : ""}
       ${latest ? `<div class="latest"><small>Latest update</small>${esc(latest)}</div>` : ""}
       ${SAMPLE.live ? "" : `<button class="demobtn" onclick="previewPush()">▶ Demo: a VA sends you a question (notification preview)</button>`}
       ${inst}
@@ -304,6 +312,12 @@ const views = {
         <span class="pill ${pill[x.status][0]}">${pill[x.status][1]}</span></div>
         <div class="by">${x.va ? av(x.va, "sm") + `<span>Handled by ${esc(x.va)}</span>` : `<span>Waiting for a VA to pick it up</span>`}</div>
         ${x.meta ? `<div class="s" style="margin-top:8px">${esc(x.meta)}</div>` : ""}${x.waitSince ? `<div class="waitline ${waitHrs(x.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(x.va)} has waited ${ago(x.waitSince)} for your answer</div>` : ""}${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}${x.upd ? `<div class="s" style="margin-top:8px">${esc(x.upd)}</div>` : ""}</button>`).join("") + `</div>`;
+  },
+  attention() {
+    const a = SAMPLE.attn; if (!isAdminHome() || !a) return views.home();
+    const row = e => `<div class="arow"><span class="ae ${e.kind === "birthday" ? "b" : e.milestone ? "m" : "a"}">${attnIcon(e)}</span><span class="at"><b>${esc(e.name)}</b><small>${attnLabel(e)}${e.milestone ? " · milestone" : ""}</small></span><span class="aw ${e.days === 0 ? "td" : ""}">${e.days === 0 ? "TODAY" : e.dow + " " + e.on}</span></div>`;
+    return header("Needs attention") + `<div class="body"><div class="asec">Today</div><div class="acard">${a.today.length ? a.today.map(row).join("") : `<div class="s" style="padding:10px 0">Nothing today.</div>`}</div>
+      <div class="asec">Coming up (next 30 days)</div><div class="acard">${a.upcoming.length ? a.upcoming.map(row).join("") : `<div class="s" style="padding:10px 0">Nothing coming up.</div>`}</div></div>`;
   },
   waiting() {
     const r = SAMPLE.requests.filter(x => x.status === "wait"), all = SAMPLE.requests.length;
