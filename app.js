@@ -163,6 +163,17 @@ async function editAgentGoal(i) {
   if (r && r.ok) loadAgentGoals(); else alert("Could not save. Check the numbers.");
 }
 function goalTabs(on) { const t = [["me", "Personal"], ["team", "Team"], ["agents", "Agents"]]; return `<div class="gtabs">${t.map(x => `<button class="${on === x[0] ? "on" : ""}" onclick="setGoalTab('${x[0]}')">${x[1]}</button>`).join("")}</div>`; }
+let prodTab = "me";
+function setProdTab(t) { prodTab = t; render(); if (t === "team" && !SAMPLE.agentsG) loadAgentGoals(); }
+function teamProdView() {
+  const g = SAMPLE.agentsG;
+  if (!g) { loadAgentGoals(); return `<div class="card" style="cursor:default"><div class="t">Loading the team…</div></div>`; }
+  if (g.err) return `<div class="card" style="cursor:default"><div class="t">Could not load the team</div><div class="s">Close the app and open it again.</div></div>`;
+  const list = g.list.filter(a => (a.u || 0) > 0 || (a.v || 0) > 0 || (a.ce || 0) > 0).slice().sort((a, b) => (b.v || 0) - (a.v || 0));
+  const n1 = x => String(Math.round(x * 10) / 10);
+  const rows = list.map(a => `<div class="trow"><b>${esc(a.name)}</b><span>${n1(a.u || 0)}</span><span>${moneyS(a.v || 0)}</span><span>${moneyS(a.ce || 0)}</span></div>`).join("");
+  return `<div class="card" style="padding:8px 12px"><div class="trow thd"><span>Agent</span><span>Units</span><span>Volume</span><span>Commission</span></div>${rows || `<div class="s" style="padding:10px 0">No closed sales yet this year.</div>`}</div><div class="s" style="padding:8px 0">Closed sales only, this year. Sorted by volume.</div>`;
+}
 function agentsView() {
   const g = SAMPLE.agentsG;
   if (!g) { loadAgentGoals(); return `<div class="card" style="cursor:default"><div class="t">Loading agents…</div></div>`; }
@@ -330,17 +341,26 @@ const views = {
         ${x.act.map(a => `<div class="task"><span class="dotl"></span><div><div class="tt">${esc(a[2])}</div><div class="s">${a[0]} · ${esc(a[1])}</div></div></div>`).join("")}</div></div>`;
   },
   production() {
+    const mine = () => views.productionMine();
+    if (!SAMPLE.team) return mine();
+    const tabs = `<div class="gtabs">${[["me", "My production"], ["team", "Team production"]].map(x => `<button class="${prodTab === x[0] ? "on" : ""}" onclick="setProdTab('${x[0]}')">${x[1]}</button>`).join("")}</div>`;
+    if (prodTab === "team") return header("Production") + `<div class="body">${tabs}${teamProdView()}</div>`;
+    return mine().replace('<div class="body">', '<div class="body">' + tabs);
+  },
+  productionMine() {
     const p = SAMPLE.prod;
     if (SAMPLE.live && (!p || p.all)) return header("My production") + `<div class="body"><div class="card" style="cursor:default"><div class="t">${SAMPLE.prodErr || !p ? "Could not load production" : "Pick an agent"}</div><div class="s">${SAMPLE.prodErr || !p ? "Please close the app and open it again." : 'Use the "View as" bar at the top to choose an agent and see their production.'}</div></div></div>`;
     const M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    const bars = (arr, fmt, kind, col) => { const mx = Math.max(...arr, 1); return `<div class="bars">${arr.map((v, i) => `<div class="bc" ${v && p.closed ? `onclick="showDetail('${kind}',${i})" style="cursor:pointer"` : ""}><span class="bv">${v ? fmt(v) : ""}</span><i style="height:${Math.round(v / mx * 100)}%;background:${col || "#4f7ab5"}"></i><span class="bm">${M[i]}</span></div>`).join("")}</div>`; };
+    const bars = (arr, fmt, kind, col, ly) => { const mx = Math.max(...arr, ...(ly || []), 1); return `<div class="bars">${arr.map((v, i) => `<div class="bc" ${v && p.closed ? `onclick="showDetail('${kind}',${i})" style="cursor:pointer"` : ""}><span class="bv">${v ? fmt(v) : ""}</span>${ly ? `<div class="pair"><i style="height:${Math.round(v / mx * 100)}%;background:${col || "#4f7ab5"}"></i><i class="lyb" style="height:${Math.round((ly[i] || 0) / mx * 100)}%"></i></div>` : `<i style="height:${Math.round(v / mx * 100)}%;background:${col || "#4f7ab5"}"></i>`}<span class="bm">${M[i]}</span></div>`).join("")}</div>`; };
+    const lyU = p.lyUnitsByMonth && p.lyUnitsByMonth.some(x => x > 0) ? p.lyUnitsByMonth : null;
+    const lyNote = (() => { if (!lyU) return ""; const mo = new Date().getMonth(), r = n => Math.round(n * 10) / 10, now = r(p.unitsByMonth.slice(0, mo + 1).reduce((a, b) => a + b, 0)), was = r(lyU.slice(0, mo + 1).reduce((a, b) => a + b, 0)), d = r(now - was); const msg = d > 0 ? `<b>Ahead of last year:</b> ${now} units so far vs ${was} through ${M[mo]} in ${p.year - 1} (up ${d}).` : d < 0 ? `<b>Behind last year:</b> ${now} units so far vs ${was} through ${M[mo]} in ${p.year - 1} (down ${-d}).` : `<b>Even with last year:</b> ${now} units, same as ${p.year - 1} through ${M[mo]}.`; return `<div class="lynote">${msg}</div><div class="s" style="margin-top:6px"><span class="lykey tl"></span>${p.year} <span class="lykey gr"></span>${p.year - 1}</div>`; })();
     const hb = (rows, cols) => { const mx = Math.max(...rows.map(r => r[1]), 1); return rows.map((r, i) => `<div class="hb"><span>${esc(r[0])}</span><div class="meter"><i style="width:${Math.round(r[1] / mx * 100)}%;background:${cols ? cols[i % cols.length] : "#1a8d8f"}"></i></div><b>${r[1]}</b></div>`).join(""); };
     return header("My production") + `<div class="body">${SAMPLE.live ? "" : `<div class="demo2">Sample numbers</div>`}
       <div class="stat prof">${av(SAMPLE.agent.full || SAMPLE.agent.name, "lg")}<div><div class="t">${esc(SAMPLE.agent.name)}</div>${p.level || p.split ? `<div class="s">${p.level ? `<span class="pchip lvl">${esc(p.level)}</span>` : ""}${p.split ? ` <span class="pchip ${splitCls(p.split)}">${esc(p.split)} split</span>` : ""}</div>` : ""}${p.since ? `<div class="s">With KEY since ${p.since}${p.yrs ? ` · ${p.yrs} yrs` : ""}</div>` : ""}</div></div>
       ${p.net ? `<div class="kgrid"><div class="stat k" onclick="showDetail('net')" style="cursor:pointer"><div class="s">My net commission</div><div class="big sm">${p.net[0]}</div><div class="s">${p.year} · this year</div><div class="s tap">Tap to see the deals</div></div><div class="stat k" onclick="showDetail('netall')" style="cursor:pointer"><div class="s">My net commission</div><div class="big sm">${p.net[1]}</div><div class="s">all years</div><div class="s tap">Tap to see each year</div></div></div>` : ""}
       <div class="sec">${p.year} · this year</div>
       <div class="kgrid">${p.kpi.map((k, i) => `<div class="stat k" ${p.closed ? `onclick="showDetail('${["cu", "cv", "uc", "ac"][i]}')" style="cursor:pointer"` : ""}><div class="s">${k[0]}</div><div class="big sm">${k[1]}</div><div class="s">${k[2]}</div></div>`).join("")}</div>
-      <div class="stat"><div class="t">Closed units by month</div>${bars(p.unitsByMonth, v => v, "mu")}<div class="s tap">Tap a month to see the deals</div></div>
+      <div class="stat"><div class="t">Closed units by month</div>${bars(p.unitsByMonth, v => v, "mu", null, lyU)}${lyNote}<div class="s tap">Tap a month to see the deals</div></div>
       <div class="stat"><div class="t">Closed volume by month</div>${bars(p.volByMonth, v => "$" + v + "M", "mv", "#c9645a")}<div class="s tap">Tap a month to see the deals</div></div>
       ${p.ucStage && p.ucStage.length ? `<div class="stat" ${p.ucList ? `onclick="showDetail('uc')" style="cursor:pointer"` : ""}><div class="t">Under contract by stage</div>${hb(p.ucStage, ["#1a8d8f", "#54acb1", "#2f5d9e", "#c0392b"])}</div>` : ""}
       ${p.listStage ? `<div class="stat"><div class="t">Listings by stage</div>${hb(p.listStage, ["#333333", "#666666", "#c0392b"])}</div>` : ""}
