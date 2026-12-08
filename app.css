@@ -200,3 +200,4 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 .tile.t-prod{background:#e8f4ec;border-color:#c3e0cd}.tile.t-prod .ico{background:#3f9a5a;color:#fff}
 .tile.t-va{background:#fdf1dc;border-color:#f0d9a8}.tile.t-va .ico{background:#d9962b;color:#fff}
 .tile .ico svg{display:block}
+.goalcard .ico{width:46px;height:46px;border-radius:50%;background:#1f8a84;color:#fff}
