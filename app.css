@@ -191,3 +191,6 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 .urgask b{display:block;margin-bottom:4px}.urgask .r{display:flex;gap:8px;margin-top:8px}
 .urgask .r button{flex:1;padding:10px;border-radius:8px;border:1px solid #e8c48a;background:#fff;font-size:13px}
 .urgask .r button.y{background:#c77a12;color:#fff;border-color:#c77a12}
+.shd{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.shd.on{color:#1f8a84;font-weight:700}
+.trow.thd .shd:not(:first-child){text-align:right}

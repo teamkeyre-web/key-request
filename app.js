@@ -163,16 +163,19 @@ async function editAgentGoal(i) {
   if (r && r.ok) loadAgentGoals(); else alert("Could not save. Check the numbers.");
 }
 function goalTabs(on) { const t = [["me", "Personal"], ["team", "Team"], ["agents", "Agents"]]; return `<div class="gtabs">${t.map(x => `<button class="${on === x[0] ? "on" : ""}" onclick="setGoalTab('${x[0]}')">${x[1]}</button>`).join("")}</div>`; }
-let prodTab = "me";
+let prodTab = "me", teamSort = { k: "v", dir: -1 };
+function setTeamSort(k) { teamSort = teamSort.k === k ? { k, dir: -teamSort.dir } : { k, dir: k === "name" ? 1 : -1 }; render(); }
 function setProdTab(t) { prodTab = t; render(); if (t === "team" && !SAMPLE.agentsG) loadAgentGoals(); }
 function teamProdView() {
   const g = SAMPLE.agentsG;
   if (!g) { loadAgentGoals(); return `<div class="card" style="cursor:default"><div class="t">Loading the team…</div></div>`; }
   if (g.err) return `<div class="card" style="cursor:default"><div class="t">Could not load the team</div><div class="s">Close the app and open it again.</div></div>`;
-  const list = g.list.filter(a => (a.u || 0) > 0 || (a.v || 0) > 0 || (a.ce || 0) > 0).slice().sort((a, b) => (b.v || 0) - (a.v || 0));
+  const list = g.list.filter(a => (a.u || 0) > 0 || (a.v || 0) > 0 || (a.ce || 0) > 0).slice().sort((a, b) => teamSort.k === "name" ? teamSort.dir * String(a.name).localeCompare(String(b.name)) : teamSort.dir * ((a[teamSort.k] || 0) - (b[teamSort.k] || 0)));
+  const arr = k => teamSort.k === k ? (teamSort.dir > 0 ? " ▲" : " ▼") : "";
+  const hb = (k, l) => `<button class="shd ${teamSort.k === k ? "on" : ""}" onclick="setTeamSort('${k}')">${l}${arr(k)}</button>`;
   const n1 = x => String(Math.round(x * 10) / 10);
   const rows = list.map(a => `<div class="trow"><b>${esc(a.name)}</b><span>${n1(a.u || 0)}</span><span>${moneyS(a.v || 0)}</span><span>${moneyS(a.ce || 0)}</span></div>`).join("");
-  return `<div class="card" style="padding:8px 12px"><div class="trow thd"><span>Agent</span><span>Units</span><span>Volume</span><span>Commission</span></div>${rows || `<div class="s" style="padding:10px 0">No closed sales yet this year.</div>`}</div><div class="s" style="padding:8px 0">Closed sales only, this year. Sorted by volume.</div>`;
+  return `<div class="card" style="padding:8px 12px"><div class="trow thd">${hb("name", "Agent")}${hb("u", "Units")}${hb("v", "Volume")}${hb("ce", "Commission")}</div>${rows || `<div class="s" style="padding:10px 0">No closed sales yet this year.</div>`}</div><div class="s" style="padding:8px 0">Closed sales only, this year. Tap a heading to sort; tap again to reverse.</div>`;
 }
 function agentsView() {
   const g = SAMPLE.agentsG;
