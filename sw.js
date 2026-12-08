@@ -1,4 +1,4 @@
-const CACHE = "key-request-v69";
+const CACHE = "key-request-v70";
 const FILES = ["./", "index.html", "app.css?v=43", "app.js?v=43", "manifest.webmanifest", "logo.png", "logo-white.png", "kos-title.png", "kos-title2.png", "logo-line.png",
   "va/jen.jpg", "va/stephen.jpg", "va/jordan.jpg", "va/cherry.jpg", "va/janette.jpg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", e => {
