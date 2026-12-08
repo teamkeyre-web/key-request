@@ -303,7 +303,9 @@ const views = {
     const x = SAMPLE.requests.find(r => r.id == id); if (!x) return views.requests();
     return header("Request") + `<div class="body"><div class="card"><div class="row"><div><div class="t">${esc(x.title)}</div><div class="s">${esc(x.addr)}</div></div>
       <span class="pill ${pill[x.status][0]}">${pill[x.status][1]}</span></div>
-      <div class="by">${x.va ? av(x.va, "sm") + `<span>Handled by ${esc(x.va)}</span>` : `<span>Waiting for a VA to pick it up</span>`}</div>
+      ${x.no ? `<div class="s" style="margin-top:8px"><span class="tkno">${esc(x.no)}</span> Sent ${fmtET(x.at)}</div>` : ""}
+      <div class="by">${x.va ? av(x.va, "sm") + `<span>Handled by ${esc(x.va)}${(x.hist || []).find(h => /picked it up/.test(h[1])) ? " · picked up " + fmtET((x.hist.find(h => /picked it up/.test(h[1])))[0]) : ""}</span>` : `<span>Waiting for a VA to pick it up</span>`}</div>
+      ${x.info ? `<div class="s" style="margin-top:8px"><b>Your request:</b> ${esc(x.info)}</div>` : ""}
       ${x.meta ? `<div class="s" style="margin-top:8px">${esc(x.meta)}</div>` : ""}${x.upd ? `<p>${esc(x.upd)}</p>` : ""}${x.waitSince ? `<div class="waitline ${waitHrs(x.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(x.va)} has waited ${ago(x.waitSince)} for your answer</div>` : ""}${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}</div>
       ${x.status === "wait" ? `<button class="btn pri" onclick="openReply()">Reply to ${esc(x.va || "the team")}</button>` : ""}
       ${x.hist && x.hist.length ? `<div class="grp"><div class="gh">History</div>${x.hist.slice().reverse().map(h => `<div class="task"><span class="dotl"></span><div><div class="tt">${esc(h[1])}</div><div class="s">${fmtET(h[0])}</div></div></div>`).join("")}</div>` : ""}
