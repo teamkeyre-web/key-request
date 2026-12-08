@@ -35,9 +35,9 @@ async function enter(token, session, silent) {
     else {
       if (j.session) { AUTH.session = j.session; ls("sess", j.session); }
       AUTH.name = j.name || ""; AUTH.role = j.role; AUTH.canViewAs = !!j.canViewAs; SAMPLE.agent.full = (j.viewingAs || j.name || ""); SAMPLE.agent.name = SAMPLE.agent.full.split(" ")[0] || "there";
-      SAMPLE.live = true; SAMPLE.requests = []; if (!silent) { SAMPLE.deals = []; SAMPLE.prod = null; } SAMPLE.dealsErr = SAMPLE.prodErr = false;
-      let [l, d, p, sc, rq] = await pre; if (rq && rq.ok && Array.isArray(rq.requests)) SAMPLE.requests = rq.requests; if (sc && sc.ok && sc.schedule) { SAMPLE.va = sc.schedule; SAMPLE.vaLive = true; } else SAMPLE.vaLive = false;
-      if (AUTH.viewAs !== (ss("va") || null)) { let r2; [d, p, r2] = await Promise.all([call({ action: "deals" }), call({ action: "production" }), call({ action: "requests" }).catch(() => ({}))]); if (r2 && r2.ok) SAMPLE.requests = r2.requests || []; }
+      SAMPLE.live = true; const prevReq = SAMPLE.requests || []; if (!silent) { SAMPLE.deals = []; SAMPLE.prod = null; } SAMPLE.dealsErr = SAMPLE.prodErr = false;
+      let [l, d, p, sc, rq] = await pre; if (!(rq && rq.ok && Array.isArray(rq.requests))) { await new Promise(r => setTimeout(r, 1500)); rq = await call({ action: "requests" }).catch(() => ({})); } SAMPLE.requests = rq && rq.ok && Array.isArray(rq.requests) ? rq.requests : prevReq; if (sc && sc.ok && sc.schedule) { SAMPLE.va = sc.schedule; SAMPLE.vaLive = true; } else SAMPLE.vaLive = false;
+      if (AUTH.viewAs !== (ss("va") || null)) { let r2; [d, p, r2] = await Promise.all([call({ action: "deals" }), call({ action: "production" }), call({ action: "requests" }).catch(() => ({}))]); if (r2 && r2.ok && Array.isArray(r2.requests)) SAMPLE.requests = r2.requests; }
       AUTH.agents = AUTH.canViewAs && l.ok ? (l.agents || []) : [];
       try { const gj = await call({ action: "goal" }); if (gj && gj.ok) { SAMPLE.goal = gj.goal || null; SAMPLE.team = gj.team || null; } } catch (e) {}
       if (SAMPLE.team) {
