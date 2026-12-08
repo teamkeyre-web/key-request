@@ -39,6 +39,7 @@ async function enter(token, session, silent) {
       if (AUTH.viewAs !== (ss("va") || null)) { let r2; [d, p, r2] = await Promise.all([call({ action: "deals" }), call({ action: "production" }), call({ action: "requests" }).catch(() => ({}))]); if (r2 && r2.ok) SAMPLE.requests = r2.requests || []; }
       AUTH.agents = AUTH.canViewAs && l.ok ? (l.agents || []) : [];
       try { const gj = await call({ action: "goal" }); if (gj && gj.ok) { SAMPLE.goal = gj.goal || null; SAMPLE.team = gj.team || null; } } catch (e) {}
+      SAMPLE.pl = null; if (SAMPLE.team) call({ action: "pl" }).then(j => { if (j && j.ok) { SAMPLE.pl = j.pl; if (/^#?\/?$/.test(location.hash) || /^#?\/pl/.test(location.hash)) render(); } }).catch(() => {});
       SAMPLE.attn = null; if (SAMPLE.team) call({ action: "attention" }).then(j => { if (j && j.ok) { SAMPLE.attn = j.attention; if (/^#?\/?$/.test(location.hash)) render(); } }).catch(() => {});
       if (d.ok) SAMPLE.deals = d.deals; else if (!silent) SAMPLE.dealsErr = true;
       if (p.ok) SAMPLE.prod = p.production; else if (!silent) SAMPLE.prodErr = true;
@@ -283,6 +284,15 @@ function attnCard() {
     ${n ? `<div class="acard flat">${a.today.map(attnRow).join("")}</div>` : `<div class="s" style="padding:6px 0">Nothing today.</div>`}
     ${up.length ? `<button class="aup" onclick="go('#/attention')">Next 30 days: ${up.length} coming up<span class="chev">›</span></button>` : ""}</div>`;
 }
+
+let PLY = null;
+const moneyN = n => (n < 0 ? "-" : "") + money0(Math.abs(n));
+function plYear() { const p = SAMPLE.pl; if (!p) return null; return (PLY && p.byYear[PLY]) ? PLY : p.year; }
+function plPill() {
+  const p = SAMPLE.pl, y = p.byYear[p.year] || { net: 0 };
+  return `<button class="gpill pill-pl" onclick="go('#/pl')"><span class="ib">$</span><span class="pt">P&amp;L<small>Net ${p.year}: ${moneyN(y.net)}</small></span></button>`;
+}
+function setPLY(y) { PLY = +y; render(); }
 const isAdminHome = () => !!SAMPLE.team || (!AUTH.viewAs && AUTH.role === "admin");
 const views = {
   home() {
@@ -302,7 +312,7 @@ const views = {
         <button class="tile t-prod" onclick="go('#/production')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>My production</button>
         <button class="tile t-va" onclick="go('#/va')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>VA schedule</button>
       </div>
-      <div class="pills"><button class="gpill pill-goal${isAdminHome() ? "" : " wide"}" onclick="go('#/goal')"><span class="ib"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><span class="pt">My goal<small>${goalSummary()}</small></span></button></div>
+      <div class="pills"><button class="gpill pill-goal${isAdminHome() ? "" : " wide"}" onclick="go('#/goal')"><span class="ib"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><span class="pt">My goal<small>${goalSummary()}</small></span></button>${isAdminHome() && SAMPLE.pl ? plPill() : ""}</div>
       ${isAdminHome() && SAMPLE.attn ? attnCard() : ""}
       ${latest ? `<div class="latest"><small>Latest update</small>${esc(latest)}</div>` : ""}
       ${SAMPLE.live ? "" : `<button class="demobtn" onclick="previewPush()">▶ Demo: a VA sends you a question (notification preview)</button>`}
@@ -317,6 +327,21 @@ const views = {
         <span class="pill ${pill[x.status][0]}">${pill[x.status][1]}</span></div>
         <div class="by">${x.va ? av(x.va, "sm") + `<span>Handled by ${esc(x.va)}</span>` : `<span>Waiting for a VA to pick it up</span>`}</div>
         ${x.meta ? `<div class="s" style="margin-top:8px">${esc(x.meta)}</div>` : ""}${x.waitSince ? `<div class="waitline ${waitHrs(x.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(x.va)} has waited ${ago(x.waitSince)} for your answer</div>` : ""}${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}${x.upd ? `<div class="s" style="margin-top:8px">${esc(x.upd)}</div>` : ""}</button>`).join("") + `</div>`;
+  },
+  pl() {
+    const p = SAMPLE.pl; if (!isAdminHome() || !p) return views.home();
+    const yr = plYear(), d = p.byYear[yr], mn = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const mx = Math.max(1, ...d.inMonths, ...d.outMonths), gmx = Math.max(1, ...d.groups.map(g => g.amount));
+    const rows = mn.map((m, i) => (d.inMonths[i] || d.outMonths[i]) ? `<div class="plrow"><b>${m}</b><span class="plbar"><i class="in" style="width:${Math.round(d.inMonths[i] / mx * 100)}%"></i><i class="out" style="width:${Math.round(d.outMonths[i] / mx * 100)}%"></i></span><span class="plnet ${d.netMonths[i] < 0 ? "neg" : ""}">${moneyN(d.netMonths[i])}</span></div>` : "").join("");
+    return header("P&L") + `<div class="body">
+      <div class="plyears">${p.years.map(y => `<button class="${y === yr ? "on" : ""}" onclick="setPLY(${y})">${y}</button>`).join("")}</div>
+      <div class="card plnetc"><div class="s">Net ${yr}</div><div class="plbig ${d.net < 0 ? "neg" : ""}">${moneyN(d.net)}</div><div class="s">Money in minus money out</div></div>
+      <div class="two"><div class="card gc2"><div class="s">Money in</div><div class="gbig">${money0(d.moneyIn)}</div><div class="s">${d.deals} closed deals</div></div>
+      <div class="card gc2"><div class="s">Money out</div><div class="gbig">${money0(d.moneyOut)}</div><div class="s">${d.charges} charges</div></div></div>
+      <div class="asec">By month</div><div class="acard">${rows || `<div class="s" style="padding:10px 0">Nothing yet for ${yr}.</div>`}</div><div class="s plkey"><i class="in"></i> Money in <i class="out"></i> Money out</div>
+      <div class="asec">Money out by group</div><div class="acard">${d.groups.length ? d.groups.map(g => `<div class="plrow"><b class="plg">${esc(g.group)}</b><span class="plbar"><i class="out" style="width:${Math.round(g.amount / gmx * 100)}%"></i></span><span class="plnet">${money0(g.amount)}</span></div>`).join("") : `<div class="s" style="padding:10px 0">No charges yet.</div>`}</div>
+      ${d.reviewN ? `<p class="note">${d.reviewN} charges (${money0(d.reviewAmt)}) still need review in KOS Finance.</p>` : ""}
+      <p class="note">Money in = Team Net (AY) of closed deals. Money out leaves out Personal and Property charges (${money0(d.leftOut)}). Same rules as KOS Finance.</p></div>`;
   },
   attention() {
     const a = SAMPLE.attn; if (!isAdminHome() || !a) return views.home();
