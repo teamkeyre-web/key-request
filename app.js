@@ -263,11 +263,11 @@ function goalBody(s, team) {
 
 function go(h) { // immediate "Opening…" feedback so a tap always feels registered
   const o = document.createElement("div"); o.className = "opening"; o.textContent = "Opening…"; ($('#phone')||document.body).appendChild(o);
-  setTimeout(() => { location.hash = h; o.remove(); window.scrollTo(0, 0); }, 150);
+  setTimeout(() => { try { history.pushState({ k: ((history.state && history.state.k) || 0) + 1 }, "", location.pathname + location.search + h); render(); } catch (e) { location.hash = h; } o.remove(); window.scrollTo(0, 0); }, 150);
 }
 
 function header(title) {
-  return `<div class="hdr"><div class="bar"><button aria-label="Back" onclick="go('#/')">‹</button><span>${title}</span><span class="k">KEY</span></div></div>`;
+  return `<div class="hdr"><div class="bar"><button aria-label="Back" onclick="goBack()">‹</button><span>${title}</span><span class="k">KEY</span></div></div>`;
 }
 
 const views = {
@@ -427,6 +427,17 @@ function render() {
   if (keepY) window.scrollTo(0, keepY);
 }
 window.addEventListener("hashchange", render);
+/* Phone back button: step back through the app, and never exit from Home. */
+(function () {
+  try {
+    const h0 = location.hash, base = location.pathname + location.search;
+    history.replaceState({ k: -1 }, "", base);
+    history.pushState({ k: 0 }, "", base + "#/");
+    if (h0 && h0 !== "#" && h0 !== "#/") history.pushState({ k: 1 }, "", base + h0);
+    window.addEventListener("popstate", e => { if (e.state && e.state.k === -1) history.go(1); });
+  } catch (e) {}
+})();
+function goBack() { if (history.state && history.state.k >= 1) history.back(); else go("#/"); }
 
 const MN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const fU = n => n + (n > 1 ? " units" : " unit"), fM = n => "$" + Math.round(n).toLocaleString("en-US");
