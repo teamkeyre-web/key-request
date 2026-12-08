@@ -341,6 +341,36 @@ function plPill() {
 function setPLY(y) { PLY = +y; render(); }
 const isAdminHome = () => !!SAMPLE.team || (!AUTH.viewAs && AUTH.role === "admin");
 const plHome = () => isAdminHome() || (!AUTH.viewAs && !!SAMPLE.pl);
+function mailMsgs(x) {
+  const first = SAMPLE.agent.name || "there", subj = x.title || "Request";
+  return (x.hist || []).slice().sort((a, b) => a[0] - b[0]).map(h => {
+    const t = String(h[1] || ""); let m;
+    if (/^You sent the request/i.test(t)) return { me: 1, at: h[0], label: "You sent the request", subject: subj, body: esc(x.info || subj).replace(/\n/g, "<br>") };
+    if ((m = /^You replied:\s*([\s\S]*)$/i.exec(t)) || (m = /^You:\s*([\s\S]*)$/.exec(t))) return { me: 1, at: h[0], label: "You replied: " + m[1].slice(0, 60), subject: "Re: " + subj, body: esc(m[1]).replace(/\n/g, "<br>") };
+    if ((m = /^(\S+) picked it up/i.exec(t))) return { va: m[1], at: h[0], label: t, subject: "Re: " + subj, body: `Hi ${esc(first)},<br><br>I picked up your request and I'm working on it. I'll update you here as soon as there is news.` };
+    if ((m = /^(\S+) marked it (.+)$/i.exec(t))) return { va: m[1], at: h[0], label: t, subject: "Re: " + subj, body: `Hi ${esc(first)},<br><br>I marked your request as <b>${esc(m[2])}</b>. If you need anything else on it, just reply here.` };
+    if ((m = /^([^\s:]{1,30}):\s*([\s\S]*)$/.exec(t))) return { va: m[1], at: h[0], label: m[1] + ": " + m[2].slice(0, 60), subject: "Re: " + subj, body: `Hi ${esc(first)},<br><br>` + esc(m[2]).replace(/\n/g, "<br>") };
+    return { va: x.va || "Team KEY", at: h[0], label: t, subject: "Re: " + subj, body: esc(t) };
+  });
+}
+function mailHTML(g) {
+  const me = SAMPLE.agent.full || "You", from = g.me ? me : g.va, to = g.me ? "Team KEY Support" : me;
+  const sig = g.me ? `<div class="msig">${esc(me)}<br><span>Sent from the KEY Request app</span></div>` : `<div class="msig">${esc(g.va)}<br><span>Team KEY Support</span></div>`;
+  return `<div class="mail"><div class="mhead"><div class="mfrom">${g.me ? "" : av(g.va, "sm")}<div><b>${esc(from)}</b><small>${fmtET(g.at)}</small></div></div>
+    <div class="mrow"><span>To</span>${esc(to)}</div><div class="mrow"><span>Subject</span><b>${esc(g.subject)}</b></div></div>
+    <div class="mbody">${g.body}</div>${sig}</div>`;
+}
+function histList(x) {
+  return mailMsgs(x).map((g, i) => `<button class="task" onclick="openMail('${esc(String(x.id))}',${i})"><span class="dotl"></span><div style="flex:1"><div class="tt">${esc(g.label)}</div><div class="s">${fmtET(g.at)}</div></div><span class="chev">›</span></button>`).join("");
+}
+function openMail(id, i) {
+  const x = SAMPLE.requests.find(r => String(r.id) === String(id)); if (!x) return;
+  const g = mailMsgs(x)[i]; if (!g) return;
+  const o = document.createElement("div"); o.className = "msheet";
+  o.innerHTML = `<div class="mtop"><button class="mclose" aria-label="Close">‹ Back</button><span>Email</span></div><div class="mwrap">${mailHTML(g)}</div>`;
+  o.querySelector(".mclose").onclick = () => o.remove();
+  document.body.appendChild(o);
+}
 const views = {
   home() {
     const d = SAMPLE, waiting = d.requests.filter(r => r.status === "wait").length;
@@ -419,7 +449,7 @@ const views = {
       ${x.info ? `<div class="s" style="margin-top:8px"><b>Your request:</b> ${esc(x.info)}</div>` : ""}
       ${x.meta ? `<div class="s" style="margin-top:8px">${esc(x.meta)}</div>` : ""}${x.upd ? `<p>${esc(x.upd)}</p>` : ""}${x.waitSince ? `<div class="waitline ${waitHrs(x.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(x.va)} has waited ${ago(x.waitSince)} for your answer</div>` : ""}${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}</div>
       ${x.status === "wait" ? `<button class="btn pri" onclick="openReply()">Reply to ${esc(x.va || "the team")}</button>` : ""}
-      ${x.hist && x.hist.length ? `<div class="grp"><div class="gh">History</div>${x.hist.slice().reverse().map(h => `<div class="task"><span class="dotl"></span><div><div class="tt">${esc(h[1])}</div><div class="s">${fmtET(h[0])}</div></div></div>`).join("")}</div>` : ""}
+      ${x.hist && x.hist.length ? `<div class="grp"><div class="gh">History <span style="font-weight:400;font-size:12px;opacity:.85">· tap to open the email</span></div>${histList(x)}</div>` : ""}
       <p class="note">Replies will go to the request card in KOS and an email copy to the team inbox (when connected).</p></div>`;
   },
   deals() {
