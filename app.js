@@ -442,7 +442,7 @@ function showDetail(kind, i) {
 async function doInstall() { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; render(); }
 
 /* ---- New request / reply sheet (Option A: chips on one screen) ---- */
-let files = [], rec = null, sel = { type: "Deal", urg: "Urgent", when: "within 1 hour", date: "", prop: "" }, replyId = null;
+let files = [], rec = null, sel = { type: "Deal", urg: "By end of day", when: "today", date: "", prop: "" }, replyId = null, urgAsk = false;
 const TYPES = ["Deal", "Listing", "Marketing", "Client / Lead", "Other"];
 const URG = [["Urgent", "within 1 hour"], ["By end of day", "today"], ["Tomorrow", "tomorrow"], ["Next week", "next week"]];
 const chip = (label, on, fn, cls = "") => `<button class="chip ${cls} ${on ? "on" : ""}" onclick="${fn}">${label}</button>`;
@@ -455,11 +455,11 @@ function sheetHTML() {
       <label class="btn" style="text-align:center;display:flex;align-items:center;justify-content:center">📎 Attach<input type="file" id="fi" multiple hidden onchange="addFiles(this)"></label></div>
     <div class="files" id="fl">${files.map(f => "📎 " + esc(f.name)).join("  ")}</div>
     ${reply ? "" : `<div class="lbl">When do you need it?</div>
-    <div class="sq2">${T("⚡", "Urgent", "within 1 hour", "Urgent", "within 1 hour", sel.urg === "Urgent" && !sel.date, "urg")}
-      ${T("🕔", "By end of day", "", "By end of day", "today", sel.urg === "By end of day" && !sel.date)}
+    <div class="sq2">${T("🕔", "By end of day", "", "By end of day", "today", sel.urg === "By end of day" && !sel.date)}
       ${T("🌅", "Tomorrow", "", "Tomorrow", "tomorrow", sel.urg === "Tomorrow" && !sel.date)}
-      ${T("🗓", "Next week", "", "Next week", "next week", sel.urg === "Next week" && !sel.date)}</div>
-    <button class="tile2 wide ${sel.date ? "on" : ""}" onclick="pickDate()"><span style="font-size:20px">📅</span>Pick a date and time</button>
+      ${T("🗓", "Next week", "", "Next week", "next week", sel.urg === "Next week" && !sel.date)}
+      ${T("📅", "Pick a date", "", "__date", "", !!sel.date)}</div>
+    ${sel.urg === "Urgent" ? `<div class="tile2 wide on urg" style="margin-top:8px"><span>⚡</span>Urgent · within 1 hour<small><a href="#" onclick="pickUrg('By end of day','today');return false">Change</a></small></div>` : urgAsk ? `<div class="urgask"><b>Urgent means within 1 hour.</b>Your VA drops everything else for this. Is it really that urgent?<div class="r"><button onclick="urgAsk=false;paint()">No, end of day</button><button class="y" onclick="urgAsk=false;pickUrg('Urgent','within 1 hour')">Yes, urgent</button></div></div>` : `<button class="link" style="width:100%;background:none;border:0;margin-top:8px" onclick="urgAsk=true;paint()">Need it sooner? Mark urgent</button>`}
     ${sel.date ? `<input type="datetime-local" id="dt" class="dtin" value="${sel.date}" onchange="sel.date=this.value">` : ""}`}
     <button class="btn pri" style="margin-top:14px" onclick="send()">${reply ? "Send reply" : "Send request"}</button>
     <button class="link" style="width:100%;background:none;border:0" onclick="closeSheet()">Cancel</button>
@@ -468,10 +468,10 @@ function sheetHTML() {
 let sheetText = "";
 function paint() { const m = $("#msg"); if (m) sheetText = m.value; $("#sheet").innerHTML = sheetHTML(); }
 function openSheet() { files = []; sheetText = ""; paint(); const s = $("#sheet"); s.hidden = false; s.onclick = e => { if (e.target === s) closeSheet(); }; }
-function openNew() { replyId = null; sel = { type: "Deal", urg: "Urgent", when: "within 1 hour", date: "", prop: "" }; openSheet(); }
+function openNew() { replyId = null; urgAsk = false; sel = { type: "Deal", urg: "By end of day", when: "today", date: "", prop: "" }; openSheet(); }
 function openReply(id) { replyId = id !== undefined ? id : decodeURIComponent(location.hash.split("/")[2] || ""); openSheet(); }
 function pickType(t) { sel.type = t; paint(); }
-function pickUrg(u, w) { sel.urg = u; sel.when = w; sel.date = ""; paint(); }
+function pickUrg(u, w) { if (u === "__date") return pickDate(); sel.urg = u; sel.when = w; sel.date = ""; paint(); }
 function pickDate() { const d = new Date(Date.now() + 36e5); d.setMinutes(0); sel.date = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); sel.urg = "Date"; paint(); }
 function closeSheet() { stopMic(); $("#sheet").hidden = true; }
 function addFiles(i) { files = files.concat([...i.files]); $("#fl").textContent = files.map(f => "📎 " + f.name).join("  "); }
