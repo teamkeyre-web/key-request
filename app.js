@@ -285,6 +285,45 @@ function attnCard() {
     ${up.length ? `<button class="aup" onclick="go('#/attention')">Next 30 days: ${up.length} coming up<span class="chev">›</span></button>` : ""}</div>`;
 }
 
+const PLP = { mode: "year", q: Math.floor(new Date().getMonth() / 3) + 1, m: new Date().getMonth() };
+const PLMN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function plIdx() { return PLP.mode === "month" ? [PLP.m] : PLP.mode === "quarter" ? [0, 1, 2].map(i => (PLP.q - 1) * 3 + i) : [0,1,2,3,4,5,6,7,8,9,10,11]; }
+function plLabel(yr) { return PLP.mode === "month" ? PLMN[PLP.m] + " " + yr : PLP.mode === "quarter" ? "Q" + PLP.q + " " + yr : String(yr); }
+function plTotals(d) { const sum = a => plIdx().reduce((x, i) => x + (a[i] || 0), 0), inn = sum(d.inMonths), out = sum(d.outMonths); return { inn, out, net: inn - out, bn: sum(d.bnMonths) }; }
+function setPLP(mode, v) { PLP.mode = mode; if (mode === "quarter" && v) PLP.q = v; if (mode === "month" && v !== undefined) PLP.m = v; render(); }
+function openPLAdd() {
+  const t = new Date(), iso = new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), G = (SAMPLE.pl && SAMPLE.pl.groupNames) || ["Uncategorized"];
+  $("#sheet").innerHTML = `<div class="panel"><h2>Add money out</h2>
+    <div class="s">What was it for?</div><textarea id="plv" class="gin" rows="2" placeholder="e.g. Zillow ads, VA payroll"></textarea>
+    <button class="btn" id="plmic" onclick="plMic()" style="width:100%;margin-bottom:10px">🎙 Talk</button>
+    <div class="s">Amount ($)</div><input id="pla" class="gin" type="number" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 250.00">
+    <div class="s">Date</div><input id="pld" class="gin" type="date" value="${iso}">
+    <div class="s">Group</div><select id="plg" class="gin">${G.map(g => `<option${g === "Uncategorized" ? " selected" : ""}>${esc(g)}</option>`).join("")}</select>
+    <button class="btn pri" id="plsave" onclick="savePLAdd()">Save money out</button><p class="note">Saved to KOS Finance (Fin Expenses). Pick a group if you know it; otherwise it goes to Review.</p></div>`;
+  const s = $("#sheet"); s.hidden = false; s.onclick = e => { if (e.target === s) closeSheet(); };
+}
+function plMic() {
+  if (rec) return stopMic();
+  if (!SR) { toast("Voice is not available on this phone or browser yet. Please type instead."); return; }
+  rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.continuous = true;
+  const base = $("#plv").value ? $("#plv").value + " " : "";
+  rec.onresult = e => { let t = ""; for (const r of e.results) t += r[0].transcript; $("#plv").value = base + t; const m = t.match(/\$?\s?(\d[\d,]*(?:\.\d{1,2})?)\s*(?:dollars?)?/i); if (m && !$("#pla").value) $("#pla").value = m[1].replace(/,/g, ""); };
+  rec.onerror = () => { toast("Could not use the microphone. Please type instead."); stopMic(); };
+  rec.onend = () => stopMic();
+  rec.start(); const b = $("#plmic"); b.textContent = "⏹ Stop"; b.classList.add("rec");
+}
+async function savePLAdd() {
+  const vendor = $("#plv").value.trim(), amount = parseFloat($("#pla").value), date = $("#pld").value, group = $("#plg").value;
+  if (!vendor) { toast("Please type or say what it was for."); return; }
+  if (!(amount > 0)) { toast("Please enter the amount."); return; }
+  if (!date) { toast("Please pick the date."); return; }
+  stopMic(); const b = $("#plsave"); b.disabled = true; b.textContent = "Saving…";
+  let ok = false; try { const j = await call({ action: "plAdd", vendor, amount, date, group }, 1); ok = !!(j && j.ok); } catch (e) {}
+  if (!ok) { toast("Could not save. Please try again."); b.disabled = false; b.textContent = "Save money out"; return; }
+  closeSheet(); toast("Money out saved");
+  try { const j = await call({ action: "pl" }); if (j && j.ok) SAMPLE.pl = j.pl; } catch (e) {}
+  render();
+}
 let PLY = null;
 const moneyN = n => (n < 0 ? "-" : "") + money0(Math.abs(n));
 function plYear() { const p = SAMPLE.pl; if (!p) return null; return (PLY && p.byYear[PLY]) ? PLY : p.year; }
@@ -330,18 +369,24 @@ const views = {
   },
   pl() {
     const p = SAMPLE.pl; if (!isAdminHome() || !p) return views.home();
-    const yr = plYear(), d = p.byYear[yr], mn = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-    const mx = Math.max(1, ...d.inMonths, ...d.outMonths), gmx = Math.max(1, ...d.groups.map(g => g.amount));
-    const rows = mn.map((m, i) => (d.inMonths[i] || d.outMonths[i]) ? `<div class="plrow"><b>${m}</b><span class="plbar"><i class="in" style="width:${Math.round(d.inMonths[i] / mx * 100)}%"></i><i class="out" style="width:${Math.round(d.outMonths[i] / mx * 100)}%"></i></span><span class="plnet ${d.netMonths[i] < 0 ? "neg" : ""}">${moneyN(d.netMonths[i])}</span></div>` : "").join("");
+    const yr = plYear(), d = p.byYear[yr], t = plTotals(d), idx = plIdx(), mn = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const mx = Math.max(1, ...d.inMonths, ...d.outMonths), gl = d.groups.map(g => ({ group: g.group, amount: idx.reduce((x, i) => x + (g.months[i] || 0), 0) })).filter(g => g.amount).sort((x, y) => y.amount - x.amount), gmx = Math.max(1, ...gl.map(g => g.amount));
+    const chip = (on, fn, lbl) => `<button class="${on ? "on" : ""}" onclick="${fn}">${lbl}</button>`;
+    const sub = PLP.mode === "quarter" ? `<div class="plyears">${[1,2,3,4].map(q => chip(PLP.q === q, `setPLP('quarter',${q})`, "Q" + q)).join("")}</div>` : PLP.mode === "month" ? `<div class="plmonths">${mn.map((m, i) => chip(PLP.m === i, `setPLP('month',${i})`, m)).join("")}</div>` : "";
+    const rows = mn.map((m, i) => (d.inMonths[i] || d.outMonths[i]) ? `<button class="plrow${idx.includes(i) ? "" : " dim"}" onclick="setPLP('month',${i})"><b>${m}</b><span class="plbar"><i class="in" style="width:${Math.round(d.inMonths[i] / mx * 100)}%"></i><i class="out" style="width:${Math.round(d.outMonths[i] / mx * 100)}%"></i></span><span class="plnet ${d.inMonths[i] - d.outMonths[i] < 0 ? "neg" : ""}">${moneyN(d.inMonths[i] - d.outMonths[i])}</span></button>` : "").join("");
     return header("P&L") + `<div class="body">
-      <div class="plyears">${p.years.map(y => `<button class="${y === yr ? "on" : ""}" onclick="setPLY(${y})">${y}</button>`).join("")}</div>
-      <div class="card plnetc"><div class="s">Net ${yr}</div><div class="plbig ${d.net < 0 ? "neg" : ""}">${moneyN(d.net)}</div><div class="s">Money in minus money out</div></div>
-      <div class="two"><div class="card gc2"><div class="s">Money in</div><div class="gbig">${money0(d.moneyIn)}</div><div class="s">${d.deals} closed deals</div></div>
-      <div class="card gc2"><div class="s">Money out</div><div class="gbig">${money0(d.moneyOut)}</div><div class="s">${d.charges} charges</div></div></div>
-      <div class="asec">By month</div><div class="acard">${rows || `<div class="s" style="padding:10px 0">Nothing yet for ${yr}.</div>`}</div><div class="s plkey"><i class="in"></i> Money in <i class="out"></i> Money out</div>
-      <div class="asec">Money out by group</div><div class="acard">${d.groups.length ? d.groups.map(g => `<div class="plrow"><b class="plg">${esc(g.group)}</b><span class="plbar"><i class="out" style="width:${Math.round(g.amount / gmx * 100)}%"></i></span><span class="plnet">${money0(g.amount)}</span></div>`).join("") : `<div class="s" style="padding:10px 0">No charges yet.</div>`}</div>
-      ${d.reviewN ? `<p class="note">${d.reviewN} charges (${money0(d.reviewAmt)}) still need review in KOS Finance.</p>` : ""}
-      <p class="note">Money in = Team Net (AY) of closed deals. Money out leaves out Personal and Property charges (${money0(d.leftOut)}). Same rules as KOS Finance.</p></div>`;
+      <button class="newbtn pladd" onclick="openPLAdd()"><span class="mic">＋</span><span><b>Add money out</b><span>Type or talk</span></span></button>
+      <div class="plyears">${p.years.map(y => chip(y === yr, `setPLY(${y})`, y)).join("")}</div>
+      <div class="plyears pltabs">${chip(PLP.mode === "month", "setPLP('month')", "Month")}${chip(PLP.mode === "quarter", "setPLP('quarter')", "Quarter")}${chip(PLP.mode === "year", "setPLP('year')", "Year " + yr)}</div>${sub}
+      <div class="card plnetc"><div class="s">Net · ${plLabel(yr)}</div><div class="plbig ${t.net < 0 ? "neg" : ""}">${moneyN(t.net)}</div><div class="s">Money in minus money out</div></div>
+      <div class="two"><div class="card gc2"><div class="s">Money in</div><div class="gbig">${money0(t.inn)}</div>${PLP.mode === "year" ? `<div class="s">${d.deals} closed deals</div>` : ""}</div>
+      <div class="card gc2"><div class="s">Money out</div><div class="gbig">${money0(t.out)}</div></div>
+      <div class="card gc2"><div class="s">Team payout</div><div class="gbig">${money0(t.inn)}</div></div>
+      <div class="card gc2"><div class="s">Brokerage net</div><div class="gbig">${money0(t.bn)}</div></div></div>
+      <div class="asec">${yr} by month</div><div class="acard">${rows || `<div class="s" style="padding:10px 0">Nothing yet for ${yr}.</div>`}</div><div class="s plkey"><i class="in"></i> Money in <i class="out"></i> Money out</div>
+      <div class="asec">Money out by group · ${plLabel(yr)}</div><div class="acard">${gl.length ? gl.map(g => `<div class="plrow"><b class="plg">${esc(g.group)}</b><span class="plbar"><i class="out" style="width:${Math.round(g.amount / gmx * 100)}%"></i></span><span class="plnet">${money0(g.amount)}</span></div>`).join("") : `<div class="s" style="padding:10px 0">No charges in this period.</div>`}</div>
+      ${d.reviewN ? `<p class="note">${d.reviewN} charges (${money0(d.reviewAmt)}) in ${yr} still need review in KOS Finance.</p>` : ""}
+      <p class="note">Money in and Team payout = Team Net of closed deals. Money out leaves out Personal and Property charges (${money0(d.leftOut)} in ${yr}). Same rules as KOS Finance.</p></div>`;
   },
   attention() {
     const a = SAMPLE.attn; if (!isAdminHome() || !a) return views.home();

@@ -236,3 +236,9 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 .plbar{display:flex;flex-direction:column;gap:3px}.plbar i{display:block;height:6px;border-radius:3px;min-width:2px}.plbar .in,.plkey .in{background:#1f8a84}.plbar .out,.plkey .out{background:#b4b2a9}
 .plnet{text-align:right;font-size:13px;font-weight:700;color:#26343a}
 .plkey{margin:6px 2px}.plkey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 8px;vertical-align:middle}.plkey i:first-child{margin-left:0}
+
+.pladd{background:#2b3236;margin-bottom:12px}
+.pltabs{margin-top:-4px}.plmonths{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:12px}.plmonths button{padding:8px 0;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:600;color:var(--char)}.plmonths button.on{background:#1f8a84;color:#fff;border-color:#1f8a84}
+.pltabs button.on{background:#1f8a84;border-color:#1f8a84}
+button.plrow{width:100%;background:none;border:0;border-top:1px solid #eee;font:inherit;text-align:left;color:var(--char)}.plrow.dim{opacity:.45}
+.two{grid-template-columns:1fr 1fr}.two .gc2{margin-bottom:0}.two{row-gap:8px}
