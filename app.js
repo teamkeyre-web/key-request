@@ -343,7 +343,9 @@ const isAdminHome = () => !!SAMPLE.team || (!AUTH.viewAs && AUTH.role === "admin
 const plHome = () => isAdminHome() || (!AUTH.viewAs && !!SAMPLE.pl);
 function mailMsgs(x) {
   const first = SAMPLE.agent.name || "there", subj = x.title || "Request";
-  return (x.hist || []).slice().sort((a, b) => a[0] - b[0]).map(h => {
+  const real = (x.mails || []).map(e => ({ real: 1, at: e.at, from: e.from, to: e.to, subject: e.subject, body: e.body, label: (String(e.body || "").replace(/\s+/g, " ").replace(/^hi [^,]*,\s*/i, "").slice(0, 70) || e.subject) }));
+  const hasAssigned = real.some(e => /assigned to/i.test(e.body)), hasDone = real.some(e => /\b(done|complete|completed|marked)\b/i.test(e.body));
+  const list = (x.hist || []).slice().sort((a, b) => a[0] - b[0]).filter(h => !(hasAssigned && /picked it up/i.test(h[1])) && !(hasDone && /marked it/i.test(h[1]))).map(h => {
     const t = String(h[1] || ""); let m;
     if (/^You sent the request/i.test(t)) return { me: 1, at: h[0], label: "You sent the request", subject: subj, body: esc(x.info || subj).replace(/\n/g, "<br>") };
     if ((m = /^You replied:\s*([\s\S]*)$/i.exec(t)) || (m = /^You:\s*([\s\S]*)$/.exec(t))) return { me: 1, at: h[0], label: "You replied: " + m[1].slice(0, 60), subject: "Re: " + subj, body: esc(m[1]).replace(/\n/g, "<br>") };
@@ -352,8 +354,12 @@ function mailMsgs(x) {
     if ((m = /^([^\s:]{1,30}):\s*([\s\S]*)$/.exec(t))) return { va: m[1], at: h[0], label: m[1] + ": " + m[2].slice(0, 60), subject: "Re: " + subj, body: `Hi ${esc(first)},<br><br>` + esc(m[2]).replace(/\n/g, "<br>") };
     return { va: x.va || "Team KEY", at: h[0], label: t, subject: "Re: " + subj, body: esc(t) };
   });
+  return list.concat(real).sort((a, b) => a.at - b.at);
 }
 function mailHTML(g) {
+  if (g.real) return `<div class="mail"><div class="mhead"><div class="mfrom">${av(String(g.from).split(" ")[0] || "Team", "sm")}<div><b>${esc(g.from)}</b><small>${fmtET(g.at)}</small></div></div>
+    <div class="mrow"><span>To</span>${esc(g.to)}</div><div class="mrow"><span>Subject</span><b>${esc(g.subject)}</b></div></div>
+    <div class="mbody">${String(g.body || "").trim().split(/\n{2,}/).map(p => `<p>${esc(p.trim()).replace(/\n/g, "<br>")}</p>`).join("")}</div></div>`;
   if (g.sys) return `<div class="mail"><div class="mhead"><div class="mfrom">${av(g.va, "sm")}<div><b>Status update</b><small>${fmtET(g.at)}</small></div></div></div><div class="mbody">${g.text}</div><div class="msig"><span>Automatic update from the KEY Request app. This was not sent as an email.</span></div></div>`;
   const me = SAMPLE.agent.full || "You", from = g.me ? me : g.va, to = g.me ? "Team KEY Support" : me;
   const sig = g.me ? `<div class="msig">${esc(me)}<br><span>Sent from the KEY Request app</span></div>` : `<div class="msig">${esc(g.va)}<br><span>Team KEY Support</span></div>`;
