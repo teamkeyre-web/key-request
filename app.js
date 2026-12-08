@@ -270,7 +270,7 @@ function header(title) {
   return `<div class="hdr"><div class="bar"><button aria-label="Back" onclick="goBack()">‹</button><span>${title}</span><span class="k">KEY</span></div></div>`;
 }
 
-const isAdminHome = () => !AUTH.viewAs && (AUTH.role === "admin" || !!SAMPLE.team);
+const isAdminHome = () => !!SAMPLE.team || (!AUTH.viewAs && AUTH.role === "admin");
 const views = {
   home() {
     const d = SAMPLE, waiting = d.requests.filter(r => r.status === "wait").length;
