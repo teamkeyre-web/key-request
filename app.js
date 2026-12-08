@@ -44,6 +44,9 @@ async function enter(token, session, silent) {
         const apply = (jp, ja) => { if (jp && jp.ok) SAMPLE.pl = jp.pl; if (ja && ja.ok) SAMPLE.attn = ja.attention; saveSnap(); if (/^#?\/?$/.test(location.hash) || /^#?\/(pl|attention)/.test(location.hash)) render(); };
         const pp = early ? early.pl : call({ action: "pl" }).catch(() => null), aa = early ? early.at : call({ action: "attention" }).catch(() => null);
         Promise.all([pp, aa]).then(([jp, ja]) => apply(jp, ja));
+      } else if (AUTH.role === "va" && !AUTH.viewAs) {
+        SAMPLE.attn = null;
+        call({ action: "pl" }).catch(() => null).then((jp) => { if (jp && jp.ok) { SAMPLE.pl = jp.pl; saveSnap(); if (/^#?\/?$/.test(location.hash) || /^#?\/pl/.test(location.hash)) render(); } });
       } else { SAMPLE.pl = null; SAMPLE.attn = null; }
       if (d.ok) SAMPLE.deals = d.deals; else if (!silent) SAMPLE.dealsErr = true;
       if (p.ok) SAMPLE.prod = p.production; else if (!silent) SAMPLE.prodErr = true;
@@ -337,6 +340,7 @@ function plPill() {
 }
 function setPLY(y) { PLY = +y; render(); }
 const isAdminHome = () => !!SAMPLE.team || (!AUTH.viewAs && AUTH.role === "admin");
+const plHome = () => isAdminHome() || (!AUTH.viewAs && !!SAMPLE.pl);
 const views = {
   home() {
     const d = SAMPLE, waiting = d.requests.filter(r => r.status === "wait").length;
@@ -355,7 +359,7 @@ const views = {
         <button class="tile t-prod" onclick="go('#/production')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>My production</button>
         <button class="tile t-va" onclick="go('#/va')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>VA schedule</button>
       </div>
-      <div class="pills"><button class="gpill pill-goal${isAdminHome() ? "" : " wide"}" onclick="go('#/goal')"><span class="ib"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><span class="pt">My goal<small>${goalSummary()}</small></span></button>${isAdminHome() && SAMPLE.pl ? plPill() : ""}</div>
+      <div class="pills"><button class="gpill pill-goal${plHome() ? "" : " wide"}" onclick="go('#/goal')"><span class="ib"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><span class="pt">My goal<small>${goalSummary()}</small></span></button>${plHome() && SAMPLE.pl ? plPill() : ""}</div>
       ${isAdminHome() && SAMPLE.attn ? attnCard() : ""}
       ${latest ? `<div class="latest"><small>Latest update</small>${esc(latest)}</div>` : ""}
       ${SAMPLE.live ? "" : `<button class="demobtn" onclick="previewPush()">▶ Demo: a VA sends you a question (notification preview)</button>`}
@@ -372,7 +376,7 @@ const views = {
         ${x.meta ? `<div class="s" style="margin-top:8px">${esc(x.meta)}</div>` : ""}${x.waitSince ? `<div class="waitline ${waitHrs(x.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(x.va)} has waited ${ago(x.waitSince)} for your answer</div>` : ""}${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}${x.upd ? `<div class="s" style="margin-top:8px">${esc(x.upd)}</div>` : ""}</button>`).join("") + `</div>`;
   },
   pl() {
-    const p = SAMPLE.pl; if (!isAdminHome() || !p) return views.home();
+    const p = SAMPLE.pl; if (!plHome() || !p) return views.home();
     const yr = plYear(), d = p.byYear[yr], t = plTotals(d), idx = plIdx(), mn = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
     const mx = Math.max(1, ...d.inMonths, ...d.outMonths), gl = d.groups.map(g => ({ group: g.group, amount: idx.reduce((x, i) => x + (g.months[i] || 0), 0) })).filter(g => g.amount).sort((x, y) => y.amount - x.amount), gmx = Math.max(1, ...gl.map(g => g.amount));
     const chip = (on, fn, lbl) => `<button class="${on ? "on" : ""}" onclick="${fn}">${lbl}</button>`;
