@@ -347,13 +347,14 @@ function mailMsgs(x) {
     const t = String(h[1] || ""); let m;
     if (/^You sent the request/i.test(t)) return { me: 1, at: h[0], label: "You sent the request", subject: subj, body: esc(x.info || subj).replace(/\n/g, "<br>") };
     if ((m = /^You replied:\s*([\s\S]*)$/i.exec(t)) || (m = /^You:\s*([\s\S]*)$/.exec(t))) return { me: 1, at: h[0], label: "You replied: " + m[1].slice(0, 60), subject: "Re: " + subj, body: esc(m[1]).replace(/\n/g, "<br>") };
-    if ((m = /^(\S+) picked it up/i.exec(t))) return { va: m[1], at: h[0], label: t, subject: "Re: " + subj, body: `Hi ${esc(first)},<br><br>I picked up your request and I'm working on it. I'll update you here as soon as there is news.` };
-    if ((m = /^(\S+) marked it (.+)$/i.exec(t))) return { va: m[1], at: h[0], label: t, subject: "Re: " + subj, body: `Hi ${esc(first)},<br><br>I marked your request as <b>${esc(m[2])}</b>. If you need anything else on it, just reply here.` };
+    if ((m = /^(\S+) picked it up/i.exec(t))) return { sys: 1, va: m[1], at: h[0], label: t, text: `${esc(m[1])} picked up your request.` };
+    if ((m = /^(\S+) marked it (.+)$/i.exec(t))) return { sys: 1, va: m[1], at: h[0], label: t, text: `${esc(m[1])} marked your request <b>${esc(m[2])}</b>.` };
     if ((m = /^([^\s:]{1,30}):\s*([\s\S]*)$/.exec(t))) return { va: m[1], at: h[0], label: m[1] + ": " + m[2].slice(0, 60), subject: "Re: " + subj, body: `Hi ${esc(first)},<br><br>` + esc(m[2]).replace(/\n/g, "<br>") };
     return { va: x.va || "Team KEY", at: h[0], label: t, subject: "Re: " + subj, body: esc(t) };
   });
 }
 function mailHTML(g) {
+  if (g.sys) return `<div class="mail"><div class="mhead"><div class="mfrom">${av(g.va, "sm")}<div><b>Status update</b><small>${fmtET(g.at)}</small></div></div></div><div class="mbody">${g.text}</div><div class="msig"><span>Automatic update from the KEY Request app. This was not sent as an email.</span></div></div>`;
   const me = SAMPLE.agent.full || "You", from = g.me ? me : g.va, to = g.me ? "Team KEY Support" : me;
   const sig = g.me ? `<div class="msig">${esc(me)}<br><span>Sent from the KEY Request app</span></div>` : `<div class="msig">${esc(g.va)}<br><span>Team KEY Support</span></div>`;
   return `<div class="mail"><div class="mhead"><div class="mfrom">${g.me ? "" : av(g.va, "sm")}<div><b>${esc(from)}</b><small>${fmtET(g.at)}</small></div></div>
