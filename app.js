@@ -58,9 +58,10 @@ function mountGoogle() {
   google.accounts.id.initialize({ client_id: CLIENT_ID, callback: r => enter(r.credential), auto_select: false });
   google.accounts.id.renderButton(el, { theme: "outline", size: "large", text: "signin_with", width: 280 });
 }
+const noMid = n => String(n || "").replace(/\s+[A-Za-z]\.?(?=\s)/g, "").replace(/\s+/g, " ").trim();
 function staffBar() {
   if (!AUTH.canViewAs) return "";
-  const opts = AUTH.agents.map(a => `<option value="${esc(a.email)}" ${AUTH.viewAs === a.email ? "selected" : ""}>${esc(a.name)}</option>`).join("");
+  const opts = AUTH.agents.map(a => `<option value="${esc(a.email)}" ${AUTH.viewAs === a.email ? "selected" : ""}>${esc(noMid(a.name))}</option>`).join("");
   return `<div class="staffbar"><span>${AUTH.viewAs ? "Viewing as" : "View as"}</span><select onchange="setViewAs(this.value)"><option value="">Admin view (everything)</option>${opts}</select><button onclick="signOut()">Sign out</button></div>`;
 }
 
