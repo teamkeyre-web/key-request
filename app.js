@@ -282,10 +282,10 @@ const views = {
     <div class="body">
       <button class="newbtn" onclick="openNew()"><span class="mic">🎙</span><span><b>New request</b><span>Talk, type, or attach</span></span></button>
       <div class="grid">
-        <button class="tile" onclick="go('#/requests')">${waiting ? `<span class="dot">${waiting}</span>` : ""}<span class="ico">☰</span>My requests</button>
-        <button class="tile" onclick="go('#/deals')"><span class="ico">⌂</span>My deals</button>
-        <button class="tile" onclick="go('#/production')"><span class="ico">↗</span>My production</button>
-        <button class="tile" onclick="go('#/va')"><span class="ico">◷</span>VA schedule</button>
+        <button class="tile t-req" onclick="go('#/requests')">${waiting ? `<span class="dot">${waiting}</span>` : ""}<span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11M7 12h11M7 17h7"/><circle cx="3.5" cy="7" r=".6"/><circle cx="3.5" cy="12" r=".6"/><circle cx="3.5" cy="17" r=".6"/></svg></span>My requests</button>
+        <button class="tile t-deal" onclick="go('#/deals')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></span>My deals</button>
+        <button class="tile t-prod" onclick="go('#/production')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>My production</button>
+        <button class="tile t-va" onclick="go('#/va')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>VA schedule</button>
       </div>
       <button class="goalcard" onclick="go('#/goal')"><span class="ico">◎</span><span><b>My goal</b><small>${goalSummary()}</small></span><span class="chev">›</span></button>
       ${latest ? `<div class="latest"><small>Latest update</small>${esc(latest)}</div>` : ""}
