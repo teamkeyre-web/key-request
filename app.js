@@ -360,6 +360,16 @@ function mailHTML(g) {
     <div class="mrow"><span>To</span>${esc(to)}</div><div class="mrow"><span>Subject</span><b>${esc(g.subject)}</b></div></div>
     <div class="mbody">${g.body}</div>${sig}</div>`;
 }
+function reqMail(x) {
+  const me = SAMPLE.agent.full || "You";
+  const t = String(x.info || "").replace(/\r/g, "").trim();
+  const m = t.split(/\n\s*(?:--+|__+)\s*\n/);
+  const main = m[0].trim(), sig = m.slice(1).join("\n").trim();
+  const paras = main.split(/\n{2,}/).map(p => `<p>${esc(p.trim()).replace(/\n/g, "<br>")}</p>`).join("");
+  return `<div class="mail" style="margin:10px 0"><div class="mhead"><div class="mfrom"><div><b>${esc(me)}</b><small>${fmtET(x.at)}</small></div></div>
+    <div class="mrow"><span>To</span>Team KEY Support</div><div class="mrow"><span>Subject</span><b>${esc(x.title)}</b></div></div>
+    <div class="mbody">${paras || "<p></p>"}</div>${sig ? `<div class="msig">${esc(sig).replace(/\n/g, "<br>")}</div>` : `<div class="msig">${esc(me)}<br><span>Sent from the KEY Request app</span></div>`}</div>`;
+}
 function histList(x) {
   return mailMsgs(x).map((g, i) => `<button class="task" onclick="openMail('${esc(String(x.id))}',${i})"><span class="dotl"></span><div style="flex:1"><div class="tt">${esc(g.label)}</div><div class="s">${fmtET(g.at)}</div></div><span class="chev">›</span></button>`).join("");
 }
@@ -446,8 +456,8 @@ const views = {
       <span class="pill ${pill[x.status][0]}">${pill[x.status][1]}</span></div>
       ${x.no ? `<div class="s" style="margin-top:8px"><span class="tkno">${esc(x.no)}</span> Sent ${fmtET(x.at)}</div>` : ""}
       <div class="by">${x.va ? av(x.va, "sm") + `<span>Handled by ${esc(x.va)}${(x.hist || []).find(h => /picked it up/.test(h[1])) ? " · picked up " + fmtET((x.hist.find(h => /picked it up/.test(h[1])))[0]) : ""}</span>` : `<span>Waiting for a VA to pick it up</span>`}</div>
-      ${x.info ? `<div class="s" style="margin-top:8px"><b>Your request:</b> ${esc(x.info)}</div>` : ""}
       ${x.meta ? `<div class="s" style="margin-top:8px">${esc(x.meta)}</div>` : ""}${x.upd ? `<p>${esc(x.upd)}</p>` : ""}${x.waitSince ? `<div class="waitline ${waitHrs(x.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(x.va)} has waited ${ago(x.waitSince)} for your answer</div>` : ""}${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}</div>
+      ${x.info ? reqMail(x) : ""}
       ${x.status === "wait" ? `<button class="btn pri" onclick="openReply()">Reply to ${esc(x.va || "the team")}</button>` : ""}
       ${x.hist && x.hist.length ? `<div class="grp"><div class="gh">History <span style="font-weight:400;font-size:12px;opacity:.85">· tap to open the email</span></div>${histList(x)}</div>` : ""}
       <p class="note">Replies will go to the request card in KOS and an email copy to the team inbox (when connected).</p></div>`;
