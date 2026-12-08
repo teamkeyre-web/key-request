@@ -270,6 +270,7 @@ function header(title) {
   return `<div class="hdr"><div class="bar"><button aria-label="Back" onclick="goBack()">‹</button><span>${title}</span><span class="k">KEY</span></div></div>`;
 }
 
+const isAdminHome = () => !AUTH.viewAs && (AUTH.role === "admin" || !!SAMPLE.team);
 const views = {
   home() {
     const d = SAMPLE, waiting = d.requests.filter(r => r.status === "wait").length;
@@ -288,7 +289,7 @@ const views = {
         <button class="tile t-prod" onclick="go('#/production')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>My production</button>
         <button class="tile t-va" onclick="go('#/va')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>VA schedule</button>
       </div>
-      <div class="pills"><button class="gpill pill-goal${SAMPLE.team ? "" : " wide"}" onclick="go('#/goal')"><span class="ib"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><span class="pt">My goal<small>${goalSummary()}</small></span></button></div>
+      <div class="pills"><button class="gpill pill-goal${isAdminHome() ? "" : " wide"}" onclick="go('#/goal')"><span class="ib"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><span class="pt">My goal<small>${goalSummary()}</small></span></button></div>
       ${latest ? `<div class="latest"><small>Latest update</small>${esc(latest)}</div>` : ""}
       ${SAMPLE.live ? "" : `<button class="demobtn" onclick="previewPush()">▶ Demo: a VA sends you a question (notification preview)</button>`}
       ${inst}
