@@ -275,13 +275,13 @@ function header(title) {
 const attnLabel = e => e.kind === "birthday" ? "Birthday" : e.years + "-year work anniversary";
 const attnIcon = e => e.kind === "birthday" ? "🎂" : e.milestone ? "🏆" : "🎉";
 const attnRow = e => `<div class="arow"><span class="ae ${e.kind === "birthday" ? "b" : e.milestone ? "m" : "a"}">${attnIcon(e)}</span><span class="at"><b>${esc(e.name)}</b><small>${attnLabel(e)}${e.milestone ? " · milestone" : ""}</small></span><span class="aw ${e.days === 0 ? "td" : ""}">${e.days === 0 ? "TODAY" : e.dow + " " + e.on}</span></div>`;
-const attnUp = () => (SAMPLE.attn ? SAMPLE.attn.upcoming : []).filter(e => e.days <= 7);
+const attnUp = () => (SAMPLE.attn ? SAMPLE.attn.upcoming : []);
 function attnCard() {
   const a = SAMPLE.attn, up = attnUp(), n = a.today.length;
   if (!n && !up.length) return "";
-  return `<div class="attncard2"><div class="ah"><span class="an">${n || up.length}</span><b>Needs attention</b></div>
+  return `<div class="attncard2"><div class="ah" onclick="go('#/attention')"><span class="an">${n || up.length}</span><b>Needs attention</b><span class="chev">›</span></div>
     ${n ? `<div class="acard flat">${a.today.map(attnRow).join("")}</div>` : `<div class="s" style="padding:6px 0">Nothing today.</div>`}
-    ${up.length ? `<button class="aup" onclick="go('#/attention')">Next 7 days: ${up.length} coming up<span class="chev">›</span></button>` : ""}</div>`;
+    ${up.length ? `<button class="aup" onclick="go('#/attention')">Next 30 days: ${up.length} coming up<span class="chev">›</span></button>` : ""}</div>`;
 }
 const isAdminHome = () => !!SAMPLE.team || (!AUTH.viewAs && AUTH.role === "admin");
 const views = {
@@ -322,7 +322,7 @@ const views = {
     const a = SAMPLE.attn; if (!isAdminHome() || !a) return views.home();
     const row = attnRow, upc = attnUp();
     return header("Needs attention") + `<div class="body"><div class="asec">Today</div><div class="acard">${a.today.length ? a.today.map(row).join("") : `<div class="s" style="padding:10px 0">Nothing today.</div>`}</div>
-      <div class="asec">Next 7 days</div><div class="acard">${upc.length ? upc.map(row).join("") : `<div class="s" style="padding:10px 0">Nothing coming up.</div>`}</div></div>`;
+      <div class="asec">Coming up (next 30 days)</div><div class="acard">${upc.length ? upc.map(row).join("") : `<div class="s" style="padding:10px 0">Nothing coming up.</div>`}</div></div>`;
   },
   waiting() {
     const r = SAMPLE.requests.filter(x => x.status === "wait"), all = SAMPLE.requests.length;
