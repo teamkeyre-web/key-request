@@ -521,7 +521,7 @@ const views = {
     if (!SAMPLE.team && !SAMPLE.brokOn) return mine();
     const IC = { me: '<path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c0-4 4-6 8-6s8 2 8 6"/>', team: '<path d="M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 4.5a3.5 3.5 0 010 6.5M18 14.8c2.5.6 4 2.2 4 5.2"/>', brok: '<path d="M4 21V4h10v17M14 9h6v12M2 21h20M8 8h2M8 12h2M8 16h2"/>' };
     const tl = [["me", "My production"]].concat(SAMPLE.team ? [["team", "Team production"]] : [], SAMPLE.brokOn ? [["brok", "Brokerage production"]] : []);
-    const tabs = `<div class="ptabs">${tl.map(x => `<button class="pt ${x[0]} ${prodTab === x[0] ? "on" : ""}" onclick="setProdTab('${x[0]}')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[x[0]]}</svg><span>${x[1]}</span></button>`).join("")}</div>`;
+    const tabs = `<div class="ptabs">${tl.map(x => `<button class="ptab ${x[0]} ${prodTab === x[0] ? "on" : ""}" onclick="setProdTab('${x[0]}')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[x[0]]}</svg><span>${x[1]}</span></button>`).join("")}</div>`;
     if (prodTab === "brok" && SAMPLE.brokOn) return header("Production") + `<div class="body">${tabs}${brokProdView()}</div>`;
     if (prodTab === "team" && SAMPLE.team) return header("Production") + `<div class="body">${tabs}${teamProdView()}</div>`;
     return mine().replace('<div class="body">', '<div class="body">' + tabs);
