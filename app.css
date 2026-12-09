@@ -274,3 +274,5 @@ button.plrow{width:100%;background:none;border:0;border-top:1px solid #eee;font:
 .sbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;border-radius:14px;padding:14px 12px;text-align:left;color:#fff;font:inherit}
 .sbtn svg{margin-bottom:4px}.sbtn b{font-size:16px;line-height:1.2}.sbtn small{font-size:12px;opacity:.85}
 .s-req{background:var(--teal)}.s-brain{background:var(--char)}.s-brain svg{color:#e0b43c}
+.chk{width:22px;height:22px;min-width:22px;border-radius:50%;border:2px solid var(--teal);background:#fff;margin-top:2px;padding:0}
+.chk:active{background:var(--teal-l)}

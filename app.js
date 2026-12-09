@@ -177,7 +177,7 @@ function goalTabs(on) { const t = [["me", "Personal"], ["team", "Team"], ["agent
 let prodTab = "me", teamSort = { k: "v", dir: -1 };
 function setTeamSort(k) { teamSort = teamSort.k === k ? { k, dir: -teamSort.dir } : { k, dir: k === "name" ? 1 : -1 }; render(); }
 function setProdTab(t) { prodTab = t; render(); if (t === "team" && !SAMPLE.agentsG) loadAgentGoals(); if (t === "brok" && !SAMPLE.brokG) loadBrok(); }
-async function loadTodos() { try { const r = await call({ action: "todos" }); SAMPLE.todos = r && r.ok ? r.todos : { err: true }; } catch (e) { SAMPLE.todos = { err: true }; } render(); }
+async function loadTodos() { try { const r = await call({ action: SAMPLE.prodAll ? "mtgTodos" : "todos" }); SAMPLE.todos = r && r.ok ? r.todos : { err: true }; } catch (e) { SAMPLE.todos = { err: true }; } render(); }
 async function loadBrok() { try { const r = await call({ action: "brokerage" }); SAMPLE.brokG = r && r.ok ? r.brokerage : { err: true, list: [] }; } catch (e) { SAMPLE.brokG = { err: true, list: [] }; } if (prodTab === "brok") render(); }
 function brokProdView() {
   const g = SAMPLE.brokG;
@@ -435,16 +435,20 @@ const views = {
   todos() {
     const t = SAMPLE.todos;
     if (!SAMPLE.prodAll) return views.home();
-    if (!t) { loadTodos(); return header("My to-dos") + `<div class="body"><div class="card" style="cursor:default"><div class="t">Loading your to-dos…</div></div></div>`; }
-    if (!Array.isArray(t)) return header("My to-dos") + `<div class="body"><div class="card" style="cursor:default"><div class="t">Could not load your to-dos</div><div class="s">Close the app and open it again.</div></div></div>`;
-    return header("My to-dos") + `<div class="body"><div class="sub">${t.length} open KOS tasks assigned to you · soonest due first</div>` + (t.length ? t.map((x, i) => `<button class="card todo ${x.over ? "warn" : ""}" onclick="go('#/todo/${i}')"><div class="row"><div><div class="t">${esc(x.name)}</div>${x.prop ? `<div class="s">${esc(x.prop)}</div>` : ""}</div><span class="pill ${x.over ? "p-wait" : "p-prog"}">${x.over ? "Overdue" : esc(x.status)}</span></div>${x.due ? `<div class="s" style="margin-top:6px">Due ${esc(x.due)}${x.phase ? " · " + esc(x.phase) : ""}</div>` : (x.phase ? `<div class="s" style="margin-top:6px">${esc(x.phase)}</div>` : "")}</button>`).join("") : `<div class="card" style="cursor:default"><div class="t">You are all caught up</div><div class="s">No open tasks are assigned to you in KOS.</div></div>`) + `</div>`;
+    if (!t) { loadTodos(); return header("My to-do list") + `<div class="body"><div class="card" style="cursor:default"><div class="t">Loading your to-do list…</div></div></div>`; }
+    if (!Array.isArray(t)) return header("My to-do list") + `<div class="body"><div class="card" style="cursor:default"><div class="t">Could not load your to-do list</div><div class="s">Close the app and open it again.</div></div></div>`;
+    const tabs = ["Kelda and Jen", "Alan, Kelda and Jen"];
+    const pills = `<div class="gtabs">${tabs.map((n, k) => `<button class="${todoTab === k ? "on" : ""}" onclick="setTodoTab(${k})">${n}</button>`).join("")}</div>`;
+    const rows = t.map((x, i) => [x, i]).filter(p => p[0].tab === tabs[todoTab]);
+    const card = ([x, i]) => `<div class="card todo" style="cursor:default;display:flex;gap:12px;align-items:flex-start"><button class="chk" aria-label="Mark done" onclick="doneTodo(${i})"></button><button style="flex:1;text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit" onclick="go('#/todo/${i}')"><div class="t">${esc(x.name)}</div>${x.prop ? `<div class="s">${esc(x.prop)}</div>` : ""}<div style="margin-top:6px"><span class="pill p-prog">${esc(x.status || "Not Started")}</span>${x.over ? ` <span class="pill p-wait">Overdue${x.due ? " · " + esc(x.due) : ""}</span>` : (x.due ? ` <span class="s">Due ${esc(x.due)}</span>` : "")}</div></button></div>`;
+    return header("My to-do list") + `<div class="body">${pills}<div class="sub">${rows.length} open · from the Team Meeting sheet</div>` + (rows.length ? rows.map(card).join("") : `<div class="card" style="cursor:default"><div class="t">You are all caught up</div><div class="s">No open items are assigned to you on this tab.</div></div>`) + `</div>`;
   },
   todo(i) {
     const t = Array.isArray(SAMPLE.todos) ? SAMPLE.todos[Number(i)] : null;
     if (!t) return views.todos();
     const row = (k, v) => v ? `<div class="row" style="padding:7px 0;border-top:1px solid #eef1f1"><div class="s">${k}</div><div style="text-align:right;font-size:13px">${esc(v)}</div></div>` : "";
     const notes = (t.notes || []).map(n => `<div style="padding:8px 0;border-top:1px solid #eef1f1"><div class="s">${esc(n.by)}${n.at ? " · " + esc(n.at.slice(0, 10)) : ""}</div><div style="font-size:14px;margin-top:2px">${esc(n.text)}</div></div>`).join("");
-    return header("To-do") + `<div class="body"><div class="card" style="cursor:default"><div class="t">${esc(t.name)}</div><div style="margin:8px 0"><span class="pill ${t.over ? "p-wait" : "p-prog"}">${t.over ? "Overdue" : esc(t.status)}</span></div>${row("Due", t.due)}${row("Status", t.status)}${row("Property", t.prop)}${row("Type", t.type)}${row("Phase", t.phase)}${row("Created", t.created)}${row("Created by", t.by)}</div>${notes ? `<div class="card" style="cursor:default"><div class="t">Latest comments</div>${notes}</div>` : ""}<button class="btn" onclick="go('#/todos')">Back to my to-dos</button></div>`;
+    return header("To-do") + `<div class="body"><div class="card" style="cursor:default"><div class="t">${esc(t.name)}</div><div style="margin:8px 0"><span class="pill ${t.over ? "p-wait" : "p-prog"}">${t.over ? "Overdue" : esc(t.status)}</span></div>${row("Due", t.due)}${row("Status", t.status)}${row("Property", t.prop)}${row("Type", t.type)}${row("Phase", t.phase)}${row("Created", t.created)}${row("Created by", t.by)}</div>${notes ? `<div class="card" style="cursor:default"><div class="t">Latest comments</div>${notes}</div>` : ""}<button class="btn" onclick="go('#/todos')">Back to my to-do list</button></div>`;
   },
   requests() {
     const r = SAMPLE.requests;
@@ -679,6 +683,14 @@ let sheetText = "";
 function paint() { const m = $("#msg"); if (m) sheetText = m.value; $("#sheet").innerHTML = sheetHTML(); }
 function openSheet() { files = []; sheetText = ""; paint(); const s = $("#sheet"); s.hidden = false; s.onclick = e => { if (e.target === s) closeSheet(); }; }
 function openNew() { replyId = null; urgAsk = false; sel = { type: "Deal", urg: "By end of day", when: "today", date: "", prop: "" }; openSheet(); }
+let todoTab = 0;
+function setTodoTab(k) { todoTab = k; render(); }
+async function doneTodo(i) {
+  const x = SAMPLE.todos[i]; if (!x || !confirm("Mark this done?\n\n" + x.name)) return;
+  SAMPLE.todos.splice(i, 1); render();
+  try { const r = await call({ action: "mtgDone", tab: x.tab, row: x.row }); if (r && r.ok) return; } catch (e) { }
+  alert("Could not mark it done. It is back on your list."); SAMPLE.todos = null; loadTodos();
+}
 function openBrain() {
   const s = $("#sheet"); stopMic(); files = []; sheetText = "";
   s.innerHTML = `<div class="panel"><h2>Brain dump / To-do</h2><textarea id="msg" placeholder="Type or talk. One thought or many."></textarea>
