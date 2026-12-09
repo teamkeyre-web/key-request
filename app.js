@@ -227,7 +227,7 @@ function myStats(g) {
   const p = SAMPLE.prod, cl = p.closed || [], uc = p.ucList || [];
   const du = cl.reduce((a, c) => a + (c.gu !== undefined ? c.gu : c.units), 0), dv = cl.reduce((a, c) => a + (c.gv !== undefined ? c.gv : c.vol), 0);
   const num = x => parseFloat(String(x || "").replace(/[^0-9.]/g, "")) || 0;
-  const ucU = uc.length, ucV = uc.reduce((a, c) => a + num(c.price), 0);
+  const ucU = uc.reduce((a, c) => a + (c.units !== undefined ? c.units : 1), 0), ucV = uc.reduce((a, c) => a + (c.vol !== undefined ? c.vol : num(c.price)), 0); // units = Sides, volume = Volume column
   const ly = (p.ylist || []).find(y => y.y === p.year - 1), today = new Date(); today.setHours(0, 0, 0, 0);
   const soon = uc.filter(c => { const m = String(c.date || "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!m) return false; const d = new Date(+m[3], +m[1] - 1, +m[2]), k = (d - today) / 864e5; return k >= 0 && k <= 30; }).length;
   return { gu: g.u, gv: g.v, u: du, v: dv, ucU, ucV, act: (p.actList || []).length, ly: ly ? { u: ly.u, v: ly.v } : null, soon };
