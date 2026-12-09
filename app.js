@@ -39,8 +39,8 @@ async function enter(token, session, silent) {
       let [l, d, p, sc, rq] = await pre; if (!(rq && rq.ok && Array.isArray(rq.requests))) { await new Promise(r => setTimeout(r, 1500)); rq = await call({ action: "requests" }).catch(() => ({})); } SAMPLE.requests = rq && rq.ok && Array.isArray(rq.requests) ? rq.requests : prevReq; if (sc && sc.ok && sc.schedule) { SAMPLE.va = sc.schedule; SAMPLE.vaLive = true; } else SAMPLE.vaLive = false;
       if (AUTH.viewAs !== (ss("va") || null)) { let r2; [d, p, r2] = await Promise.all([call({ action: "deals" }), call({ action: "production" }), call({ action: "requests" }).catch(() => ({}))]); if (r2 && r2.ok && Array.isArray(r2.requests)) SAMPLE.requests = r2.requests; }
       AUTH.agents = AUTH.canViewAs && l.ok ? (l.agents || []) : [];
-      try { const gj = await call({ action: "goal" }); if (gj && gj.ok) { SAMPLE.goal = gj.goal || null; SAMPLE.team = gj.team || null; SAMPLE.brokOn = !!gj.brokerage; } } catch (e) {}
-      SAMPLE.agentsG = null; SAMPLE.brokG = null; if (SAMPLE.team) loadAgentGoals(); if (SAMPLE.brokOn) loadBrok(); // warm the Team and Brokerage tabs in the background
+      try { const gj = await call({ action: "goal" }); if (gj && gj.ok) { SAMPLE.goal = gj.goal || null; SAMPLE.team = gj.team || null; SAMPLE.brokOn = !!gj.brokerage || !!gj.prodAll; SAMPLE.prodAll = !!gj.prodAll; } } catch (e) {}
+      SAMPLE.agentsG = null; SAMPLE.brokG = null; if (SAMPLE.team || SAMPLE.prodAll) loadAgentGoals(); if (SAMPLE.brokOn) loadBrok(); // warm the Team and Brokerage tabs in the background
       if (SAMPLE.team) {
         const apply = (jp, ja) => { if (jp && jp.ok) SAMPLE.pl = jp.pl; if (ja && ja.ok) SAMPLE.attn = ja.attention; saveSnap(); if (/^#?\/?$/.test(location.hash) || /^#?\/(pl|attention)/.test(location.hash)) render(); };
         const pp = early ? early.pl : call({ action: "pl" }).catch(() => null), aa = early ? early.at : call({ action: "attention" }).catch(() => null);
@@ -194,8 +194,9 @@ function teamProdView() {
   const arr = k => teamSort.k === k ? (teamSort.dir > 0 ? " ▲" : " ▼") : "";
   const hb = (k, l) => `<button class="shd ${teamSort.k === k ? "on" : ""}" onclick="setTeamSort('${k}')">${l}${arr(k)}</button>`;
   const n1 = x => String(Math.round(x * 10) / 10);
-  const rows = list.map(a => `<div class="trow"><b>${esc(a.name)}</b><span>${n1(a.u || 0)}</span><span>${moneyS(a.v || 0)}</span><span>${moneyS(a.ce || 0)}</span></div>`).join("");
-  return `<div class="card" style="padding:8px 12px"><div class="trow thd">${hb("name", "Agent")}${hb("u", "Units")}${hb("v", "Volume")}${hb("ce", "Commission")}</div>${rows || `<div class="s" style="padding:10px 0">No closed sales yet this year.</div>`}${list.length ? `<div class="trow ttot"><b>Total</b><span>${n1(list.reduce((t, a) => t + (a.u || 0), 0))}</span><span>${moneyS(list.reduce((t, a) => t + (a.v || 0), 0))}</span><span>${moneyS(list.reduce((t, a) => t + (a.ce || 0), 0))}</span></div>` : ""}</div><div class="s" style="padding:8px 0">Closed sales only, this year. Tap a heading to sort; tap again to reverse.</div>`;
+  const ce = g.list.some(a => a.ce !== undefined), gs = ce ? "" : ' style="grid-template-columns:1.6fr .6fr 1fr"';
+  const rows = list.map(a => `<div class="trow"${gs}><b>${esc(a.name)}</b><span>${n1(a.u || 0)}</span><span>${moneyS(a.v || 0)}</span>${ce ? `<span>${moneyS(a.ce || 0)}</span>` : ""}</div>`).join("");
+  return `<div class="card" style="padding:8px 12px"><div class="trow thd"${gs}>${hb("name", "Agent")}${hb("u", "Units")}${hb("v", "Volume")}${ce ? hb("ce", "Commission") : ""}</div>${rows || `<div class="s" style="padding:10px 0">No closed sales yet this year.</div>`}${list.length ? `<div class="trow ttot"${gs}><b>Total</b><span>${n1(list.reduce((t, a) => t + (a.u || 0), 0))}</span><span>${moneyS(list.reduce((t, a) => t + (a.v || 0), 0))}</span>${ce ? `<span>${moneyS(list.reduce((t, a) => t + (a.ce || 0), 0))}</span>` : ""}</div>` : ""}</div><div class="s" style="padding:8px 0">Closed sales only, this year. Tap a heading to sort; tap again to reverse.</div>`;
 }
 function agentsView() {
   const g = SAMPLE.agentsG;
@@ -418,9 +419,9 @@ const views = {
       ${waiting ? `<button class="alertbar" onclick="go('#/waiting')"><span class="ab">${waiting}</span><span><b>${waiting === 1 ? "A VA is waiting on you" : waiting + " requests waiting on you"}</b><small>Tap to answer</small></span><span class="chev">›</span></button>` : ""}
       <button class="newbtn" onclick="openNew()"><span class="mic">🎙</span><span><b>New request</b><span>Talk, type, or attach</span></span></button>
       <div class="grid">
-        <button class="tile t-req" onclick="go('#/requests')">${waiting ? `<span class="dot">${waiting}</span>` : ""}<span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11M7 12h11M7 17h7"/><circle cx="3.5" cy="7" r=".6"/><circle cx="3.5" cy="12" r=".6"/><circle cx="3.5" cy="17" r=".6"/></svg></span>My requests</button>
-        <button class="tile t-deal" onclick="go('#/deals')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></span>My deals</button>
-        <button class="tile t-prod" onclick="go('#/production')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>${SAMPLE.team || SAMPLE.brokOn ? "Production" : "My production"}</button>
+        <button class="tile t-req" onclick="go('#/requests')">${waiting ? `<span class="dot">${waiting}</span>` : ""}<span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11M7 12h11M7 17h7"/><circle cx="3.5" cy="7" r=".6"/><circle cx="3.5" cy="12" r=".6"/><circle cx="3.5" cy="17" r=".6"/></svg></span>${SAMPLE.prodAll ? "All requests" : "My requests"}</button>
+        <button class="tile t-deal" onclick="go('#/deals')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></span>${SAMPLE.prodAll ? "All deals" : "My deals"}</button>
+        <button class="tile t-prod" onclick="go('#/production')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>${SAMPLE.team || SAMPLE.brokOn || SAMPLE.prodAll ? "Production" : "My production"}</button>
         <button class="tile t-va" onclick="go('#/va')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>VA schedule</button>
       </div>
       <div class="pills"><button class="gpill pill-goal${plHome() ? "" : " wide"}" onclick="go('#/goal')"><span class="ib"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><span class="pt">My goal<small>${goalSummary()}</small></span></button>${plHome() && SAMPLE.pl ? plPill() : ""}</div>
@@ -518,12 +519,13 @@ const views = {
   },
   production() {
     const mine = () => views.productionMine();
-    if (!SAMPLE.team && !SAMPLE.brokOn) return mine();
+    if (!SAMPLE.team && !SAMPLE.brokOn && !SAMPLE.prodAll) return mine();
+    if (SAMPLE.prodAll && prodTab === "me") prodTab = "team";
     const IC = { me: '<path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c0-4 4-6 8-6s8 2 8 6"/>', team: '<path d="M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 4.5a3.5 3.5 0 010 6.5M18 14.8c2.5.6 4 2.2 4 5.2"/>', brok: '<path d="M4 21V4h10v17M14 9h6v12M2 21h20M8 8h2M8 12h2M8 16h2"/>' };
-    const tl = [["me", "My production"]].concat(SAMPLE.team ? [["team", "Team production"]] : [], SAMPLE.brokOn ? [["brok", "Brokerage production"]] : []);
+    const tl = (SAMPLE.prodAll ? [] : [["me", "My production"]]).concat(SAMPLE.team || SAMPLE.prodAll ? [["team", "Team production"]] : [], SAMPLE.brokOn ? [["brok", "Brokerage production"]] : []);
     const tabs = `<div class="ptabs">${tl.map(x => `<button class="ptab ${x[0]} ${prodTab === x[0] ? "on" : ""}" onclick="setProdTab('${x[0]}')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[x[0]]}</svg><span>${x[1]}</span></button>`).join("")}</div>`;
     if (prodTab === "brok" && SAMPLE.brokOn) return header("Production") + `<div class="body">${tabs}${brokProdView()}</div>`;
-    if (prodTab === "team" && SAMPLE.team) return header("Production") + `<div class="body">${tabs}${teamProdView()}</div>`;
+    if (prodTab === "team" && (SAMPLE.team || SAMPLE.prodAll)) return header("Production") + `<div class="body">${tabs}${teamProdView()}</div>`;
     return mine().replace('<div class="body">', '<div class="body">' + tabs);
   },
   productionMine() {
