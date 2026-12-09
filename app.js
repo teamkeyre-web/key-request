@@ -418,15 +418,14 @@ const views = {
       <div class="greet">${av(d.agent.full || d.agent.name, "")}<span>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${esc(d.agent.name)}</span></div></div>
     <div class="body">
       ${waiting ? `<button class="alertbar" onclick="go('#/waiting')"><span class="ab">${waiting}</span><span><b>${waiting === 1 ? "A VA is waiting on you" : waiting + " requests waiting on you"}</b><small>Tap to answer</small></span><span class="chev">›</span></button>` : ""}
-      <button class="newbtn" onclick="openNew()"><span class="mic">🎙</span><span><b>New request</b><span>Talk, type, or attach</span></span></button>
+      ${SAMPLE.prodAll ? `<div class="splitrow"><button class="sbtn s-req" onclick="openNew()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14 21 3"/><path d="M21 3l-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1z"/></svg><b>Send request to KOS</b><small>Talk, type, or attach</small></button><button class="sbtn s-brain" onclick="openBrain()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/></svg><b>Brain dump / To-do</b><small>Add to my list</small></button></div>` : `<button class="newbtn" onclick="openNew()"><span class="mic">🎙</span><span><b>New request</b><span>Talk, type, or attach</span></span></button>`}
       <div class="grid">
-        <button class="tile t-req" onclick="go('#/requests')">${waiting ? `<span class="dot">${waiting}</span>` : ""}<span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11M7 12h11M7 17h7"/><circle cx="3.5" cy="7" r=".6"/><circle cx="3.5" cy="12" r=".6"/><circle cx="3.5" cy="17" r=".6"/></svg></span>${SAMPLE.prodAll ? "All requests" : "My requests"}</button>
-        <button class="tile t-deal" onclick="go('#/deals')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></span>${SAMPLE.prodAll ? "All deals" : "My deals"}</button>
+        <button class="tile t-req" onclick="go('${SAMPLE.prodAll ? "#/todos" : "#/requests"}')">${waiting && !SAMPLE.prodAll ? `<span class="dot">${waiting}</span>` : ""}<span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11M7 12h11M7 17h7"/><circle cx="3.5" cy="7" r=".6"/><circle cx="3.5" cy="12" r=".6"/><circle cx="3.5" cy="17" r=".6"/></svg></span>${SAMPLE.prodAll ? "My to-do list" : "My requests"}</button>
+        <button class="tile t-deal" onclick="go('#/deals')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></span>${SAMPLE.prodAll ? "Agent deals" : "My deals"}</button>
         <button class="tile t-prod" onclick="go('#/production')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>${SAMPLE.team || SAMPLE.brokOn || SAMPLE.prodAll ? "Production" : "My production"}</button>
         <button class="tile t-va" onclick="go('#/va')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>VA schedule</button>
       </div>
-      ${SAMPLE.prodAll ? `<button class="todobar" onclick="go('#/todos')"><span><b>My to-dos</b><small>${Array.isArray(SAMPLE.todos) ? (SAMPLE.todos.length ? SAMPLE.todos.length + " open · " + (SAMPLE.todos.filter(t => t.over).length ? SAMPLE.todos.filter(t => t.over).length + " overdue" : "none overdue") : "Nothing open") : "Tap to see your tasks"}</small></span><span class="chev">›</span></button>` : ""}
-      <div class="pills"><button class="gpill pill-goal${plHome() ? "" : " wide"}" onclick="go('#/goal')"><span class="ib"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><span class="pt">My goal<small>${goalSummary()}</small></span></button>${plHome() && SAMPLE.pl ? plPill() : ""}</div>
+      <div class="pills"><button class="gpill pill-goal${plHome() ? "" : " wide"}" onclick="go('#/goal')"><span class="ib"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><span class="pt">${SAMPLE.prodAll ? "Agent's goal" : "My goal"}<small>${goalSummary()}</small></span></button>${plHome() && SAMPLE.pl ? plPill() : ""}</div>
       ${isAdminHome() && SAMPLE.attn ? attnCard() : ""}
       ${latest ? `<div class="latest"><small>Latest update</small>${esc(latest)}</div>` : ""}
       ${SAMPLE.live ? "" : `<button class="demobtn" onclick="previewPush()">▶ Demo: a VA sends you a question (notification preview)</button>`}
@@ -680,6 +679,19 @@ let sheetText = "";
 function paint() { const m = $("#msg"); if (m) sheetText = m.value; $("#sheet").innerHTML = sheetHTML(); }
 function openSheet() { files = []; sheetText = ""; paint(); const s = $("#sheet"); s.hidden = false; s.onclick = e => { if (e.target === s) closeSheet(); }; }
 function openNew() { replyId = null; urgAsk = false; sel = { type: "Deal", urg: "By end of day", when: "today", date: "", prop: "" }; openSheet(); }
+function openBrain() {
+  const s = $("#sheet"); stopMic(); files = []; sheetText = "";
+  s.innerHTML = `<div class="panel"><h2>Brain dump / To-do</h2><textarea id="msg" placeholder="Type or talk. One thought or many."></textarea>
+    <div class="acts"><button class="btn" id="micb" onclick="toggleMic()">🎙 Talk</button></div>
+    <button class="btn pri" style="margin-top:14px" onclick="saveBrain()">Add to my list</button>
+    <button class="link" style="width:100%;background:none;border:0" onclick="closeSheet()">Cancel</button><div class="note" id="vn"></div></div>`;
+  s.hidden = false; s.onclick = e => { if (e.target === s) closeSheet(); };
+}
+async function saveBrain() {
+  const t = ($("#msg").value || "").trim(); if (!t) { $("#vn").textContent = "Type or say something first."; return; }
+  try { const r = await call({ action: "addTodo", text: t }); if (r && r.ok) { closeSheet(); SAMPLE.todos = null; loadTodos(); return; } } catch (e) { }
+  $("#vn").textContent = "Could not save to your list yet. Your text is still here.";
+}
 function openReply(id) { replyId = id !== undefined ? id : decodeURIComponent(location.hash.split("/")[2] || ""); openSheet(); }
 function pickType(t) { sel.type = t; paint(); }
 function pickUrg(u, w) { if (u === "__date") return pickDate(); sel.urg = u; sel.when = w; sel.date = ""; paint(); }
