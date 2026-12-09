@@ -796,3 +796,22 @@ async function refreshNow() {
   document.addEventListener("touchmove", e => { if (y0 === null) return; dy = e.touches[0].clientY - y0; hint.hidden = dy < 70; }, { passive: true });
   document.addEventListener("touchend", () => { hint.hidden = true; if (y0 !== null && dy > 90) refreshNow(); y0 = null; dy = 0; });
 })();
+
+// Auto-update: when the app comes back to the front, load the newest version by itself (no need to close the app).
+(function autoUpdate() {
+  const cur = ((document.querySelector('script[src*="app.js"]') || {}).src || "").match(/[?&]v=(\d+)/);
+  if (!cur) return;
+  let busy = false;
+  async function check() {
+    if (busy || document.hidden) return; busy = true;
+    try {
+      const t = await (await fetch("sw.js?t=" + Date.now(), { cache: "no-store" })).text(), m = t.match(/key-request-v(\d+)/);
+      const typing = document.querySelector(".sheet") || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+      if (m && m[1] !== cur[1] && !typing && !refreshing) location.reload();
+    } catch (e) {}
+    busy = false;
+  }
+  document.addEventListener("visibilitychange", check);
+  setInterval(check, 5 * 60 * 1000);
+  setTimeout(check, 4000);
+})();
