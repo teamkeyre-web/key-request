@@ -21,8 +21,8 @@ async function call(body, tries = 3) {
     } finally { clearTimeout(to); }
   }
 }
-function saveSnap() { ls("snap", JSON.stringify({ n: AUTH.name, r: AUTH.role, cv: AUTH.canViewAs, ag: AUTH.agents, full: SAMPLE.agent.full, d: SAMPLE.deals, p: SAMPLE.prod, va: SAMPLE.va, vl: SAMPLE.vaLive, vw: AUTH.viewAs, g: SAMPLE.goal, tm: SAMPLE.team, pl: SAMPLE.pl, at: SAMPLE.attn, bo: SAMPLE.brokOn, pa: SAMPLE.prodAll, ag2: SAMPLE.agentsG, bg: SAMPLE.brokG })); }
-function loadSnap() { try { const o = JSON.parse(ls("snap") || "null"); if (!o || !o.n) return false; if ((o.vw || null) !== (ss("va") || null)) return false; AUTH.name = o.n; AUTH.role = o.r; AUTH.canViewAs = o.cv; AUTH.agents = o.ag || []; SAMPLE.agent.full = o.full; SAMPLE.agent.name = (o.full || "").split(" ")[0] || "there"; SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = o.d || []; SAMPLE.prod = o.p; if (o.va) SAMPLE.va = o.va; SAMPLE.vaLive = !!o.vl; SAMPLE.goal = o.g || null; SAMPLE.team = o.tm || null; SAMPLE.pl = o.pl || null; SAMPLE.attn = o.at || null; SAMPLE.brokOn = !!o.bo; SAMPLE.prodAll = !!o.pa; if (o.ag2 && !o.ag2.err) SAMPLE.agentsG = o.ag2; if (o.bg && !o.bg.err) SAMPLE.brokG = o.bg; return true; } catch (e) { return false; } }
+function saveSnap() { ls("snap", JSON.stringify({ n: AUTH.name, r: AUTH.role, cv: AUTH.canViewAs, ag: AUTH.agents, full: SAMPLE.agent.full, d: SAMPLE.deals, p: SAMPLE.prod, va: SAMPLE.va, vl: SAMPLE.vaLive, vw: AUTH.viewAs, g: SAMPLE.goal, tm: SAMPLE.team, pl: SAMPLE.pl, at: SAMPLE.attn, ao: SAMPLE.asOf, bo: SAMPLE.brokOn, pa: SAMPLE.prodAll, ag2: SAMPLE.agentsG, bg: SAMPLE.brokG })); }
+function loadSnap() { try { const o = JSON.parse(ls("snap") || "null"); if (!o || !o.n) return false; if ((o.vw || null) !== (ss("va") || null)) return false; AUTH.name = o.n; AUTH.role = o.r; AUTH.canViewAs = o.cv; AUTH.agents = o.ag || []; SAMPLE.agent.full = o.full; SAMPLE.agent.name = (o.full || "").split(" ")[0] || "there"; SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = o.d || []; SAMPLE.prod = o.p; if (o.va) SAMPLE.va = o.va; SAMPLE.vaLive = !!o.vl; SAMPLE.goal = o.g || null; SAMPLE.team = o.tm || null; SAMPLE.pl = o.pl || null; SAMPLE.attn = o.at || null; SAMPLE.asOf = o.ao || null; SAMPLE.brokOn = !!o.bo; SAMPLE.prodAll = !!o.pa; if (o.ag2 && !o.ag2.err) SAMPLE.agentsG = o.ag2; if (o.bg && !o.bg.err) SAMPLE.brokG = o.bg; return true; } catch (e) { return false; } }
 function signOut() { ls("snap", null); AUTH.session = null; ls("sess", null); AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.canViewAs = false; AUTH.viewAs = null; ss("tok", null); ss("va", null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} render(); }
 async function enter(token, session, silent) {
   AUTH.busy = !silent; AUTH.err = ""; AUTH.token = token; AUTH.session = session || null; AUTH.viewAs = ss("va") || null; if (!silent) render();
@@ -52,6 +52,7 @@ async function enter(token, session, silent) {
       } else { SAMPLE.pl = null; SAMPLE.attn = null; }
       if (d.ok) SAMPLE.deals = d.deals; else if (!silent) SAMPLE.dealsErr = true;
       if (p.ok) SAMPLE.prod = p.production; else if (!silent) SAMPLE.prodErr = true;
+      if (d.ok && p.ok) SAMPLE.asOf = Date.now();
       saveSnap();
     }
   } catch (e) { if (silent) { AUTH.session = session; AUTH.busy = false; return; } AUTH.token = null; AUTH.session = null; ss("tok", null); AUTH.err = "The server is slow or there is no connection. Please try again."; }
@@ -294,9 +295,11 @@ function go(h) { // immediate "Opening…" feedback so a tap always feels regist
 }
 
 function header(title) {
-  return `<div class="hdr"><div class="bar"><button aria-label="Back" onclick="goBack()">‹</button><span>${title}</span><span class="rgrp">${RF_BTN}<span class="k">KEY</span></span></div></div>`;
+  return `<div class="hdr"><div class="bar"><button aria-label="Back" onclick="goBack()">‹</button><span>${title}</span><span class="rgrp">${RF_BTN}<span class="k">KEY</span></span></div>${asOfBar()}</div>`;
 }
 
+const asOfTxt = () => { if (!SAMPLE.asOf) return ""; const p = {}; new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "numeric", minute: "2-digit", hour12: true }).formatToParts(new Date(SAMPLE.asOf)).forEach(x => p[x.type] = x.value); return `Data updated ${p.month}/${p.day}/${p.year} ${p.hour}:${p.minute} ${p.dayPeriod} ET`; };
+const asOfBar = () => asOfTxt() ? `<div class="asof">${asOfTxt()}</div>` : "";
 const RF_BTN = `<button class="rfh" aria-label="Refresh" onclick="refreshNow()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg><b>Refresh</b></button>`;
 const attnLabel = e => e.kind === "birthday" ? "Birthday" : e.years + "-year work anniversary";
 const attnIcon = e => e.kind === "birthday" ? "🎂" : e.milestone ? "🏆" : "🎉";
@@ -422,7 +425,7 @@ const views = {
         : `<div class="s" style="margin-top:6px">iPhone: tap the Share button, then "Add to Home Screen".<br>Android: open the browser menu, then "Install app".</div>`}</div>`;
     return `<div class="demo">Signed in as ${esc(AUTH.name)}. ${SAMPLE.vaLive ? "My deals, My production and VA schedule are live. Requests are still SAMPLE." : "My deals and My production are live. Requests and VA schedule are still SAMPLE."}</div>
     <div class="hdr home">${RF_BTN}<img class="logow" src="logo-white.png" alt="KEY Real Estate">
-      <div class="greet">${av(d.agent.full || d.agent.name, "")}<span>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${esc(d.agent.name)}</span></div></div>
+      <div class="greet">${av(d.agent.full || d.agent.name, "")}<span>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${esc(d.agent.name)}</span></div>${asOfBar()}</div>
     <div class="body">
       ${waiting ? `<button class="alertbar" onclick="go('#/waiting')"><span class="ab">${waiting}</span><span><b>${waiting === 1 ? "A VA is waiting on you" : waiting + " requests waiting on you"}</b><small>Tap to answer</small></span><span class="chev">›</span></button>` : ""}
       ${staffLook() ? `<div class="splitrow"><button class="sbtn s-req" onclick="openNew()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14 21 3"/><path d="M21 3l-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1z"/></svg><b>${/^alan\b/i.test(String(AUTH.name||"")) ? "New request" : "Send request to KOS"}</b><small>${/^alan\b/i.test(String(AUTH.name||"")) ? "Voice, type, or attach" : "Talk, type, or attach"}</small></button><button class="sbtn s-brain" onclick="openBrain()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/></svg><b>Brain dump / To-do</b><small>Add to my list</small></button></div>` : `<button class="newbtn" onclick="openNew()"><span class="mic">🎙</span><span><b>New request</b><span>Talk, type, or attach</span></span></button>`}
@@ -780,12 +783,17 @@ function previewPush() {
 }
 
 // Pull down (or tap the round button) to get the latest numbers straight from KOS, skipping the server's saved copy.
+function showRfBanner(on) {
+  let b = document.getElementById("rfbanner");
+  if (!b) { b = document.createElement("div"); b.id = "rfbanner"; b.innerHTML = '<div class="rfspin"></div><div><b>Updating data…</b><small>Getting the latest deals, production and team numbers straight from KOS. This can take up to 20 seconds. Please keep the app open.</small></div>'; (document.getElementById("phone") || document.body).appendChild(b); }
+  b.hidden = !on;
+}
 async function refreshNow() {
   if (refreshing || !(AUTH.session || AUTH.token)) return;
   refreshing = true; REFRESH_ID = String(Date.now()); document.querySelectorAll(".rfh").forEach(x => x.classList.add("spin"));
-  toast("Updating from KOS…");
-  try { await enter(AUTH.token, AUTH.session, true); toast("Updated just now"); } catch (e) { toast("Could not update. Try again."); }
-  REFRESH_ID = null; refreshing = false; render();
+  showRfBanner(true);
+  try { await enter(AUTH.token, AUTH.session, true); toast("Updated. " + asOfTxt().replace("Data updated ", "")); } catch (e) { toast("Could not update. Try again."); }
+  showRfBanner(false); REFRESH_ID = null; refreshing = false; render();
 }
 (function pullToRefresh() {
   const ph = document.getElementById("phone") || document.body, ap = document.getElementById("app");
