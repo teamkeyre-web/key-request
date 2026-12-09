@@ -275,8 +275,12 @@ button.plrow{width:100%;background:none;border:0;border-top:1px solid #eee;font:
 .sbtn svg{margin-bottom:4px}.sbtn b{font-size:16px;line-height:1.2}.sbtn small{font-size:12px;opacity:.85}
 .s-req{background:var(--teal)}.s-brain{background:var(--char)}.s-brain svg{color:#e0b43c}
 
-#rfbtn{position:fixed;right:14px;bottom:88px;width:44px;height:44px;border-radius:50%;border:1px solid var(--teal);background:#fff;color:var(--teal);box-shadow:0 2px 8px rgba(0,0,0,.15);z-index:8;display:flex;align-items:center;justify-content:center;padding:0}
-#rfbtn[hidden]{display:none}#rfbtn.spin svg{animation:rfspin .8s linear infinite}@keyframes rfspin{to{transform:rotate(360deg)}}
 #pullhint{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:var(--char);color:#fff;padding:8px 14px;border-radius:14px;font-size:14px;z-index:20}#pullhint[hidden]{display:none}
 html,body{overscroll-behavior-y:contain}
-#phone #rfbtn,#phone #pullhint{position:absolute}
+#phone #pullhint{position:absolute}
+
+.hdr{position:relative}.rgrp{display:flex;align-items:center;gap:6px}
+.rfh{background:none;border:0;color:#fff;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0;border-radius:50%}
+.bar .rfh{min-width:44px;padding:0;text-align:center}
+.hdr.home .rfh{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:8px}
+.rfh.spin svg{animation:rfspin .8s linear infinite}

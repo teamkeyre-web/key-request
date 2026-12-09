@@ -294,9 +294,10 @@ function go(h) { // immediate "Opening…" feedback so a tap always feels regist
 }
 
 function header(title) {
-  return `<div class="hdr"><div class="bar"><button aria-label="Back" onclick="goBack()">‹</button><span>${title}</span><span class="k">KEY</span></div></div>`;
+  return `<div class="hdr"><div class="bar"><button aria-label="Back" onclick="goBack()">‹</button><span>${title}</span><span class="rgrp">${RF_BTN}<span class="k">KEY</span></span></div></div>`;
 }
 
+const RF_BTN = `<button class="rfh" aria-label="Refresh" onclick="refreshNow()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></button>`;
 const attnLabel = e => e.kind === "birthday" ? "Birthday" : e.years + "-year work anniversary";
 const attnIcon = e => e.kind === "birthday" ? "🎂" : e.milestone ? "🏆" : "🎉";
 const attnRow = e => `<div class="arow"><span class="ae ${e.kind === "birthday" ? "b" : e.milestone ? "m" : "a"}">${attnIcon(e)}</span><span class="at"><b>${esc(e.name)}</b><small>${attnLabel(e)}${e.milestone ? " · milestone" : ""}</small></span><span class="aw ${e.days === 0 ? "td" : ""}">${e.days === 0 ? "TODAY" : e.dow + " " + e.on}</span></div>`;
@@ -420,7 +421,7 @@ const views = {
       ${deferredInstall ? `<button class="btn pri" onclick="doInstall()">Install KEY Request</button>`
         : `<div class="s" style="margin-top:6px">iPhone: tap the Share button, then "Add to Home Screen".<br>Android: open the browser menu, then "Install app".</div>`}</div>`;
     return `<div class="demo">Signed in as ${esc(AUTH.name)}. ${SAMPLE.vaLive ? "My deals, My production and VA schedule are live. Requests are still SAMPLE." : "My deals and My production are live. Requests and VA schedule are still SAMPLE."}</div>
-    <div class="hdr home"><img class="logow" src="logo-white.png" alt="KEY Real Estate">
+    <div class="hdr home">${RF_BTN}<img class="logow" src="logo-white.png" alt="KEY Real Estate">
       <div class="greet">${av(d.agent.full || d.agent.name, "")}<span>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${esc(d.agent.name)}</span></div></div>
     <div class="body">
       ${waiting ? `<button class="alertbar" onclick="go('#/waiting')"><span class="ab">${waiting}</span><span><b>${waiting === 1 ? "A VA is waiting on you" : waiting + " requests waiting on you"}</b><small>Tap to answer</small></span><span class="chev">›</span></button>` : ""}
@@ -781,17 +782,13 @@ function previewPush() {
 // Pull down (or tap the round button) to get the latest numbers straight from KOS, skipping the server's saved copy.
 async function refreshNow() {
   if (refreshing || !(AUTH.session || AUTH.token)) return;
-  refreshing = true; REFRESH_ID = String(Date.now()); const rb = document.getElementById("rfbtn"); if (rb) rb.classList.add("spin");
+  refreshing = true; REFRESH_ID = String(Date.now()); document.querySelectorAll(".rfh").forEach(x => x.classList.add("spin"));
   toast("Updating from KOS…");
   try { await enter(AUTH.token, AUTH.session, true); toast("Updated just now"); } catch (e) { toast("Could not update. Try again."); }
-  REFRESH_ID = null; refreshing = false; if (rb) rb.classList.remove("spin"); render();
+  REFRESH_ID = null; refreshing = false; render();
 }
 (function pullToRefresh() {
   const ph = document.getElementById("phone") || document.body, ap = document.getElementById("app");
-  const btn = document.createElement("button"); btn.id = "rfbtn"; btn.setAttribute("aria-label", "Refresh"); btn.hidden = true;
-  btn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>';
-  btn.onclick = refreshNow; ph.appendChild(btn);
-  setInterval(() => { btn.hidden = !(AUTH.session || AUTH.token); }, 800);
   const hint = document.createElement("div"); hint.id = "pullhint"; hint.textContent = "Release to update"; hint.hidden = true; ph.appendChild(hint);
   let y0 = null, dy = 0;
   const atTop = () => (!ap || ap.scrollTop <= 0) && (window.scrollY || 0) <= 0 && !document.querySelector(".sheet");
