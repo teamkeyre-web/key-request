@@ -20,8 +20,8 @@ async function call(body, tries = 3) {
     } finally { clearTimeout(to); }
   }
 }
-function saveSnap() { ls("snap", JSON.stringify({ n: AUTH.name, r: AUTH.role, cv: AUTH.canViewAs, ag: AUTH.agents, full: SAMPLE.agent.full, d: SAMPLE.deals, p: SAMPLE.prod, va: SAMPLE.va, vl: SAMPLE.vaLive, vw: AUTH.viewAs, g: SAMPLE.goal, tm: SAMPLE.team, pl: SAMPLE.pl, at: SAMPLE.attn })); }
-function loadSnap() { try { const o = JSON.parse(ls("snap") || "null"); if (!o || !o.n) return false; if ((o.vw || null) !== (ss("va") || null)) return false; AUTH.name = o.n; AUTH.role = o.r; AUTH.canViewAs = o.cv; AUTH.agents = o.ag || []; SAMPLE.agent.full = o.full; SAMPLE.agent.name = (o.full || "").split(" ")[0] || "there"; SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = o.d || []; SAMPLE.prod = o.p; if (o.va) SAMPLE.va = o.va; SAMPLE.vaLive = !!o.vl; SAMPLE.goal = o.g || null; SAMPLE.team = o.tm || null; SAMPLE.pl = o.pl || null; SAMPLE.attn = o.at || null; return true; } catch (e) { return false; } }
+function saveSnap() { ls("snap", JSON.stringify({ n: AUTH.name, r: AUTH.role, cv: AUTH.canViewAs, ag: AUTH.agents, full: SAMPLE.agent.full, d: SAMPLE.deals, p: SAMPLE.prod, va: SAMPLE.va, vl: SAMPLE.vaLive, vw: AUTH.viewAs, g: SAMPLE.goal, tm: SAMPLE.team, pl: SAMPLE.pl, at: SAMPLE.attn, bo: SAMPLE.brokOn, pa: SAMPLE.prodAll, ag2: SAMPLE.agentsG, bg: SAMPLE.brokG })); }
+function loadSnap() { try { const o = JSON.parse(ls("snap") || "null"); if (!o || !o.n) return false; if ((o.vw || null) !== (ss("va") || null)) return false; AUTH.name = o.n; AUTH.role = o.r; AUTH.canViewAs = o.cv; AUTH.agents = o.ag || []; SAMPLE.agent.full = o.full; SAMPLE.agent.name = (o.full || "").split(" ")[0] || "there"; SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = o.d || []; SAMPLE.prod = o.p; if (o.va) SAMPLE.va = o.va; SAMPLE.vaLive = !!o.vl; SAMPLE.goal = o.g || null; SAMPLE.team = o.tm || null; SAMPLE.pl = o.pl || null; SAMPLE.attn = o.at || null; SAMPLE.brokOn = !!o.bo; SAMPLE.prodAll = !!o.pa; if (o.ag2 && !o.ag2.err) SAMPLE.agentsG = o.ag2; if (o.bg && !o.bg.err) SAMPLE.brokG = o.bg; return true; } catch (e) { return false; } }
 function signOut() { ls("snap", null); AUTH.session = null; ls("sess", null); AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.canViewAs = false; AUTH.viewAs = null; ss("tok", null); ss("va", null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} render(); }
 async function enter(token, session, silent) {
   AUTH.busy = !silent; AUTH.err = ""; AUTH.token = token; AUTH.session = session || null; AUTH.viewAs = ss("va") || null; if (!silent) render();
@@ -164,7 +164,7 @@ function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = fal
 /* ---- Goals (stored on this phone/app, not in KOS). Formulas are written out in the chat for review. ---- */
 let goalTab = "me";
 function setGoalTab(t) { goalTab = t; render(); if (t === "agents") loadAgentGoals(); }
-async function loadAgentGoals() { try { const r = await call({ action: "agentGoals" }); if (r && r.ok) { SAMPLE.agentsG = { list: r.agents || [], edit: !!r.canEdit }; } else SAMPLE.agentsG = { err: true, list: [] }; } catch (e) { SAMPLE.agentsG = { err: true, list: [] }; } if (location.hash === "#/goal") render(); }
+async function loadAgentGoals() { try { const r = await call({ action: "agentGoals" }); if (r && r.ok) { SAMPLE.agentsG = { list: r.agents || [], edit: !!r.canEdit }; } else SAMPLE.agentsG = { err: true, list: [] }; } catch (e) { SAMPLE.agentsG = { err: true, list: [] }; } saveSnap(); if (location.hash === "#/goal" || (prodTab === "team" && location.hash === "#/production")) render(); }
 async function editAgentGoal(i) {
   const g = SAMPLE.agentsG; if (!g || !g.edit) return; const a = g.list[i]; if (!a) return;
   const u = prompt("Units goal for " + a.name + " (leave empty to remove the goal)", a.goalU || ""); if (u === null) return;
@@ -178,7 +178,7 @@ let prodTab = "me", teamSort = { k: "v", dir: -1 };
 function setTeamSort(k) { teamSort = teamSort.k === k ? { k, dir: -teamSort.dir } : { k, dir: k === "name" ? 1 : -1 }; render(); }
 function setProdTab(t) { prodTab = t; render(); if (t === "team" && !SAMPLE.agentsG) loadAgentGoals(); if (t === "brok" && !SAMPLE.brokG) loadBrok(); }
 async function loadTodos() { try { const r = await call({ action: "todos" }); SAMPLE.todos = r && r.ok ? r.todos : { err: true }; } catch (e) { SAMPLE.todos = { err: true }; } render(); }
-async function loadBrok() { try { const r = await call({ action: "brokerage" }); SAMPLE.brokG = r && r.ok ? r.brokerage : { err: true, list: [] }; } catch (e) { SAMPLE.brokG = { err: true, list: [] }; } if (prodTab === "brok") render(); }
+async function loadBrok() { try { const r = await call({ action: "brokerage" }); SAMPLE.brokG = r && r.ok ? r.brokerage : { err: true, list: [] }; } catch (e) { SAMPLE.brokG = { err: true, list: [] }; } saveSnap(); if (prodTab === "brok") render(); }
 function brokProdView() {
   const g = SAMPLE.brokG;
   if (!g) { loadBrok(); return `<div class="card" style="cursor:default"><div class="t">Loading brokerage production…</div></div>`; }
