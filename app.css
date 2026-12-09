@@ -300,3 +300,12 @@ html,body{overscroll-behavior-y:contain}
 
 .asof{font-size:12px;color:rgba(255,255,255,.88);margin-top:8px;font-weight:500}
 .hdr .bar + .asof{text-align:center;margin-top:2px}
+
+#rfbanner{left:0;right:0;top:0;bottom:0;border:0;border-radius:0;box-shadow:none;padding:24px;background:rgba(20,30,32,.55);display:flex;align-items:center;justify-content:center;z-index:40}
+#rfbanner[hidden]{display:none}
+#rfbanner .rfcard{background:#fff;border-radius:18px;padding:26px 22px 22px;max-width:320px;width:100%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#rfbanner .rfspin{width:44px;height:44px;border-width:5px;margin:0 auto 14px}
+#rfbanner b{font-size:20px;color:var(--char)}#rfbanner small{font-size:15px;line-height:1.45;margin-top:8px;color:#4b5a5f}
+.rfbar{height:6px;background:#e3ecec;border-radius:3px;margin-top:18px;overflow:hidden}.rfbar i{display:block;height:100%;width:40%;background:var(--teal);border-radius:3px;animation:rfslide 1.3s ease-in-out infinite}
+@keyframes rfslide{0%{margin-left:-40%}100%{margin-left:100%}}
+#phone #rfbanner{position:absolute}

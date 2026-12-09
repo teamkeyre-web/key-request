@@ -785,7 +785,7 @@ function previewPush() {
 // Pull down (or tap the round button) to get the latest numbers straight from KOS, skipping the server's saved copy.
 function showRfBanner(on) {
   let b = document.getElementById("rfbanner");
-  if (!b) { b = document.createElement("div"); b.id = "rfbanner"; b.innerHTML = '<div class="rfspin"></div><div><b>Updating data…</b><small>Getting the latest deals, production and team numbers straight from KOS. This can take up to 20 seconds. Please keep the app open.</small></div>'; (document.getElementById("phone") || document.body).appendChild(b); }
+  if (!b) { b = document.createElement("div"); b.id = "rfbanner"; b.innerHTML = '<div class="rfcard"><div class="rfspin"></div><b>Updating data…</b><small>Getting the latest deals, production and team numbers straight from KOS.<br>This can take up to 20 seconds. Please keep the app open.</small><div class="rfbar"><i></i></div></div>'; (document.getElementById("phone") || document.body).appendChild(b); }
   b.hidden = !on;
 }
 async function refreshNow() {
