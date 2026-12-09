@@ -7,11 +7,12 @@ const CLIENT_ID = "337406619248-htja1pehknq2huir1cfeomfhqvgttoo1.apps.googleuser
 const AUTH = { session: null, token: null, name: "", role: "", canViewAs: false, viewAs: null, agents: [], err: "", busy: false };
 function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
 function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} }
+let REFRESH_ID = null, refreshing = false;
 async function call(body, tries = 3) {
   for (let n = 1; ; n++) {
     const ac = new AbortController(), to = setTimeout(() => ac.abort(), 60000);
     try {
-      const r = await fetch(API, { method: "POST", signal: ac.signal, headers: { "Content-Type": "text/plain" }, body: JSON.stringify(Object.assign({ session: AUTH.session || undefined, idToken: AUTH.session ? undefined : AUTH.token, viewAs: AUTH.viewAs || undefined }, body)) });
+      const r = await fetch(API, { method: "POST", signal: ac.signal, headers: { "Content-Type": "text/plain" }, body: JSON.stringify(Object.assign({ session: AUTH.session || undefined, idToken: AUTH.session ? undefined : AUTH.token, viewAs: AUTH.viewAs || undefined, refresh: REFRESH_ID || undefined }, body)) });
       return await r.json();
     } catch (e) {
       // The server sometimes rejects one of several simultaneous requests; these are read-only, so try again.
@@ -776,3 +777,25 @@ function previewPush() {
   setTimeout(() => { if (n.parentNode) n.classList.add("out"); }, 9000); setTimeout(() => n.remove(), 9500);
   render();
 }
+
+// Pull down (or tap the round button) to get the latest numbers straight from KOS, skipping the server's saved copy.
+async function refreshNow() {
+  if (refreshing || !(AUTH.session || AUTH.token)) return;
+  refreshing = true; REFRESH_ID = String(Date.now()); const rb = document.getElementById("rfbtn"); if (rb) rb.classList.add("spin");
+  toast("Updating from KOS…");
+  try { await enter(AUTH.token, AUTH.session, true); toast("Updated just now"); } catch (e) { toast("Could not update. Try again."); }
+  REFRESH_ID = null; refreshing = false; if (rb) rb.classList.remove("spin"); render();
+}
+(function pullToRefresh() {
+  const ph = document.getElementById("phone") || document.body, ap = document.getElementById("app");
+  const btn = document.createElement("button"); btn.id = "rfbtn"; btn.setAttribute("aria-label", "Refresh"); btn.hidden = true;
+  btn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>';
+  btn.onclick = refreshNow; ph.appendChild(btn);
+  setInterval(() => { btn.hidden = !(AUTH.session || AUTH.token); }, 800);
+  const hint = document.createElement("div"); hint.id = "pullhint"; hint.textContent = "Release to update"; hint.hidden = true; ph.appendChild(hint);
+  let y0 = null, dy = 0;
+  const atTop = () => (!ap || ap.scrollTop <= 0) && (window.scrollY || 0) <= 0 && !document.querySelector(".sheet");
+  document.addEventListener("touchstart", e => { y0 = (e.touches.length === 1 && atTop()) ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+  document.addEventListener("touchmove", e => { if (y0 === null) return; dy = e.touches[0].clientY - y0; hint.hidden = dy < 70; }, { passive: true });
+  document.addEventListener("touchend", () => { hint.hidden = true; if (y0 !== null && dy > 90) refreshNow(); y0 = null; dy = 0; });
+})();
