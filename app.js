@@ -790,10 +790,10 @@ function showRfBanner(on) {
 }
 async function refreshNow() {
   if (refreshing || !(AUTH.session || AUTH.token)) return;
-  refreshing = true; REFRESH_ID = String(Date.now()); document.querySelectorAll(".rfh").forEach(x => x.classList.add("spin"));
+  refreshing = true; REFRESH_ID = String(Date.now()); document.querySelectorAll(".rfh").forEach(x => x.classList.add("rfbusy"));
   showRfBanner(true);
   try { await enter(AUTH.token, AUTH.session, true); toast("Updated. " + asOfTxt().replace("Data updated ", "")); } catch (e) { toast("Could not update. Try again."); }
-  showRfBanner(false); REFRESH_ID = null; refreshing = false; render();
+  showRfBanner(false); REFRESH_ID = null; refreshing = false; document.querySelectorAll(".rfh").forEach(x => x.classList.remove("rfbusy")); render();
 }
 (function pullToRefresh() {
   const ph = document.getElementById("phone") || document.body, ap = document.getElementById("app");
@@ -815,7 +815,7 @@ async function refreshNow() {
     try {
       const t = await (await fetch("sw.js?t=" + Date.now(), { cache: "no-store" })).text(), m = t.match(/key-request-v(\d+)/);
       const typing = document.querySelector(".sheet") || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
-      if (m && m[1] !== cur[1] && !typing && !refreshing) location.reload();
+      if (m && m[1] !== cur[1] && !typing && !refreshing) { const last = Number(sessionStorage.getItem("auReload") || 0); if (Date.now() - last > 120000) { sessionStorage.setItem("auReload", String(Date.now())); location.reload(); } }
     } catch (e) {}
     busy = false;
   }
