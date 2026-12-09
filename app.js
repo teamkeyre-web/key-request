@@ -39,7 +39,7 @@ async function enter(token, session, silent) {
       let [l, d, p, sc, rq] = await pre; if (!(rq && rq.ok && Array.isArray(rq.requests))) { await new Promise(r => setTimeout(r, 1500)); rq = await call({ action: "requests" }).catch(() => ({})); } SAMPLE.requests = rq && rq.ok && Array.isArray(rq.requests) ? rq.requests : prevReq; if (sc && sc.ok && sc.schedule) { SAMPLE.va = sc.schedule; SAMPLE.vaLive = true; } else SAMPLE.vaLive = false;
       if (AUTH.viewAs !== (ss("va") || null)) { let r2; [d, p, r2] = await Promise.all([call({ action: "deals" }), call({ action: "production" }), call({ action: "requests" }).catch(() => ({}))]); if (r2 && r2.ok && Array.isArray(r2.requests)) SAMPLE.requests = r2.requests; }
       AUTH.agents = AUTH.canViewAs && l.ok ? (l.agents || []) : [];
-      try { const gj = await call({ action: "goal" }); if (gj && gj.ok) { SAMPLE.goal = gj.goal || null; SAMPLE.team = gj.team || null; } } catch (e) {}
+      try { const gj = await call({ action: "goal" }); if (gj && gj.ok) { SAMPLE.goal = gj.goal || null; SAMPLE.team = gj.team || null; SAMPLE.brokOn = !!gj.brokerage; } } catch (e) {}
       if (SAMPLE.team) {
         const apply = (jp, ja) => { if (jp && jp.ok) SAMPLE.pl = jp.pl; if (ja && ja.ok) SAMPLE.attn = ja.attention; saveSnap(); if (/^#?\/?$/.test(location.hash) || /^#?\/(pl|attention)/.test(location.hash)) render(); };
         const pp = early ? early.pl : call({ action: "pl" }).catch(() => null), aa = early ? early.at : call({ action: "attention" }).catch(() => null);
@@ -175,7 +175,16 @@ async function editAgentGoal(i) {
 function goalTabs(on) { const t = [["me", "Personal"], ["team", "Team"], ["agents", "Agents"]]; return `<div class="gtabs">${t.map(x => `<button class="${on === x[0] ? "on" : ""}" onclick="setGoalTab('${x[0]}')">${x[1]}</button>`).join("")}</div>`; }
 let prodTab = "me", teamSort = { k: "v", dir: -1 };
 function setTeamSort(k) { teamSort = teamSort.k === k ? { k, dir: -teamSort.dir } : { k, dir: k === "name" ? 1 : -1 }; render(); }
-function setProdTab(t) { prodTab = t; render(); if (t === "team" && !SAMPLE.agentsG) loadAgentGoals(); }
+function setProdTab(t) { prodTab = t; render(); if (t === "team" && !SAMPLE.agentsG) loadAgentGoals(); if (t === "brok" && !SAMPLE.brokG) loadBrok(); }
+async function loadBrok() { try { const r = await call({ action: "brokerage" }); SAMPLE.brokG = r && r.ok ? r.brokerage : { err: true, list: [] }; } catch (e) { SAMPLE.brokG = { err: true, list: [] }; } if (prodTab === "brok") render(); }
+function brokProdView() {
+  const g = SAMPLE.brokG;
+  if (!g) { loadBrok(); return `<div class="card" style="cursor:default"><div class="t">Loading brokerage production…</div></div>`; }
+  if (g.err) return `<div class="card" style="cursor:default"><div class="t">Could not load brokerage production</div><div class="s">Close the app and open it again.</div></div>`;
+  const n1 = x => String(Math.round(x * 10) / 10);
+  const rows = g.list.map(a => `<div class="trow" style="grid-template-columns:1.6fr .6fr 1fr"><b>${esc(a.name)}</b><span>${n1(a.u || 0)}</span><span>${moneyS(a.v || 0)}</span></div>`).join("");
+  return `<div class="card" style="padding:8px 12px"><div class="trow thd" style="grid-template-columns:1.6fr .6fr 1fr"><span>Agent</span><span>Units</span><span>Volume</span></div>${rows || `<div class="s" style="padding:10px 0">No closed sales yet this year.</div>`}<div class="trow" style="grid-template-columns:1.6fr .6fr 1fr;border-top:1px solid #e4e9ea;margin-top:4px"><b>Total</b><span>${n1(g.units || 0)}</span><span>${moneyS(g.volume || 0)}</span></div></div><div class="s" style="padding:8px 0">Brokerage agents, closed sales only, ${g.year || "this year"}.</div>`;
+}
 function teamProdView() {
   const g = SAMPLE.agentsG;
   if (!g) { loadAgentGoals(); return `<div class="card" style="cursor:default"><div class="t">Loading the team…</div></div>`; }
@@ -508,9 +517,10 @@ const views = {
   },
   production() {
     const mine = () => views.productionMine();
-    if (!SAMPLE.team) return mine();
-    const tabs = `<div class="gtabs">${[["me", "My production"], ["team", "Team production"]].map(x => `<button class="${prodTab === x[0] ? "on" : ""}" onclick="setProdTab('${x[0]}')">${x[1]}</button>`).join("")}</div>`;
-    if (prodTab === "team") return header("Production") + `<div class="body">${tabs}${teamProdView()}</div>`;
+    if (!SAMPLE.team && !SAMPLE.brokOn) return mine();
+    const tabs = `<div class="gtabs">${[["me", "My production"]].concat(SAMPLE.team ? [["team", "Team production"]] : [], SAMPLE.brokOn ? [["brok", "Brokerage production"]] : []).map(x => `<button class="${prodTab === x[0] ? "on" : ""}" onclick="setProdTab('${x[0]}')">${x[1]}</button>`).join("")}</div>`;
+    if (prodTab === "brok" && SAMPLE.brokOn) return header("Production") + `<div class="body">${tabs}${brokProdView()}</div>`;
+    if (prodTab === "team" && SAMPLE.team) return header("Production") + `<div class="body">${tabs}${teamProdView()}</div>`;
     return mine().replace('<div class="body">', '<div class="body">' + tabs);
   },
   productionMine() {
