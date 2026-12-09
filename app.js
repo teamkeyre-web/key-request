@@ -297,7 +297,7 @@ function header(title) {
   return `<div class="hdr"><div class="bar"><button aria-label="Back" onclick="goBack()">‹</button><span>${title}</span><span class="rgrp">${RF_BTN}<span class="k">KEY</span></span></div></div>`;
 }
 
-const RF_BTN = `<button class="rfh" aria-label="Refresh" onclick="refreshNow()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></button>`;
+const RF_BTN = `<button class="rfh" aria-label="Refresh" onclick="refreshNow()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg><b>Refresh</b></button>`;
 const attnLabel = e => e.kind === "birthday" ? "Birthday" : e.years + "-year work anniversary";
 const attnIcon = e => e.kind === "birthday" ? "🎂" : e.milestone ? "🏆" : "🎉";
 const attnRow = e => `<div class="arow"><span class="ae ${e.kind === "birthday" ? "b" : e.milestone ? "m" : "a"}">${attnIcon(e)}</span><span class="at"><b>${esc(e.name)}</b><small>${attnLabel(e)}${e.milestone ? " · milestone" : ""}</small></span><span class="aw ${e.days === 0 ? "td" : ""}">${e.days === 0 ? "TODAY" : e.dow + " " + e.on}</span></div>`;
