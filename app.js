@@ -40,7 +40,7 @@ async function enter(token, session, silent) {
       if (AUTH.viewAs !== (ss("va") || null)) { let r2; [d, p, r2] = await Promise.all([call({ action: "deals" }), call({ action: "production" }), call({ action: "requests" }).catch(() => ({}))]); if (r2 && r2.ok && Array.isArray(r2.requests)) SAMPLE.requests = r2.requests; }
       AUTH.agents = AUTH.canViewAs && l.ok ? (l.agents || []) : [];
       try { const gj = await call({ action: "goal" }); if (gj && gj.ok) { SAMPLE.goal = gj.goal || null; SAMPLE.team = gj.team || null; SAMPLE.brokOn = !!gj.brokerage || !!gj.prodAll; SAMPLE.prodAll = !!gj.prodAll; } } catch (e) {}
-      SAMPLE.agentsG = null; SAMPLE.brokG = null; if (SAMPLE.team || SAMPLE.prodAll) loadAgentGoals(); if (SAMPLE.brokOn) loadBrok(); // warm the Team and Brokerage tabs in the background
+      SAMPLE.todos = null; if (SAMPLE.prodAll) loadTodos(); SAMPLE.agentsG = null; SAMPLE.brokG = null; if (SAMPLE.team || SAMPLE.prodAll) loadAgentGoals(); if (SAMPLE.brokOn) loadBrok(); // warm the Team and Brokerage tabs in the background
       if (SAMPLE.team) {
         const apply = (jp, ja) => { if (jp && jp.ok) SAMPLE.pl = jp.pl; if (ja && ja.ok) SAMPLE.attn = ja.attention; saveSnap(); if (/^#?\/?$/.test(location.hash) || /^#?\/(pl|attention)/.test(location.hash)) render(); };
         const pp = early ? early.pl : call({ action: "pl" }).catch(() => null), aa = early ? early.at : call({ action: "attention" }).catch(() => null);
@@ -177,6 +177,7 @@ function goalTabs(on) { const t = [["me", "Personal"], ["team", "Team"], ["agent
 let prodTab = "me", teamSort = { k: "v", dir: -1 };
 function setTeamSort(k) { teamSort = teamSort.k === k ? { k, dir: -teamSort.dir } : { k, dir: k === "name" ? 1 : -1 }; render(); }
 function setProdTab(t) { prodTab = t; render(); if (t === "team" && !SAMPLE.agentsG) loadAgentGoals(); if (t === "brok" && !SAMPLE.brokG) loadBrok(); }
+async function loadTodos() { try { const r = await call({ action: "todos" }); SAMPLE.todos = r && r.ok ? r.todos : { err: true }; } catch (e) { SAMPLE.todos = { err: true }; } render(); }
 async function loadBrok() { try { const r = await call({ action: "brokerage" }); SAMPLE.brokG = r && r.ok ? r.brokerage : { err: true, list: [] }; } catch (e) { SAMPLE.brokG = { err: true, list: [] }; } if (prodTab === "brok") render(); }
 function brokProdView() {
   const g = SAMPLE.brokG;
@@ -424,12 +425,20 @@ const views = {
         <button class="tile t-prod" onclick="go('#/production')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>${SAMPLE.team || SAMPLE.brokOn || SAMPLE.prodAll ? "Production" : "My production"}</button>
         <button class="tile t-va" onclick="go('#/va')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>VA schedule</button>
       </div>
+      ${SAMPLE.prodAll ? `<button class="todobar" onclick="go('#/todos')"><span><b>My to-dos</b><small>${Array.isArray(SAMPLE.todos) ? (SAMPLE.todos.length ? SAMPLE.todos.length + " open · " + (SAMPLE.todos.filter(t => t.over).length ? SAMPLE.todos.filter(t => t.over).length + " overdue" : "none overdue") : "Nothing open") : "Tap to see your tasks"}</small></span><span class="chev">›</span></button>` : ""}
       <div class="pills"><button class="gpill pill-goal${plHome() ? "" : " wide"}" onclick="go('#/goal')"><span class="ib"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><span class="pt">My goal<small>${goalSummary()}</small></span></button>${plHome() && SAMPLE.pl ? plPill() : ""}</div>
       ${isAdminHome() && SAMPLE.attn ? attnCard() : ""}
       ${latest ? `<div class="latest"><small>Latest update</small>${esc(latest)}</div>` : ""}
       ${SAMPLE.live ? "" : `<button class="demobtn" onclick="previewPush()">▶ Demo: a VA sends you a question (notification preview)</button>`}
       ${inst}
     </div>`;
+  },
+  todos() {
+    const t = SAMPLE.todos;
+    if (!SAMPLE.prodAll) return views.home();
+    if (!t) { loadTodos(); return header("My to-dos") + `<div class="body"><div class="card" style="cursor:default"><div class="t">Loading your to-dos…</div></div></div>`; }
+    if (!Array.isArray(t)) return header("My to-dos") + `<div class="body"><div class="card" style="cursor:default"><div class="t">Could not load your to-dos</div><div class="s">Close the app and open it again.</div></div></div>`;
+    return header("My to-dos") + `<div class="body"><div class="sub">${t.length} open KOS tasks assigned to you · soonest due first</div>` + (t.length ? t.map(x => `<div class="card todo ${x.over ? "warn" : ""}" style="cursor:default"><div class="row"><div><div class="t">${esc(x.name)}</div>${x.prop ? `<div class="s">${esc(x.prop)}</div>` : ""}</div><span class="pill ${x.over ? "p-wait" : "p-prog"}">${x.over ? "Overdue" : esc(x.status)}</span></div>${x.due ? `<div class="s" style="margin-top:6px">Due ${esc(x.due)}${x.phase ? " · " + esc(x.phase) : ""}</div>` : (x.phase ? `<div class="s" style="margin-top:6px">${esc(x.phase)}</div>` : "")}</div>`).join("") : `<div class="card" style="cursor:default"><div class="t">You are all caught up</div><div class="s">No open tasks are assigned to you in KOS.</div></div>`) + `</div>`;
   },
   requests() {
     const r = SAMPLE.requests;
