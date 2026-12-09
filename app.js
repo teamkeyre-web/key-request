@@ -72,7 +72,7 @@ function mountGoogle() {
 const noMid = n => String(n || "").replace(/\s+[A-Za-z]\.?(?=\s)/g, "").replace(/\s+/g, " ").trim();
 function staffBar() {
   if (!AUTH.canViewAs) return "";
-  const opts = AUTH.agents.map(a => `<option value="${esc(a.email)}" ${AUTH.viewAs === a.email ? "selected" : ""}>${esc(noMid(a.name))}</option>`).join("");
+  const opts = AUTH.agents.map(a => `<option value="${esc(a.email)}" ${AUTH.viewAs === a.email ? "selected" : ""}>${esc(noMid(a.name))} · ${a.last ? "opened " + esc(a.last) : "not opened yet"}</option>`).join("");
   return `<div class="staffbar"><span>${AUTH.viewAs ? "Viewing as" : "View as"}</span><select onchange="setViewAs(this.value)"><option value="">Admin view (everything)</option>${opts}</select><button onclick="signOut()">Sign out</button></div>`;
 }
 
