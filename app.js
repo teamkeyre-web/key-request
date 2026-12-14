@@ -454,7 +454,13 @@ const views = {
     if (!Array.isArray(t)) return header("My to-dos") + `<div class="body"><div class="card" style="cursor:default"><div class="t">Could not load your to-dos</div><div class="s">Close the app and open it again.</div></div></div>`;
     const tabsH = `<div class="gtabs"><button class="${todoTab === "todo" ? "on" : ""}" onclick="setTodoTab('todo')">My To-Do List</button><button class="${todoTab === "brain" ? "on" : ""}" onclick="setTodoTab('brain')">Brain Dump/Projects</button></div>`;
     if (todoTab === "brain") return header("Brain Dump/Projects") + `<div class="body">${tabsH}<button class="btn pri" onclick="openBrain()">＋ Add to Brain Dump/Projects</button>${brainList()}</div>`;
-    return header("My To-Do List") + `<div class="body">${tabsH}<button class="btn pri" onclick="openNewTodo()">＋ New To-Do</button><div class="sub">${t.length} open KOS tasks assigned to you · soonest due first</div>` + (t.length ? t.map((x, i) => `<button class="card todo ${x.over ? "warn" : ""}" onclick="go('#/todo/${i}')"><div class="row"><div><div class="t">${esc(x.name)}</div>${x.prop ? `<div class="s">${esc(x.prop)}</div>` : ""}</div><span class="pill ${x.over ? "p-wait" : "p-prog"}">${x.over ? "Overdue" : esc(x.status)}</span></div>${x.due ? `<div class="s" style="margin-top:6px">Due ${esc(x.due)}${x.phase ? " · " + esc(x.phase) : ""}</div>` : (x.phase ? `<div class="s" style="margin-top:6px">${esc(x.phase)}</div>` : "")}</button>`).join("") : `<div class="card" style="cursor:default"><div class="t">You are all caught up</div><div class="s">No open tasks are assigned to you in KOS.</div></div>`) + `</div>`;
+    const dnum = d => { const m = String(d || "").match(/^(\d{2})\/(\d{2})\/(\d{4})/); return m ? +m[3] * 10000 + +m[1] * 100 + +m[2] : 99999999; };
+    const stc = st => { st = String(st || "").toLowerCase(); return /progress/.test(st) ? "st-prog" : /hold/.test(st) ? "st-hold" : /issue|wait/.test(st) ? "st-iss" : /complete|done/.test(st) ? "st-done" : "st-todo"; };
+    const addd = x => { const m = String(x.created || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[2] + "/" + m[3] : ""; };
+    const sortK = ls("todosort") === "due" ? "due" : "created";
+    const ord = t.map((x, i) => ({ x, i })).sort((a, b) => sortK === "due" ? (dnum(a.x.due) - dnum(b.x.due)) || String(b.x.cat || b.x.created || "").localeCompare(String(a.x.cat || a.x.created || "")) : String(b.x.cat || b.x.created || "").localeCompare(String(a.x.cat || a.x.created || "")) || (dnum(a.x.due) - dnum(b.x.due)));
+    const sortH = `<div class="tsort">Sort by <button class="${sortK === "created" ? "on" : ""}" onclick="setTodoSort('created')">Created date</button><button class="${sortK === "due" ? "on" : ""}" onclick="setTodoSort('due')">Due date</button></div>`;
+    return header("My To-Do List") + `<div class="body">${tabsH}<button class="btn pri" onclick="openNewTodo()">＋ New To-Do</button>${sortH}<div class="sub">${t.length} open KOS tasks assigned to you · ${sortK === "due" ? "soonest due first" : "newest first"}</div>` + (t.length ? ord.map(({ x, i }) => `<button class="card todo ${x.over ? "warn" : ""}" onclick="go('#/todo/${i}')"><div class="row"><div><div class="t">${esc(x.name)}</div>${x.prop ? `<div class="s">${esc(x.prop)}</div>` : ""}</div><span class="pill ${stc(x.status)}">${esc(x.status || "To Do")}</span></div>${(x.due || x.phase || addd(x)) ? `<div class="s" style="margin-top:6px">${[x.due ? "Due " + esc(x.due) + (x.over ? ` · <b class="odue">Overdue</b>` : "") : "", x.phase ? esc(x.phase) : "", addd(x) ? "Added " + addd(x) : ""].filter(Boolean).join(" · ")}</div>` : ""}</button>`).join("") : `<div class="card" style="cursor:default"><div class="t">You are all caught up</div><div class="s">No open tasks are assigned to you in KOS.</div></div>`) + `</div>`;
   },
   todo(i) {
     const t = Array.isArray(SAMPLE.todos) ? SAMPLE.todos[Number(i)] : null;
@@ -721,6 +727,7 @@ function paint() { const m = $("#msg"); if (m) sheetText = m.value; $("#sheet").
 function openSheet() { files = []; sheetText = ""; paint(); const s = $("#sheet"); s.hidden = false; s.onclick = e => { if (e.target === s) closeSheet(); }; }
 function openNew() { replyId = null; urgAsk = false; sel = { type: "Deal", urg: "By end of day", when: "today", date: "", prop: "" }; openSheet(); }
 let todoTab = "todo";
+function setTodoSort(k) { ls("todosort", k); render(); }
 function setTodoTab(t) { todoTab = t; if (t === "brain" && !SAMPLE.brain) loadBrainList(); render(); }
 async function loadBrainList() { try { const r = await call({ action: "mtgTodos" }); SAMPLE.brain = r && r.ok ? r.todos : { err: true }; } catch (e) { SAMPLE.brain = { err: true }; } if (location.hash === "#/todos") render(); }
 function brainList() {
@@ -739,7 +746,7 @@ function openNewTodo() {
 }
 async function saveNewTodo() {
   const name = ($("#tdname").value || "").trim(), due = $("#tddue").value || ""; if (!name) { $("#tdn").textContent = "Type the to-do first."; return; }
-  try { const r = await call({ action: "newTodo", name, due }); if (r && r.ok) { closeSheet(); const dd = due ? due.slice(5, 7) + "/" + due.slice(8, 10) + "/" + due.slice(0, 4) : ""; const it = { id: "new" + Date.now(), name, prop: "", phase: "", status: "To Do", due: dd, over: false, type: "", created: "", by: "You", notes: [] }; SAMPLE.todos = Array.isArray(SAMPLE.todos) ? [it].concat(SAMPLE.todos) : [it]; toast("Added to your To-Do List"); render(); setTimeout(loadTodos, 9000); return; } } catch (e) { }
+  try { const r = await call({ action: "newTodo", name, due }); if (r && r.ok) { closeSheet(); const dd = due ? due.slice(5, 7) + "/" + due.slice(8, 10) + "/" + due.slice(0, 4) : ""; const it = { id: "new" + Date.now(), name, prop: "", phase: "", status: "To Do", due: dd, over: false, type: "", created: new Date().toISOString().slice(0, 10), cat: new Date().toISOString(), by: "You", notes: [] }; SAMPLE.todos = Array.isArray(SAMPLE.todos) ? [it].concat(SAMPLE.todos) : [it]; toast("Added to your To-Do List"); render(); setTimeout(loadTodos, 9000); return; } } catch (e) { }
   $("#tdn").textContent = "Saving new to-dos is not turned on yet. Nothing was saved. Your text is still here.";
 }
 function openBrain() {
