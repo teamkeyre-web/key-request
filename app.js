@@ -682,7 +682,8 @@ function showTeamList(kind) {
     if (uc) G[!d ? 2 : (d.getFullYear() === Y && d.getMonth() <= M) || d.getFullYear() < Y ? 0 : 1][1].push(c);
     else G[d && d.getMonth() === M && d.getFullYear() === Y ? 0 : 1][1].push(c);
   });
-  const row = c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div><div class="s">${esc(c.agent || "")}${c.agent ? " · " : ""}${c.stage && uc ? esc(c.stage) + " · " : ""}${c.date ? (uc ? "closing " : "") + esc(c.date) : ""} · ${c.side} side</div></div><b>${n1(U(c))} ${U(c) === 1 ? "side" : "sides"}<br><span class="s">${fM(V(c))}</span></b></div>`;
+  G.forEach(g => g[1].sort((x, y) => ((pd(x) || 9e15) - (pd(y) || 9e15))));
+  const row = c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div><div class="s">${esc(c.agent || "")}${c.agent ? " · " : ""}${c.stage && uc ? esc(c.stage) + " · " : ""}${c.date ? `<span class="cdate">${uc ? "closing " : ""}${esc(c.date)}</span>` : ""} · ${c.side} side</div></div><b>${n1(U(c))} ${U(c) === 1 ? "side" : "sides"}<br><span class="s">${fM(V(c))}</span></b></div>`;
   const body = G.filter(g => g[1].length).map(g => `<div class="gh" style="border-radius:8px;margin:12px 0 4px">${g[0]}<span class="cnt">${n1(g[1].reduce((a, c) => a + U(c), 0))} sides · ${moneyS(g[1].reduce((a, c) => a + V(c), 0))}</span></div>` + g[1].map(row).join("")).join("");
   wrap(uc ? "Team under contract" : "Team sold " + Y, n1(L.reduce((a, c) => a + U(c), 0)) + " sides · " + fM(L.reduce((a, c) => a + V(c), 0)), body || `<div class="s" style="padding:12px 0">Nothing here yet.</div>`);
 }
