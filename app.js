@@ -298,7 +298,7 @@ function go(h) { // immediate "Opening…" feedback so a tap always feels regist
 }
 
 function header(title) {
-  return `<div class="hdr"><div class="bar"><button aria-label="Back" onclick="goBack()">‹</button><span>${title}</span><span class="rgrp">${RF_BTN}<span class="k">KEY</span></span></div>${asOfBar()}</div>`;
+  return `<div class="hdr"><div class="bar"><button aria-label="Back" onclick="goBack()"><i>‹</i><u>Back</u></button><span>${title}</span><span class="rgrp">${RF_BTN}<span class="k">KEY</span></span></div>${asOfBar()}</div>`;
 }
 
 const asOfTxt = () => { if (!SAMPLE.asOf) return ""; const p = {}; new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "numeric", minute: "2-digit", hour12: true }).formatToParts(new Date(SAMPLE.asOf)).forEach(x => p[x.type] = x.value); return `Data updated ${p.month}/${p.day}/${p.year} ${p.hour}:${p.minute} ${p.dayPeriod} ET`; };
