@@ -342,3 +342,17 @@ html,body{overscroll-behavior-y:contain}
 .tdv .card.todo .pill{font-size:13px;font-weight:800;padding:6px 12px}
 .tdm{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}
 .dchip{font-size:13px;font-weight:700;border-radius:8px;padding:4px 9px}.dchip.d-over{background:#fde3e0;color:#b03a2e}.dchip.d-today{background:#fff0d1;color:#8a5a00}.dchip.d-n{background:#eef2f2;color:#556}
+
+/* Production screen: KOS-style cards (v136) */
+.pv .card{border-top:4px solid var(--teal);box-shadow:0 3px 0 #cfe0df,0 6px 12px rgba(0,0,0,.06);border-radius:14px}
+.pv .gh2{display:flex;justify-content:space-between;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.5px;color:var(--teal);font-size:13px;font-weight:800;margin:0 0 8px}
+.pv .pgoal{font-size:10px;color:#343433;font-weight:700;letter-spacing:.3px}
+.pv .pcard{cursor:pointer;padding:10px 12px 8px}
+.pv .pk{display:flex;gap:8px}.pv .pbox{flex:1;min-width:0;border:1px solid #d6e4e3;border-radius:10px;padding:7px 9px;display:flex;align-items:center;gap:9px;background:#fbfefe}
+.pv .pl{font-size:10px;letter-spacing:.8px;font-weight:700;color:#556;text-transform:uppercase}
+.pv .pv1{font-size:22px;font-weight:800;color:#343433;line-height:1.1}
+.pv .pring{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none}.pv .pring b{width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:11px}
+.pv .pbdg{display:inline-block;background:#dcf1e3;color:#17653a;font-size:10px;font-weight:800;border-radius:99px;padding:1px 7px}
+.pv .ptap{text-align:center;font-size:11px;color:var(--teal);font-weight:700;margin-top:7px;padding-top:6px;border-top:1px dashed #cfe0df}
+.pv .trow.thd{border-bottom:2px solid var(--teal);padding-bottom:4px;letter-spacing:.4px;text-transform:uppercase;font-size:10px}
+.pv .trow:not(.thd):not(.ttot) span:nth-child(3){color:var(--teal);font-weight:800}
