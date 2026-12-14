@@ -739,7 +739,7 @@ function openNewTodo() {
 }
 async function saveNewTodo() {
   const name = ($("#tdname").value || "").trim(), due = $("#tddue").value || ""; if (!name) { $("#tdn").textContent = "Type the to-do first."; return; }
-  try { const r = await call({ action: "newTodo", name, due }); if (r && r.ok) { closeSheet(); SAMPLE.todos = null; loadTodos(); toast("Added to your To-Do List"); return; } } catch (e) { }
+  try { const r = await call({ action: "newTodo", name, due }); if (r && r.ok) { closeSheet(); const dd = due ? due.slice(5, 7) + "/" + due.slice(8, 10) + "/" + due.slice(0, 4) : ""; const it = { id: "new" + Date.now(), name, prop: "", phase: "", status: "To Do", due: dd, over: false, type: "", created: "", by: "You", notes: [] }; SAMPLE.todos = Array.isArray(SAMPLE.todos) ? [it].concat(SAMPLE.todos) : [it]; toast("Added to your To-Do List"); render(); setTimeout(loadTodos, 9000); return; } } catch (e) { }
   $("#tdn").textContent = "Saving new to-dos is not turned on yet. Nothing was saved. Your text is still here.";
 }
 function openBrain() {
