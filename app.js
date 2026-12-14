@@ -3,7 +3,7 @@
    matched to the KOS Agents tab). This file never holds other agents' data. */
 const API = "https://script.google.com/macros/s/AKfycbyJCyViDGe6-hY2i9n2VjeLcz4H_VHUf5l8BHYEEn66i5Wh7-7d_1QyT09-YuiupfIkgw/exec";
 // TODO(Jen): paste the team portal "Prospecting shift" sign-up link here. Until then the button shows a "coming soon" message.
-const PROSPECT_URL = "";
+const PROSPECT_URL = "https://sites.google.com/view/team-agents/team-operations/prospecting-shift-calendar";
 function prospectShift() { if (PROSPECT_URL) window.open(PROSPECT_URL, "_blank", "noopener"); else toast("The sign-up link is coming soon."); }
 const CLIENT_ID = "337406619248-htja1pehknq2huir1cfeomfhqvgttoo1.apps.googleusercontent.com";
 // ---- Sign-in (the SERVER verifies the Google token and decides access; the phone only holds the token) ----
