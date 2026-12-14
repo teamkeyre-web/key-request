@@ -676,10 +676,10 @@ function showTeamList(kind) {
   const U = c => c.units !== undefined ? c.units : (c.gu !== undefined ? c.gu : 1), V = c => c.vol !== undefined ? c.vol : (c.gv !== undefined ? c.gv : num(c.price));
   const now = new Date(), Y = now.getFullYear(), M = now.getMonth();
   const pd = c => { const m = String(c.date || "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? new Date(+m[3], +m[1] - 1, +m[2]) : null; };
-  const G = uc ? [["Closing by end of month · " + MN[M], []], ["Closing by end of year · after " + MN[M], []], ["No closing date yet", []]] : [["Closed this month · " + MN[M], []], ["Closed earlier this year", []]];
+  const G = uc ? [["Closing by end of month · " + MN[M], []], ["Closing by end of year · later in " + Y, []], ["Closing in " + (Y + 1) + " or later", []], ["No closing date yet", []]] : [["Closed this month · " + MN[M], []], ["Closed earlier this year", []]];
   L.forEach(c => {
     const d = pd(c);
-    if (uc) G[!d ? 2 : (d.getFullYear() === Y && d.getMonth() <= M) || d.getFullYear() < Y ? 0 : 1][1].push(c);
+    if (uc) G[!d ? 3 : d.getFullYear() > Y ? 2 : d.getMonth() <= M || d.getFullYear() < Y ? 0 : 1][1].push(c);
     else G[d && d.getMonth() === M && d.getFullYear() === Y ? 0 : 1][1].push(c);
   });
   G.forEach(g => g[1].sort((x, y) => ((pd(x) || 9e15) - (pd(y) || 9e15))));
