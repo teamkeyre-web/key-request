@@ -326,3 +326,7 @@ html,body{overscroll-behavior-y:contain}
 .prospbtn .ptx{display:block;min-width:0}.prospbtn .ptx b{font-size:16px}
 
 .dr .cdl{color:#c0392b;font-weight:800;font-size:13px;margin-top:2px}
+
+.pill.st-todo{background:#fff4cc;color:#7a5a00}.pill.st-prog{background:#dbe9fb;color:#1f4f99}.pill.st-hold{background:#e5e7eb;color:#374151}.pill.st-iss{background:#fde3e0;color:#9a2f24}.pill.st-done{background:#dcf1e3;color:#17653a}
+.todo .odue{color:#c0392b;font-weight:800}
+.tsort{display:flex;align-items:center;gap:6px;margin:10px 0 2px;font-size:13px;color:var(--mut)}.tsort button{border:1.5px solid var(--teal);color:var(--teal);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-weight:700;font-size:13px}.tsort button.on{background:var(--teal);color:#fff}
