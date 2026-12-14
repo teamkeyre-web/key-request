@@ -2,6 +2,9 @@
    Privacy rule for the real version: the SERVER decides what each agent sees (verified Google sign-in token
    matched to the KOS Agents tab). This file never holds other agents' data. */
 const API = "https://script.google.com/macros/s/AKfycbyJCyViDGe6-hY2i9n2VjeLcz4H_VHUf5l8BHYEEn66i5Wh7-7d_1QyT09-YuiupfIkgw/exec";
+// TODO(Jen): paste the team portal "Prospecting shift" sign-up link here. Until then the button shows a "coming soon" message.
+const PROSPECT_URL = "";
+function prospectShift() { if (PROSPECT_URL) window.open(PROSPECT_URL, "_blank", "noopener"); else toast("The sign-up link is coming soon."); }
 const CLIENT_ID = "337406619248-htja1pehknq2huir1cfeomfhqvgttoo1.apps.googleusercontent.com";
 // ---- Sign-in (the SERVER verifies the Google token and decides access; the phone only holds the token) ----
 const AUTH = { session: null, token: null, name: "", role: "", canViewAs: false, viewAs: null, agents: [], err: "", busy: false };
@@ -201,8 +204,8 @@ function teamProdView() {
   const rows = list.map(a => `<div class="trow"${gs}><b>${esc(a.name)}</b><span>${n1(a.u || 0)}</span><span>${moneyS(a.v || 0)}</span>${ce ? `<span>${moneyS(a.ce || 0)}</span>` : ""}</div>`).join("");
   const T = SAMPLE.team, soldU = T ? (T.units || 0) : list.reduce((t, a) => t + (a.u || 0), 0), soldV = T ? (T.volume || 0) : list.reduce((t, a) => t + (a.v || 0), 0);
   const gU = T && T.goalU, gV = T && T.goalV, pc = (x, y) => y ? Math.round(x / y * 100) + "%" : "";
-  const kos = `<div class="card" style="cursor:default"><div class="gh2">Team under contract</div><div class="two"><div class="gc2"><div class="s">Units</div><div class="gbig">${n1(T.ucUnits || 0)}</div></div><div class="gc2"><div class="s">Volume</div><div class="gbig">${moneyS(T.ucVolume || 0)}</div></div></div></div>`;
-  const sold = `<div class="card" style="cursor:default"><div class="gh2">Team sold · ${g.year || new Date().getFullYear()}</div><div class="two"><div class="gc2"><div class="s">Units</div><div class="gbig">${n1(soldU)}</div>${gU ? `<div class="s">${pc(soldU, gU)} of ${gU} units</div>` : ""}</div><div class="gc2"><div class="s">Volume</div><div class="gbig">${moneyS(soldV)}</div>${gV ? `<div class="s">${pc(soldV, gV)} of ${moneyS(gV)}${soldV >= gV ? " · Goal reached" : ""}</div>` : ""}</div></div></div>`;
+  const kos = `<div class="card" style="cursor:pointer" onclick="showTeamList('uc')"><div class="gh2">Team under contract <span class="tap">See deals ›</span></div><div class="two"><div class="gc2"><div class="s">Units</div><div class="gbig">${n1(T.ucUnits || 0)}</div></div><div class="gc2"><div class="s">Volume</div><div class="gbig">${moneyS(T.ucVolume || 0)}</div></div></div></div>`;
+  const sold = `<div class="card" style="cursor:pointer" onclick="showTeamList('sold')"><div class="gh2">Team sold · ${g.year || new Date().getFullYear()} <span class="tap">See deals ›</span></div><div class="two"><div class="gc2"><div class="s">Units</div><div class="gbig">${n1(soldU)}</div>${gU ? `<div class="s">${pc(soldU, gU)} of ${gU} units</div>` : ""}</div><div class="gc2"><div class="s">Volume</div><div class="gbig">${moneyS(soldV)}</div>${gV ? `<div class="s">${pc(soldV, gV)} of ${moneyS(gV)}${soldV >= gV ? " · Goal reached" : ""}</div>` : ""}</div></div></div>`;
   return (T ? kos : "") + sold + `<div class="card" style="padding:8px 12px"><div class="trow thd"${gs}>${hb("name", "Agent")}${hb("u", "Units")}${hb("v", "Volume")}${ce ? hb("ce", "Commission") : ""}</div>${rows || `<div class="s" style="padding:10px 0">No closed sales yet this year.</div>`}${list.length ? `<div class="trow ttot"${gs}><b>Total</b><span>${n1(list.reduce((t, a) => t + (a.u || 0), 0))}</span><span>${moneyS(list.reduce((t, a) => t + (a.v || 0), 0))}</span>${ce ? `<span>${moneyS(list.reduce((t, a) => t + (a.ce || 0), 0))}</span>` : ""}</div>` : ""}</div><div class="s" style="padding:8px 0">Closed sales only, this year. Tap a heading to sort; tap again to reverse.</div>`;
 }
 function agentsView() {
@@ -435,6 +438,7 @@ const views = {
         <button class="tile t-prod" onclick="go('#/production')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>${SAMPLE.team || SAMPLE.brokOn || staffLook() ? "Production" : "My production"}</button>
         <button class="tile t-va" onclick="go('#/va')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>VA schedule</button>
       </div>
+      ${staffLook() ? "" : `<button class="prospbtn" onclick="prospectShift()"><b>Sign up for Prospecting shift</b><small>Pick your shift on the team portal</small><span class="chev">›</span></button>`}
       <div class="pills"><button class="gpill pill-goal${plHome() ? "" : " wide"}" onclick="go('#/goal')"><span class="ib"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><span class="pt">${staffLook() ? "Agent's goal" : "My goal"}<small>${goalSummary()}</small></span></button>${plHome() && SAMPLE.pl ? plPill() : ""}</div>
       ${isAdminHome() && SAMPLE.attn ? attnCard() : ""}
       ${latest ? `<div class="latest"><small>Latest update</small>${esc(latest)}</div>` : ""}
@@ -659,6 +663,28 @@ function showDetail(kind, i) {
   else { title = "Active listings"; sub = p.actList.length + " listings"; rows = p.actList.map(c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div><div class="s">${esc(c.stage || "Active")} · ${c.side} side</div></div><b>${esc(c.price)}</b></div>`).join(""); }
   const s = $("#sheet"); s.hidden = false; s.onclick = e => { if (e.target === s) closeSheet(); };
   s.innerHTML = `<div class="panel dpanel"><h2>${esc(title)}</h2><div class="s" style="margin:-6px 0 10px">${esc(sub)}</div><div class="dlist">${rows || `<div class="s" style="padding:12px 0">Nothing here yet.</div>`}</div><button class="btn pri" style="margin-top:12px" onclick="closeSheet()">Close</button></div>`;
+}
+/* ---- Team under contract / Team sold lists (read-only). Units = Sides, Volume = Volume column (never Sales Price). ---- */
+function showTeamList(kind) {
+  const T = SAMPLE.team || {}, p = SAMPLE.prod || {}, uc = kind === "uc";
+  // Use a team-wide list from the server if it sends one; otherwise fall back to the deal lists the app already has.
+  let L = uc ? (T.ucList || (p.all ? null : p.ucList) || (SAMPLE.deals || []).filter(x => x.st === "uc" || x.st === "soon")) : (T.soldList || (p.all ? null : p.closed));
+  const s = $("#sheet"); s.hidden = false; s.onclick = e => { if (e.target === s) closeSheet(); };
+  const wrap = (title, sub, body) => { s.innerHTML = `<div class="panel dpanel"><h2>${esc(title)}</h2><div class="s" style="margin:-6px 0 10px">${esc(sub)}</div><div class="dlist">${body}</div><button class="btn pri" style="margin-top:12px" onclick="closeSheet()">Close</button></div>`; };
+  if (!L) { wrap(uc ? "Team under contract" : "Team sold", "", `<div class="s" style="padding:12px 0">The deal list for the whole team is not available yet. The totals on the card are correct.</div>`); return; }
+  const num = x => parseFloat(String(x || "").replace(/[^0-9.]/g, "")) || 0, n1 = x => String(Math.round(x * 10) / 10);
+  const U = c => c.units !== undefined ? c.units : (c.gu !== undefined ? c.gu : 1), V = c => c.vol !== undefined ? c.vol : (c.gv !== undefined ? c.gv : num(c.price));
+  const now = new Date(), Y = now.getFullYear(), M = now.getMonth();
+  const pd = c => { const m = String(c.date || "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? new Date(+m[3], +m[1] - 1, +m[2]) : null; };
+  const G = uc ? [["Closing by end of month · " + MN[M], []], ["Closing by end of year · after " + MN[M], []], ["No closing date yet", []]] : [["Closed this month · " + MN[M], []], ["Closed earlier this year", []]];
+  L.forEach(c => {
+    const d = pd(c);
+    if (uc) G[!d ? 2 : (d.getFullYear() === Y && d.getMonth() <= M) || d.getFullYear() < Y ? 0 : 1][1].push(c);
+    else G[d && d.getMonth() === M && d.getFullYear() === Y ? 0 : 1][1].push(c);
+  });
+  const row = c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div><div class="s">${esc(c.agent || "")}${c.agent ? " · " : ""}${c.stage && uc ? esc(c.stage) + " · " : ""}${c.date ? (uc ? "closing " : "") + esc(c.date) : ""} · ${c.side} side</div></div><b>${n1(U(c))} ${U(c) === 1 ? "side" : "sides"}<br><span class="s">${fM(V(c))}</span></b></div>`;
+  const body = G.filter(g => g[1].length).map(g => `<div class="gh" style="border-radius:8px;margin:12px 0 4px">${g[0]}<span class="cnt">${n1(g[1].reduce((a, c) => a + U(c), 0))} sides · ${moneyS(g[1].reduce((a, c) => a + V(c), 0))}</span></div>` + g[1].map(row).join("")).join("");
+  wrap(uc ? "Team under contract" : "Team sold " + Y, n1(L.reduce((a, c) => a + U(c), 0)) + " sides · " + fM(L.reduce((a, c) => a + V(c), 0)), body || `<div class="s" style="padding:12px 0">Nothing here yet.</div>`);
 }
 async function doInstall() { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; render(); }
 
