@@ -183,14 +183,16 @@ let prodTab = "me", teamSort = { k: "v", dir: -1 };
 function setTeamSort(k) { teamSort = teamSort.k === k ? { k, dir: -teamSort.dir } : { k, dir: k === "name" ? 1 : -1 }; render(); }
 function setProdTab(t) { prodTab = t; render(); if (t === "team" && !SAMPLE.agentsG) loadAgentGoals(); if (t === "brok" && !SAMPLE.brokG) loadBrok(); }
 async function loadTodos() { try { const r = await call({ action: "todos" }); SAMPLE.todos = r && r.ok ? r.todos : { err: true }; } catch (e) { SAMPLE.todos = { err: true }; } render(); }
-async function loadBrok() { try { const r = await call({ action: "brokerage" }); SAMPLE.brokG = r && r.ok ? r.brokerage : { err: true, list: [] }; } catch (e) { SAMPLE.brokG = { err: true, list: [] }; } saveSnap(); if (prodTab === "brok") render(); }
+async function loadBrok() { try { const r = await call({ action: "brokerage" }); SAMPLE.brokG = r && r.ok ? Object.assign({}, r.brokerage, { at: Date.now() }) : { err: true, list: [] }; } catch (e) { SAMPLE.brokG = { err: true, list: [] }; } saveSnap(); if (prodTab === "brok") render(); }
 function brokProdView() {
   const g = SAMPLE.brokG;
   if (!g) { loadBrok(); return `<div class="card" style="cursor:default"><div class="t">Loading brokerage production…</div></div>`; }
   if (g.err) return `<div class="card" style="cursor:default"><div class="t">Could not load brokerage production</div><div class="s">Close the app and open it again.</div></div>`;
   const n1 = x => String(Math.round(x * 10) / 10);
   const rows = g.list.map(a => `<div class="trow" style="grid-template-columns:1.6fr .6fr 1fr"><b>${esc(a.name)}</b><span>${n1(a.u || 0)}</span><span>${moneyS(a.v || 0)}</span></div>`).join("");
-  return `<div class="card" style="padding:8px 12px"><div class="trow thd" style="grid-template-columns:1.6fr .6fr 1fr"><span>Agent</span><span>Units</span><span>Volume</span></div>${rows || `<div class="s" style="padding:10px 0">No closed sales yet this year.</div>`}<div class="trow" style="grid-template-columns:1.6fr .6fr 1fr;border-top:2px solid var(--teal);margin-top:4px"><b>Total</b><span>${n1(g.units || 0)}</span><span>${moneyS(g.volume || 0)}</span></div></div><div class="s" style="padding:8px 0">Brokerage agents, closed sales only, ${g.year || "this year"}.</div>`;
+  const at = (() => { if (!g.at) return ""; const p = {}; new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "numeric", minute: "2-digit", hour12: true }).formatToParts(new Date(g.at)).forEach(x => p[x.type] = x.value); return `${p.month}/${p.day}/${p.year} ${p.hour}:${p.minute} ${p.dayPeriod} ET`; })();
+  const sum = `<div class="card pcard" style="cursor:default"><div class="gh2">Brokerage sold · ${g.year || new Date().getFullYear()}</div><div class="pk"><div class="pbox"><div><div class="pl">Units</div><div class="pv1">${n1(g.units || 0)}</div></div></div><div class="pbox"><div><div class="pl">Volume</div><div class="pv1">${moneyS(g.volume || 0)}</div></div></div></div></div>`;
+  return sum + `<div class="card" style="padding:8px 12px"><div class="gh2" style="margin-top:2px">Brokerage agents</div><div class="trow thd" style="grid-template-columns:1.6fr .6fr 1fr"><span>Agent</span><span>Units</span><span>Volume</span></div>${rows || `<div class="s" style="padding:10px 0">No closed sales yet this year.</div>`}<div class="trow ttot" style="grid-template-columns:1.6fr .6fr 1fr"><b>Total</b><span>${n1(g.units || 0)}</span><span>${moneyS(g.volume || 0)}</span></div></div><div class="pdisc">Not real-time data. Closed sales only, ${g.year || "this year"}.${at ? `<br>Last updated ${at}` : ""}</div>`;
 }
 function teamProdView() {
   const g = SAMPLE.agentsG;
