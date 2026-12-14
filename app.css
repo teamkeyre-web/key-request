@@ -318,4 +318,4 @@ html,body{overscroll-behavior-y:contain}
 
 .bar > button:first-child{display:inline-flex;align-items:center;gap:4px;min-width:0;padding:6px 8px 6px 0;white-space:nowrap}.bar > button:first-child i{font-style:normal;font-size:30px;line-height:1}.bar > button:first-child u{text-decoration:none;font-size:16px;font-weight:700}
 
-.urgpill{display:block;margin:10px auto 0;padding:15px 32px;border:1.5px solid #e6a49c;border-bottom:4px solid #d98a80;border-radius:999px;background:linear-gradient(#fdf1ef,#f8d9d4);font:inherit;font-size:19px;font-weight:700;color:var(--red);box-shadow:0 4px 10px rgba(192,57,43,.25),inset 0 1px 0 #fff}.urgpill:active{transform:translateY(2px);border-bottom-width:2px;box-shadow:0 1px 4px rgba(192,57,43,.25)}
+.urgpill{display:block;margin:10px auto 0;padding:19px 38px;border:1.5px solid #e6a49c;border-bottom:4px solid #d98a80;border-radius:999px;background:linear-gradient(#fdf1ef,#f8d9d4);font:inherit;font-size:22px;font-weight:700;color:var(--red);box-shadow:0 4px 10px rgba(192,57,43,.25),inset 0 1px 0 #fff}.urgpill:active{transform:translateY(2px);border-bottom-width:2px;box-shadow:0 1px 4px rgba(192,57,43,.25)}
