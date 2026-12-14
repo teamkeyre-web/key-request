@@ -330,3 +330,15 @@ html,body{overscroll-behavior-y:contain}
 .pill.st-todo{background:#fff4cc;color:#7a5a00}.pill.st-prog{background:#dbe9fb;color:#1f4f99}.pill.st-hold{background:#e5e7eb;color:#374151}.pill.st-iss{background:#fde3e0;color:#9a2f24}.pill.st-done{background:#dcf1e3;color:#17653a}
 .todo .odue{color:#c0392b;font-weight:800}
 .tsort{display:flex;align-items:center;gap:6px;margin:10px 0 2px;font-size:13px;color:var(--mut)}.tsort button{border:1.5px solid var(--teal);color:var(--teal);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-weight:700;font-size:13px}.tsort button.on{background:var(--teal);color:#fff}
+
+/* My To-Do List redesign: Option A, Navy top colors */
+.tdv .gtabs button{border-radius:999px;font-weight:700}.tdv .gtabs button.on{background:#2b3f7a!important;border-color:#2b3f7a!important;color:#fff!important}
+.tdv .btn.pri{background:linear-gradient(#3d57a3,#2b3f7a)!important;border:0!important;border-bottom:4px solid #1c2b57!important;box-shadow:0 4px 10px rgba(43,63,122,.35);font-size:17px;font-weight:800;padding:15px;border-radius:14px}
+.tdv .btn.pri:active{transform:translateY(2px);border-bottom-width:2px!important}
+.tdv .tsort button{border-color:#2b3f7a;color:#2b3f7a}.tdv .tsort button.on{background:#2b3f7a;color:#fff}
+.tdv .card.todo{--c:#e0b33a;border-left:7px solid var(--c);border-radius:14px;padding:12px 12px 12px 14px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.tdv .card.todo.c-prog{--c:#2f6fd0}.tdv .card.todo.c-hold{--c:#6b7280}.tdv .card.todo.c-iss{--c:#e28a80}.tdv .card.todo.c-done{--c:#2e9e5b}
+.tdv .card.todo .t{font-size:16px;font-weight:800;line-height:1.25}.tdv .card.todo .s{font-size:12.5px}
+.tdv .card.todo .pill{font-size:13px;font-weight:800;padding:6px 12px}
+.tdm{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}
+.dchip{font-size:13px;font-weight:700;border-radius:8px;padding:4px 9px}.dchip.d-over{background:#fde3e0;color:#b03a2e}.dchip.d-today{background:#fff0d1;color:#8a5a00}.dchip.d-n{background:#eef2f2;color:#556}
