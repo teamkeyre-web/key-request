@@ -324,3 +324,5 @@ html,body{overscroll-behavior-y:contain}
 .prospbtn:active{transform:translateY(2px);border-bottom-width:2px!important;box-shadow:0 1px 4px rgba(31,138,132,.25)}
 .prospbtn .pico{flex:none;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(#2fb0aa,var(--teal));box-shadow:0 3px 6px rgba(31,138,132,.4),inset 0 1px 0 rgba(255,255,255,.4)}
 .prospbtn .ptx{display:block;min-width:0}.prospbtn .ptx b{font-size:16px}
+
+.dr .cdl{color:#c0392b;font-weight:800;font-size:13px;margin-top:2px}
