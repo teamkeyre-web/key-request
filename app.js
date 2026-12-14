@@ -298,7 +298,7 @@ function go(h) { // immediate "Opening…" feedback so a tap always feels regist
 }
 
 function header(title) {
-  return `<div class="hdr"><div class="bar"><button aria-label="Back" onclick="goBack()">‹</button><span>${title}</span><span class="rgrp">${RF_BTN}<span class="k">KEY</span></span></div>${asOfBar()}</div>`;
+  return `<div class="hdr"><div class="bar"><button aria-label="Back" onclick="goBack()"><i>‹</i><u>Back</u></button><span>${title}</span><span class="rgrp">${RF_BTN}<span class="k">KEY</span></span></div>${asOfBar()}</div>`;
 }
 
 const asOfTxt = () => { if (!SAMPLE.asOf) return ""; const p = {}; new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "numeric", minute: "2-digit", hour12: true }).formatToParts(new Date(SAMPLE.asOf)).forEach(x => p[x.type] = x.value); return `Data updated ${p.month}/${p.day}/${p.year} ${p.hour}:${p.minute} ${p.dayPeriod} ET`; };
@@ -431,7 +431,7 @@ const views = {
       <div class="greet">${av(d.agent.full || d.agent.name, "")}<span>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${esc(d.agent.name)}</span></div>${asOfBar()}</div>
     <div class="body">
       ${waiting ? `<button class="alertbar" onclick="go('#/waiting')"><span class="ab">${waiting}</span><span><b>${waiting === 1 ? "A VA is waiting on you" : waiting + " requests waiting on you"}</b><small>Tap to answer</small></span><span class="chev">›</span></button>` : ""}
-      ${staffLook() ? `<div class="splitrow"><button class="sbtn s-req" onclick="openNew()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14 21 3"/><path d="M21 3l-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1z"/></svg><b>${/^alan\b/i.test(String(AUTH.name||"")) ? "New request" : "Send request to KOS"}</b><small>${/^alan\b/i.test(String(AUTH.name||"")) ? "Voice, type, or attach" : "Talk, type, or attach"}</small></button><button class="sbtn s-brain" onclick="openBrain()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/></svg><b>Brain dump / To-do</b><small>Add to my list</small></button></div>` : `<button class="newbtn" onclick="openNew()"><span class="mic">🎙</span><span><b>New request</b><span>Talk, type, or attach</span></span></button>`}
+      ${staffLook() ? `<div class="splitrow"><button class="sbtn s-req" onclick="openNew()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14 21 3"/><path d="M21 3l-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1z"/></svg><b>${/^alan\b/i.test(String(AUTH.name||"")) ? "New request" : "Send request to KOS"}</b><small>${/^alan\b/i.test(String(AUTH.name||"")) ? "Voice, type, or attach" : "Talk, type, or attach"}</small></button><button class="sbtn s-brain" onclick="openBrain()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/></svg><b>Brain Dump/Projects</b><small>Add an idea or project</small></button></div>` : `<button class="newbtn" onclick="openNew()"><span class="mic">🎙</span><span><b>New request</b><span>Talk, type, or attach</span></span></button>`}
       <div class="grid">
         <button class="tile t-req" onclick="go('${staffLook() ? "#/todos" : "#/requests"}')">${waiting && !staffLook() ? `<span class="dot">${waiting}</span>` : ""}<span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11M7 12h11M7 17h7"/><circle cx="3.5" cy="7" r=".6"/><circle cx="3.5" cy="12" r=".6"/><circle cx="3.5" cy="17" r=".6"/></svg></span>${staffLook() ? "My to-do list" : "My requests"}</button>
         <button class="tile t-deal" onclick="go('#/deals')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></span>${staffLook() ? "Agent deals" : "My deals"}</button>
@@ -452,7 +452,9 @@ const views = {
     if (!SAMPLE.prodAll) return views.home();
     if (!t) { loadTodos(); return header("My to-dos") + `<div class="body"><div class="card" style="cursor:default"><div class="t">Loading your to-dos…</div></div></div>`; }
     if (!Array.isArray(t)) return header("My to-dos") + `<div class="body"><div class="card" style="cursor:default"><div class="t">Could not load your to-dos</div><div class="s">Close the app and open it again.</div></div></div>`;
-    return header("My to-dos") + `<div class="body"><div class="sub">${t.length} open KOS tasks assigned to you · soonest due first</div>` + (t.length ? t.map((x, i) => `<button class="card todo ${x.over ? "warn" : ""}" onclick="go('#/todo/${i}')"><div class="row"><div><div class="t">${esc(x.name)}</div>${x.prop ? `<div class="s">${esc(x.prop)}</div>` : ""}</div><span class="pill ${x.over ? "p-wait" : "p-prog"}">${x.over ? "Overdue" : esc(x.status)}</span></div>${x.due ? `<div class="s" style="margin-top:6px">Due ${esc(x.due)}${x.phase ? " · " + esc(x.phase) : ""}</div>` : (x.phase ? `<div class="s" style="margin-top:6px">${esc(x.phase)}</div>` : "")}</button>`).join("") : `<div class="card" style="cursor:default"><div class="t">You are all caught up</div><div class="s">No open tasks are assigned to you in KOS.</div></div>`) + `</div>`;
+    const tabsH = `<div class="gtabs"><button class="${todoTab === "todo" ? "on" : ""}" onclick="setTodoTab('todo')">My To-Do List</button><button class="${todoTab === "brain" ? "on" : ""}" onclick="setTodoTab('brain')">Brain Dump/Projects</button></div>`;
+    if (todoTab === "brain") return header("Brain Dump/Projects") + `<div class="body">${tabsH}<button class="btn pri" onclick="openBrain()">＋ Add to Brain Dump/Projects</button>${brainList()}</div>`;
+    return header("My To-Do List") + `<div class="body">${tabsH}<button class="btn pri" onclick="openNewTodo()">＋ New To-Do</button><div class="sub">${t.length} open KOS tasks assigned to you · soonest due first</div>` + (t.length ? t.map((x, i) => `<button class="card todo ${x.over ? "warn" : ""}" onclick="go('#/todo/${i}')"><div class="row"><div><div class="t">${esc(x.name)}</div>${x.prop ? `<div class="s">${esc(x.prop)}</div>` : ""}</div><span class="pill ${x.over ? "p-wait" : "p-prog"}">${x.over ? "Overdue" : esc(x.status)}</span></div>${x.due ? `<div class="s" style="margin-top:6px">Due ${esc(x.due)}${x.phase ? " · " + esc(x.phase) : ""}</div>` : (x.phase ? `<div class="s" style="margin-top:6px">${esc(x.phase)}</div>` : "")}</button>`).join("") : `<div class="card" style="cursor:default"><div class="t">You are all caught up</div><div class="s">No open tasks are assigned to you in KOS.</div></div>`) + `</div>`;
   },
   todo(i) {
     const t = Array.isArray(SAMPLE.todos) ? SAMPLE.todos[Number(i)] : null;
@@ -650,9 +652,10 @@ const fU = n => n + (n > 1 ? " units" : " unit"), fM = n => "$" + Math.round(n).
 function showDetail(kind, i) {
   const p = SAMPLE.prod; if (!p || !p.closed) return;
   let title, sub, rows;
-  const cl = list => list.map(c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div><div class="s">${esc(c.date)} · ${c.side} side${c.client ? " · " + esc(c.client) : ""}</div></div><b>${kind === "cv" || kind === "mv" ? fM(c.vol) : fU(c.units)}</b></div>`).join("");
+  const dts = c => { const m = String(c.date || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? +m[3] * 372 + +m[1] * 31 + +m[2] : 0; }, newest = list => list.slice().sort((a, b) => dts(b) - dts(a));
+  const cl = list => newest(list).map(c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div><div class="s">${esc(c.date)} · ${c.side} side${c.client ? " · " + esc(c.client) : ""}</div></div><b>${kind === "cv" || kind === "mv" ? fM(c.vol) : fU(c.units)}</b></div>`).join("");
   const fD = x => "$" + Math.round(x || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  const nl = list => list.map(c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div><div class="s">${esc(c.date)} · ${c.side} side${c.client ? " · " + esc(c.client) : ""}</div></div><b>${fD(c.net)}</b></div>`).join("");
+  const nl = list => newest(list).map(c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div><div class="s">${esc(c.date)} · ${c.side} side${c.client ? " · " + esc(c.client) : ""}</div></div><b>${fD(c.net)}</b></div>`).join("");
   const SRC = "Source: KOS · All Closed · Lead Agent Net, by closing date";
   if (kind === "net") { const L = p.closed.filter(c => c.net !== undefined); title = "Net commission " + p.year; sub = p.net[0] + " · " + L.length + " closings"; rows = L.length ? nl(L) + `<div class="s" style="padding:10px 0">${SRC}</div>` : `<div class="s" style="padding:12px 0">The deal list is still loading. Close the app, open it again and try in a minute.</div>`; }
   else if (kind === "netall") { const Y = p.ylist || []; title = "Net commission · all years"; sub = p.net[1]; rows = Y.length ? Y.slice().reverse().map(y => `<div class="dr" onclick="showDetail('yr',${y.y})" style="cursor:pointer"><div><div class="tt">${y.y}</div><div class="s">${fU(y.u)} closed · ${fM(y.v)} · ${y.b} buy / ${y.l} list</div></div><b>${fD(y.net)} ›</b></div>`).join("") + `<div class="s" style="padding:10px 0">Tap a year to see its deals. ${SRC}</div>` : `<div class="s" style="padding:12px 0">The yearly numbers are still loading. Close the app, open it again and try in a minute.</div>`; }
@@ -682,7 +685,7 @@ function showTeamList(kind) {
     if (uc) G[!d ? 3 : d.getFullYear() > Y ? 2 : d.getMonth() <= M || d.getFullYear() < Y ? 0 : 1][1].push(c);
     else G[d && d.getMonth() === M && d.getFullYear() === Y ? 0 : 1][1].push(c);
   });
-  G.forEach(g => g[1].sort((x, y) => ((pd(x) || 9e15) - (pd(y) || 9e15))));
+  G.forEach(g => g[1].sort((x, y) => uc ? ((pd(x) || 9e15) - (pd(y) || 9e15)) : ((pd(y) || 0) - (pd(x) || 0))));
   const row = c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div><div class="s">${esc(c.agent || "")}${c.agent ? " · " : ""}${c.stage && uc ? esc(c.stage) + " · " : ""}${c.date ? `<span class="cdate">${uc ? "closing " : ""}${esc(c.date)}</span>` : ""} · ${c.side} side</div></div><b>${n1(U(c))} ${U(c) === 1 ? "side" : "sides"}<br><span class="s">${fM(V(c))}</span></b></div>`;
   const body = G.filter(g => g[1].length).map(g => `<div class="gh" style="border-radius:8px;margin:12px 0 4px">${g[0]}<span class="cnt">${n1(g[1].reduce((a, c) => a + U(c), 0))} sides · ${moneyS(g[1].reduce((a, c) => a + V(c), 0))}</span></div>` + g[1].map(row).join("")).join("");
   wrap(uc ? "Team under contract" : "Team sold " + Y, n1(L.reduce((a, c) => a + U(c), 0)) + " sides · " + fM(L.reduce((a, c) => a + V(c), 0)), body || `<div class="s" style="padding:12px 0">Nothing here yet.</div>`);
@@ -707,7 +710,7 @@ function sheetHTML() {
       ${T("🌅", "Tomorrow", "", "Tomorrow", "tomorrow", sel.urg === "Tomorrow" && !sel.date)}
       ${T("🗓", "Next week", "", "Next week", "next week", sel.urg === "Next week" && !sel.date)}
       ${T("📅", "Pick a date", "", "__date", "", !!sel.date)}</div>
-    ${sel.urg === "Urgent" ? `<div class="tile2 wide on urg" style="margin-top:8px"><span>⚡</span>Urgent · within 1 hour<small><a href="#" onclick="pickUrg('By end of day','today');return false">Change</a></small></div>` : urgAsk ? `<div class="urgask"><b>Urgent means within 1 hour.</b>Your VA drops everything else for this. Is it really that urgent?<div class="r"><button onclick="urgAsk=false;paint()">No, end of day</button><button class="y" onclick="urgAsk=false;pickUrg('Urgent','within 1 hour')">Yes, urgent</button></div></div>` : `<button class="link" style="width:100%;background:none;border:0;margin-top:8px" onclick="urgAsk=true;paint()">Need it sooner? Mark urgent</button>`}
+    ${sel.urg === "Urgent" ? `<div class="tile2 wide on urg" style="margin-top:8px"><span>⚡</span>Urgent · within 1 hour<small><a href="#" onclick="pickUrg('By end of day','today');return false">Change</a></small></div>` : urgAsk ? `<div class="urgask"><b>Urgent means within 1 hour.</b>Your VA drops everything else for this. Is it really that urgent?<div class="r"><button onclick="urgAsk=false;paint()">No, end of day</button><button class="y" onclick="urgAsk=false;pickUrg('Urgent','within 1 hour')">Yes, urgent</button></div></div>` : `<button class="link urgpill" onclick="urgAsk=true;paint()">Need it sooner? Mark urgent</button>`}
     ${sel.date ? `<input type="datetime-local" id="dt" class="dtin" value="${sel.date}" onchange="sel.date=this.value">` : ""}`}
     <button class="btn pri" style="margin-top:14px" onclick="send()">${reply ? "Send reply" : "Send request"}</button>
     <button class="link" style="width:100%;background:none;border:0" onclick="closeSheet()">Cancel</button>
@@ -717,9 +720,32 @@ let sheetText = "";
 function paint() { const m = $("#msg"); if (m) sheetText = m.value; $("#sheet").innerHTML = sheetHTML(); }
 function openSheet() { files = []; sheetText = ""; paint(); const s = $("#sheet"); s.hidden = false; s.onclick = e => { if (e.target === s) closeSheet(); }; }
 function openNew() { replyId = null; urgAsk = false; sel = { type: "Deal", urg: "By end of day", when: "today", date: "", prop: "" }; openSheet(); }
+let todoTab = "todo";
+function setTodoTab(t) { todoTab = t; if (t === "brain" && !SAMPLE.brain) loadBrainList(); render(); }
+async function loadBrainList() { try { const r = await call({ action: "mtgTodos" }); SAMPLE.brain = r && r.ok ? r.todos : { err: true }; } catch (e) { SAMPLE.brain = { err: true }; } if (location.hash === "#/todos") render(); }
+function brainList() {
+  const b = SAMPLE.brain;
+  if (!b) { loadBrainList(); return `<div class="card" style="cursor:default"><div class="t">Loading…</div></div>`; }
+  if (!Array.isArray(b)) return `<div class="card" style="cursor:default"><div class="t">Could not load Brain Dump/Projects</div><div class="s">Close the app and open it again.</div></div>`;
+  return `<div class="sub">${b.length} open items from your Team Meeting list</div>` + (b.length ? b.map(x => `<div class="card todo ${x.over ? "warn" : ""}" style="cursor:default"><div class="row"><div><div class="t">${esc(x.name)}</div>${x.prop ? `<div class="s">${esc(x.prop)}</div>` : ""}</div><span class="pill ${x.over ? "p-wait" : "p-prog"}">${x.over ? "Overdue" : esc(x.status)}</span></div>${x.due ? `<div class="s" style="margin-top:6px">Due ${esc(x.due)}</div>` : ""}</div>`).join("") : `<div class="card" style="cursor:default"><div class="t">Nothing here yet</div></div>`);
+}
+function openNewTodo() {
+  const s = $("#sheet"); stopMic();
+  s.innerHTML = `<div class="panel"><h2>New To-Do</h2><textarea id="tdname" placeholder="What do you need to do?"></textarea>
+    <label class="s" style="display:block;margin:10px 0 4px">Due date (optional)</label><input id="tddue" type="date" style="width:100%;padding:12px;font-size:16px;border:1px solid var(--line);border-radius:10px">
+    <button class="btn pri" style="margin-top:14px" onclick="saveNewTodo()">Save to my To-Do List</button>
+    <button class="link" style="width:100%;background:none;border:0" onclick="closeSheet()">Cancel</button><div class="note" id="tdn"></div></div>`;
+  s.hidden = false; s.onclick = e => { if (e.target === s) closeSheet(); };
+}
+async function saveNewTodo() {
+  const name = ($("#tdname").value || "").trim(), due = $("#tddue").value || ""; if (!name) { $("#tdn").textContent = "Type the to-do first."; return; }
+  try { const r = await call({ action: "newTodo", name, due }); if (r && r.ok) { closeSheet(); SAMPLE.todos = null; loadTodos(); toast("Added to your To-Do List"); return; } } catch (e) { }
+  $("#tdn").textContent = "Saving new to-dos is not turned on yet. Nothing was saved. Your text is still here.";
+}
 function openBrain() {
   const s = $("#sheet"); stopMic(); files = []; sheetText = "";
-  s.innerHTML = `<div class="panel"><h2>Brain dump / To-do</h2><textarea id="msg" placeholder="Type or talk. One thought or many."></textarea>
+  s.innerHTML = `<div class="panel"><h2>Brain Dump/Projects</h2><textarea id="msg" placeholder="Type or talk. One thought or many."></textarea>
+    <label class="s" style="display:block;margin:10px 0 4px">Due date (optional)</label><input id="bddue" type="date" style="width:100%;padding:12px;font-size:16px;border:1px solid var(--line);border-radius:10px">
     <div class="acts"><button class="btn" id="micb" onclick="toggleMic()">🎙 Talk</button></div>
     <button class="btn pri" style="margin-top:14px" onclick="saveBrain()">Add to my list</button>
     <button class="link" style="width:100%;background:none;border:0" onclick="closeSheet()">Cancel</button><div class="note" id="vn"></div></div>`;
@@ -727,7 +753,7 @@ function openBrain() {
 }
 async function saveBrain() {
   const t = ($("#msg").value || "").trim(); if (!t) { $("#vn").textContent = "Type or say something first."; return; }
-  try { const r = await call({ action: "addTodo", text: t }); if (r && r.ok) { closeSheet(); SAMPLE.todos = null; loadTodos(); return; } } catch (e) { }
+  try { const r = await call({ action: "addTodo", text: t, due: ($("#bddue") || {}).value || "" }); if (r && r.ok) { closeSheet(); SAMPLE.todos = null; SAMPLE.brain = null; loadTodos(); return; } } catch (e) { }
   $("#vn").textContent = "Could not save to your list yet. Your text is still here.";
 }
 function openReply(id) { replyId = id !== undefined ? id : decodeURIComponent(location.hash.split("/")[2] || ""); openSheet(); }
