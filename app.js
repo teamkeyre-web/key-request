@@ -87,7 +87,7 @@ function mountGoogle() {
 const noMid = n => String(n || "").replace(/\s+[A-Za-z]\.?(?=\s)/g, "").replace(/\s+/g, " ").trim();
 function staffBar() {
   if (!AUTH.canViewAs) return "";
-  return `<button class="dots" aria-label="View as" onclick="openStaff()">\u22ef</button>`;
+  return `<button class="dots" aria-label="View as" onclick="openStaff()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>`;
 }
 function openStaff() {
   if (!AUTH.canViewAs) return;
@@ -335,7 +335,7 @@ function header(title) {
 const asOfTxt = () => { if (!SAMPLE.asOf) return ""; const p = {}; new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "numeric", minute: "2-digit", hour12: true }).formatToParts(new Date(SAMPLE.asOf)).forEach(x => p[x.type] = x.value); return `Data updated ${p.month}/${p.day}/${p.year} ${p.hour}:${p.minute} ${p.dayPeriod} ET`; };
 const asOfBar = (withDots) => (asOfTxt() || (withDots && AUTH.canViewAs)) ? `<div class="asof${withDots && AUTH.canViewAs ? " withstf" : ""}"><span>${asOfTxt()}</span>${withDots ? staffBar() : ""}</div>` : "";
 const RF_BTN = `<button class="rfh" aria-label="Refresh" onclick="refreshNow()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></button>`;
-const topBtns = () => (AUTH.canViewAs ? `<button class="sob" onclick="signOut()">Sign out</button>` : "") + RF_BTN;
+const topBtns = () => RF_BTN + (AUTH.canViewAs ? `<button class="sob" onclick="signOut()">Sign out</button>` : "");
 const attnLabel = e => e.kind === "birthday" ? "Birthday" : e.years + "-year work anniversary";
 const attnIcon = e => e.kind === "birthday" ? "🎂" : e.milestone ? "🏆" : "🎉";
 const attnRow = e => `<div class="arow"><span class="ae ${e.kind === "birthday" ? "b" : e.milestone ? "m" : "a"}">${attnIcon(e)}</span><span class="at"><b>${esc(e.name)}</b><small>${attnLabel(e)}${e.milestone ? " · milestone" : ""}</small></span><span class="aw ${e.days === 0 ? "td" : ""}">${e.days === 0 ? "TODAY" : e.dow + " " + e.on}</span></div>`;
