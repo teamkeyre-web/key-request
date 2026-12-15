@@ -169,6 +169,9 @@ function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = fal
 /* ---- Goals (stored on this phone/app, not in KOS). Formulas are written out in the chat for review. ---- */
 let goalTab = "me";
 function setGoalTab(t) { goalTab = t; render(); if (t === "agents") loadAgentGoals(); }
+const loadCard = (what, fn) => `<div class="card" style="cursor:default"><div class="t">Loading ${what}…</div><div class="slow"><div class="s">Taking longer than usual. Check your connection.</div><button class="btn" onclick="${fn || "retryLoad()"}">Retry</button></div></div>`;
+const errCard = what => `<div class="card" style="cursor:default"><div class="t">Unable to load ${what}.</div><div class="s">Tap to retry.</div><button class="btn pri" onclick="retryLoad()">Retry</button></div>`;
+function retryLoad() { ["todos", "brain"].forEach(k => { if (SAMPLE[k] && !Array.isArray(SAMPLE[k])) SAMPLE[k] = null; }); ["agentsG", "brokG"].forEach(k => { if (SAMPLE[k] && SAMPLE[k].err) SAMPLE[k] = null; }); render(); }
 async function loadAgentGoals() { try { const r = await call({ action: "agentGoals" }); if (r && r.ok) { SAMPLE.agentsG = { list: r.agents || [], edit: !!r.canEdit }; } else SAMPLE.agentsG = { err: true, list: [] }; } catch (e) { SAMPLE.agentsG = { err: true, list: [] }; } saveSnap(); if (location.hash === "#/goal" || (prodTab === "team" && location.hash === "#/production")) render(); }
 async function editAgentGoal(i) {
   const g = SAMPLE.agentsG; if (!g || !g.edit) return; const a = g.list[i]; if (!a) return;
@@ -186,8 +189,8 @@ async function loadTodos() { try { const r = await call({ action: "todos" }); SA
 async function loadBrok() { try { const r = await call({ action: "brokerage" }); SAMPLE.brokG = r && r.ok ? Object.assign({}, r.brokerage, { at: Date.now() }) : { err: true, list: [] }; } catch (e) { SAMPLE.brokG = { err: true, list: [] }; } saveSnap(); if (prodTab === "brok") render(); }
 function brokProdView() {
   const g = SAMPLE.brokG;
-  if (!g) { loadBrok(); return `<div class="card" style="cursor:default"><div class="t">Loading brokerage production…</div></div>`; }
-  if (g.err) return `<div class="card" style="cursor:default"><div class="t">Could not load brokerage production</div><div class="s">Close the app and open it again.</div></div>`;
+  if (!g) { loadBrok(); return loadCard("brokerage production"); }
+  if (g.err) return errCard("brokerage production");
   const n1 = x => String(Math.round(x * 10) / 10);
   const list = g.list.filter(a => (a.u || 0) > 0 || (a.v || 0) > 0).slice().sort((a, b) => teamSort.k === "name" ? teamSort.dir * String(a.name).localeCompare(String(b.name)) : teamSort.dir * ((a[teamSort.k] || 0) - (b[teamSort.k] || 0)));
   const arr = k => teamSort.k === k ? (teamSort.dir > 0 ? " ▲" : " ▼") : "";
@@ -195,13 +198,14 @@ function brokProdView() {
   const gs = ' style="grid-template-columns:1.6fr .6fr 1fr"';
   const rows = list.map(a => `<div class="trow"${gs}><b>${esc(a.name)}</b><span>${n1(a.u || 0)}</span><span>${moneyS(a.v || 0)}</span></div>`).join("");
   const at = g.updated || "", Y = g.year || new Date().getFullYear();
+  const stale = (() => { const m = at.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m && (Date.now() - new Date(+m[3], +m[1] - 1, +m[2]).getTime()) / 864e5 > 7; })();
   const card = (title, kind, u, v) => `<div class="card pcard" onclick="showTeamList('${kind}')"><div class="gh2">${title}</div><div class="pk"><div class="pbox"><div><div class="pl">Units</div><div class="pv1">${n1(u || 0)}</div></div></div><div class="pbox"><div><div class="pl">Volume</div><div class="pv1">${moneyS(v || 0)}</div></div></div></div><div class="ptap">Tap to see details ›</div></div>`;
-  return card("Brokerage under contract", "brokuc", g.ucUnits, g.ucVolume) + card("Brokerage sold · " + Y, "brok", g.units, g.volume) + `<div class="card" style="padding:8px 12px"><div class="trow thd"${gs}>${hb("name", "Agent")}${hb("u", "Units")}${hb("v", "Volume")}</div>${rows || `<div class="s" style="padding:10px 0">No closed sales yet this year.</div>`}<div class="trow ttot"${gs}><b>Total</b><span>${n1(g.units || 0)}</span><span>${moneyS(g.volume || 0)}</span></div></div><div class="pdisc">Not real-time data.${at ? ` Last updated: ${at}` : ""}<br>Closed sales only, ${Y}.</div>`;
+  return (stale ? `<div class="pwarn">⚠ Brokerage data may be outdated (last updated ${at})</div>` : "") + card("Brokerage under contract", "brokuc", g.ucUnits, g.ucVolume) + card("Brokerage sold · " + Y, "brok", g.units, g.volume) + `<div class="card" style="padding:8px 12px"><div class="trow thd"${gs}>${hb("name", "Agent")}${hb("u", "Units")}${hb("v", "Volume")}</div>${rows || `<div class="s" style="padding:10px 0">No closed sales yet this year.</div>`}<div class="trow ttot"${gs}><b>Total</b><span>${n1(g.units || 0)}</span><span>${moneyS(g.volume || 0)}</span></div></div><div class="pdisc">Not real-time data.${at ? ` Last updated: ${at}` : ""}<br>Closed sales only, ${Y}.</div>`;
 }
 function teamProdView() {
   const g = SAMPLE.agentsG;
-  if (!g) { loadAgentGoals(); return `<div class="card" style="cursor:default"><div class="t">Loading the team…</div></div>`; }
-  if (g.err) return `<div class="card" style="cursor:default"><div class="t">Could not load the team</div><div class="s">Close the app and open it again.</div></div>`;
+  if (!g) { loadAgentGoals(); return loadCard("the team"); }
+  if (g.err) return errCard("the team");
   const list = g.list.filter(a => (a.u || 0) > 0 || (a.v || 0) > 0 || (a.ce || 0) > 0).slice().sort((a, b) => teamSort.k === "name" ? teamSort.dir * String(a.name).localeCompare(String(b.name)) : teamSort.dir * ((a[teamSort.k] || 0) - (b[teamSort.k] || 0)));
   const arr = k => teamSort.k === k ? (teamSort.dir > 0 ? " ▲" : " ▼") : "";
   const hb = (k, l) => `<button class="shd ${teamSort.k === k ? "on" : ""}" onclick="setTeamSort('${k}')">${l}${arr(k)}</button>`;
@@ -217,8 +221,8 @@ function teamProdView() {
 }
 function agentsView() {
   const g = SAMPLE.agentsG;
-  if (!g) { loadAgentGoals(); return `<div class="card" style="cursor:default"><div class="t">Loading agents…</div></div>`; }
-  if (g.err) return `<div class="card" style="cursor:default"><div class="t">Could not load the agents</div><div class="s">Close the app and open it again.</div></div>`;
+  if (!g) { loadAgentGoals(); return loadCard("agents"); }
+  if (g.err) return errCard("the agents");
   const col = (v, x) => v >= x ? "#2e9e5b" : "#c9645a", txt = (v, x) => v >= x ? "#1d7a44" : "#b0453b";
   const bar = (v, x) => `<div class="gbar" style="margin:3px 0"><i style="width:${Math.min(100, v / x * 100)}%;background:${col(v, x)}"></i></div>`;
   const cell = (v, x, fmt) => x ? `<div><div class="s" style="color:${txt(v, x)}">${fmt(v)} of ${fmt(x)}</div>${bar(v, x)}</div>` : `<div><div class="s" style="color:#444">${fmt(v)}</div><div class="s" style="font-size:10px;color:#999">No goal set</div></div>`;
@@ -346,7 +350,7 @@ function plMic() {
   rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.continuous = true;
   const base = $("#plv").value ? $("#plv").value + " " : "";
   rec.onresult = e => { let t = ""; for (const r of e.results) t += r[0].transcript; $("#plv").value = base + t; const m = t.match(/\$?\s?(\d[\d,]*(?:\.\d{1,2})?)\s*(?:dollars?)?/i); if (m && !$("#pla").value) $("#pla").value = m[1].replace(/,/g, ""); };
-  rec.onerror = () => { toast("Could not use the microphone. Please type instead."); stopMic(); };
+  rec.onerror = () => { toast("Unable to use the microphone. Please type instead."); stopMic(); };
   rec.onend = () => stopMic();
   rec.start(); const b = $("#plmic"); b.textContent = "⏹ Stop"; b.classList.add("rec");
 }
@@ -455,10 +459,10 @@ const views = {
   },
   todos() {
     const t = SAMPLE.todos;
-    if (!SAMPLE.prodAll && staffLook()) return header("My to-do list") + `<div class="body"><div class="card" style="cursor:default"><div class="t">Private to each person</div><div class="s">The to-do list shows on their own sign-in, not in View as.</div></div></div>`;
+    if (!SAMPLE.prodAll && staffLook()) return header("My To-Do List") + `<div class="body"><div class="card" style="cursor:default"><div class="t">Private to each person</div><div class="s">The to-do list shows on their own sign-in, not in View as.</div></div></div>`;
     if (!SAMPLE.prodAll) return views.home();
-    if (!t) { loadTodos(); return header("My to-dos") + `<div class="body"><div class="card" style="cursor:default"><div class="t">Loading your to-dos…</div></div></div>`; }
-    if (!Array.isArray(t)) return header("My to-dos") + `<div class="body"><div class="card" style="cursor:default"><div class="t">Could not load your to-dos</div><div class="s">Close the app and open it again.</div></div></div>`;
+    if (!t) { loadTodos(); return header("My To-Do List") + `<div class="body">${loadCard("your to-dos")}</div>`; }
+    if (!Array.isArray(t)) return header("My To-Do List") + `<div class="body">${errCard("your to-dos")}</div>`;
     const tabsH = `<div class="gtabs"><button class="${todoTab === "todo" ? "on" : ""}" onclick="setTodoTab('todo')">My To-Do List</button><button class="${todoTab === "brain" ? "on" : ""}" onclick="setTodoTab('brain')">Brain Dump/Projects</button></div>`;
     if (todoTab === "brain") return header("Brain Dump/Projects") + `<div class="body tdv">${tabsH}<button class="btn pri" onclick="openBrain()">＋ Add to Brain Dump/Projects</button>${brainList()}</div>`;
     const dnum = d => { const m = String(d || "").match(/^(\d{2})\/(\d{2})\/(\d{4})/); return m ? +m[3] * 10000 + +m[1] * 100 + +m[2] : 99999999; };
@@ -475,7 +479,7 @@ const views = {
     if (!t) return views.todos();
     const row = (k, v) => v ? `<div class="row" style="padding:7px 0;border-top:1px solid #eef1f1"><div class="s">${k}</div><div style="text-align:right;font-size:13px">${esc(v)}</div></div>` : "";
     const notes = (t.notes || []).map(n => `<div style="padding:8px 0;border-top:1px solid #eef1f1"><div class="s">${esc(n.by)}${n.at ? " · " + esc(n.at.slice(0, 10)) : ""}</div><div style="font-size:14px;margin-top:2px">${esc(n.text)}</div></div>`).join("");
-    return header("To-do") + `<div class="body"><div class="card" style="cursor:default"><div class="t">${esc(t.name)}</div><div style="margin:8px 0"><span class="pill ${t.over ? "p-wait" : "p-prog"}">${t.over ? "Overdue" : esc(t.status)}</span></div>${row("Due", t.due)}${row("Status", t.status)}${row("Property", t.prop)}${row("Type", t.type)}${row("Phase", t.phase)}${row("Created", t.created)}${row("Created by", t.by)}</div>${notes ? `<div class="card" style="cursor:default"><div class="t">Latest comments</div>${notes}</div>` : ""}<button class="btn" onclick="go('#/todos')">Back to my to-dos</button></div>`;
+    return header("My To-Do List") + `<div class="body"><div class="card" style="cursor:default"><div class="t">${esc(t.name)}</div><div style="margin:8px 0"><span class="pill ${t.over ? "p-wait" : "p-prog"}">${t.over ? "Overdue" : esc(t.status)}</span></div>${row("Due", t.due)}${row("Status", t.status)}${row("Property", t.prop)}${row("Type", t.type)}${row("Phase", t.phase)}${row("Created", t.created)}${row("Created by", t.by)}</div>${notes ? `<div class="card" style="cursor:default"><div class="t">Latest comments</div>${notes}</div>` : ""}<button class="btn" onclick="go('#/todos')">Back to my to-dos</button></div>`;
   },
   requests() {
     const r = SAMPLE.requests;
@@ -604,7 +608,7 @@ const views = {
   goal() {
     const p = SAMPLE.prod;
     if ((!p || !p.closed) && SAMPLE.team) return header("My goal") + `<div class="body">${goalTabs(goalTab === "agents" ? "agents" : "team")}${goalTab === "agents" ? agentsView() : goalBody(teamStats(), true)}</div>`;
-    if (!p || !p.closed) return header("My goal") + `<div class="body"><div class="card" style="cursor:default"><div class="t">Loading your numbers…</div><div class="s">Close the app and open it again if this stays.</div></div></div>`;
+    if (!p || !p.closed) return header("My goal") + `<div class="body">${loadCard("your numbers", "refreshNow()")}</div>`;
     const tabs = SAMPLE.team ? goalTabs(goalTab) : "";
     if (goalTab === "agents" && SAMPLE.team) return header("My goal") + `<div class="body">${tabs}${agentsView()}</div>`;
     if (goalTab === "team" && SAMPLE.team) return header("My goal") + `<div class="body">${tabs}${goalBody(teamStats(), true)}</div>`;
@@ -737,12 +741,19 @@ function openNew() { replyId = null; urgAsk = false; sel = { type: "Deal", urg: 
 let todoTab = "todo";
 function setTodoSort(k) { ls("todosort", k); render(); }
 function setTodoTab(t) { todoTab = t; if (t === "brain" && !SAMPLE.brain) loadBrainList(); render(); }
-async function loadBrainList() { try { const r = await call({ action: "mtgTodos" }); SAMPLE.brain = r && r.ok ? r.todos : { err: true }; } catch (e) { SAMPLE.brain = { err: true }; } if (location.hash === "#/todos") render(); }
+async function loadBrainList() { try { const r = await call({ action: "brainList" }); SAMPLE.brain = r && r.ok ? r.ideas : { err: true }; } catch (e) { SAMPLE.brain = { err: true }; } if (location.hash === "#/todos") render(); }
 function brainList() {
   const b = SAMPLE.brain;
-  if (!b) { loadBrainList(); return `<div class="card" style="cursor:default"><div class="t">Loading…</div></div>`; }
-  if (!Array.isArray(b)) return `<div class="card" style="cursor:default"><div class="t">Could not load Brain Dump/Projects</div><div class="s">Close the app and open it again.</div></div>`;
-  return `<div class="sub">${b.length} open items from your Team Meeting list</div>` + (b.length ? b.map(x => `<div class="card todo ${x.over ? "warn" : ""}" style="cursor:default"><div class="row"><div><div class="t">${esc(x.name)}</div>${x.prop ? `<div class="s">${esc(x.prop)}</div>` : ""}</div><span class="pill ${x.over ? "p-wait" : "p-prog"}">${x.over ? "Overdue" : esc(x.status)}</span></div>${x.due ? `<div class="s" style="margin-top:6px">Due ${esc(x.due)}</div>` : ""}</div>`).join("") : `<div class="card" style="cursor:default"><div class="t">Nothing here yet</div></div>`);
+  if (!b) { loadBrainList(); return loadCard("Brain Dump/Projects"); }
+  if (!Array.isArray(b)) return errCard("Brain Dump/Projects");
+  const dnum = d => { const m = String(d || "").match(/^(\d{2})\/(\d{2})\/(\d{4})/); return m ? +m[3] * 10000 + +m[1] * 100 + +m[2] : 99999999; };
+  const tdn = (() => { const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date()), g = k => +p.find(q => q.type === k).value; return g("year") * 10000 + g("month") * 100 + g("day"); })();
+  const sortK = ls("todosort") === "due" ? "due" : "created";
+  const cr = x => String(x.cat || x.created || "");
+  const ord = b.slice().sort((x, y) => sortK === "due" ? (dnum(x.due) - dnum(y.due)) || cr(y).localeCompare(cr(x)) : cr(y).localeCompare(cr(x)) || (dnum(x.due) - dnum(y.due)));
+  const sortH = `<div class="tsort">Sort by <button class="${sortK === "created" ? "on" : ""}" onclick="setTodoSort('created')">Created date</button><button class="${sortK === "due" ? "on" : ""}" onclick="setTodoSort('due')">Due date</button></div>`;
+  const addd = x => { const m = String(x.created || "").match(/^\d{4}-(\d{2})-(\d{2})/); return m ? m[1] + "/" + m[2] : ""; };
+  return sortH + `<div class="sub">${b.length} open ideas · ${sortK === "due" ? "soonest due first" : "newest first"}</div>` + (b.length ? ord.map(x => { const dn = dnum(x.due), dc = x.over ? "d-over" : dn === tdn ? "d-today" : "d-n"; return `<div class="card todo c-prog ${x.over ? "warn" : ""}" style="cursor:default"><div class="row"><div><div class="t">${esc(x.name)}</div></div><span class="pill st-prog">${esc(x.status || "New")}</span></div><div class="tdm">${x.due ? `<span class="dchip ${dc}">${x.over ? "Overdue · " : dn === tdn ? "Due today · " : "Due "}${esc(x.due.slice(0, 5))}</span>` : `<span></span>`}${addd(x) ? `<span class="s">Added ${addd(x)}</span>` : ""}</div></div>`; }).join("") : `<div class="card" style="cursor:default"><div class="t">Nothing here yet</div></div>`);
 }
 function openNewTodo() {
   const s = $("#sheet"); stopMic();
@@ -768,8 +779,8 @@ function openBrain() {
 }
 async function saveBrain() {
   const t = ($("#msg").value || "").trim(); if (!t) { $("#vn").textContent = "Type or say something first."; return; }
-  try { const r = await call({ action: "addTodo", text: t, due: ($("#bddue") || {}).value || "" }); if (r && r.ok) { closeSheet(); SAMPLE.todos = null; SAMPLE.brain = null; loadTodos(); return; } } catch (e) { }
-  $("#vn").textContent = "Could not save to your list yet. Your text is still here.";
+  try { const r = await call({ action: "addTodo", text: t, due: ($("#bddue") || {}).value || "" }); if (r && r.ok) { closeSheet(); const du = ($("#bddue") || {}).value || "", dd = du ? du.slice(5, 7) + "/" + du.slice(8, 10) + "/" + du.slice(0, 4) : ""; const it = { id: "new" + Date.now(), name: t, status: "New", due: dd, over: false, created: new Date().toISOString().slice(0, 10), cat: new Date().toISOString() }; SAMPLE.brain = Array.isArray(SAMPLE.brain) ? [it].concat(SAMPLE.brain) : [it]; toast("Added to Brain Dump/Projects"); render(); setTimeout(loadBrainList, 9000); return; } } catch (e) { }
+  $("#vn").textContent = "Unable to save right now. Your text is still here. Please try again.";
 }
 function openReply(id) { replyId = id !== undefined ? id : decodeURIComponent(location.hash.split("/")[2] || ""); openSheet(); }
 function pickType(t) { sel.type = t; paint(); }
@@ -785,7 +796,7 @@ function toggleMic() {
   rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.continuous = true;
   const base = $("#msg").value ? $("#msg").value + " " : "";
   rec.onresult = e => { let t = ""; for (const r of e.results) t += r[0].transcript; $("#msg").value = base + t; };
-  rec.onerror = () => { $("#vn").textContent = "Could not use the microphone. Please type instead."; stopMic(); };
+  rec.onerror = () => { $("#vn").textContent = "Unable to use the microphone. Please type instead."; stopMic(); };
   rec.onend = () => stopMic();
   rec.start(); $("#micb").textContent = "⏹ Stop"; $("#micb").classList.add("rec");
 }

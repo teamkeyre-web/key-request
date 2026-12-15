@@ -358,3 +358,7 @@ html,body{overscroll-behavior-y:contain}
 .pv .trow:not(.thd):not(.ttot) span:nth-child(3){color:var(--teal);font-weight:800}
 
 .pv .pdisc{margin:2px 4px 14px;padding:8px 10px;background:#fff7e0;border-radius:10px;font-size:12px;color:#7a5a00;text-align:center}
+
+.slow{visibility:hidden;max-height:0;overflow:hidden;animation:slowin 1ms linear 10s forwards}@keyframes slowin{to{visibility:visible;max-height:200px}}
+.card .btn{margin-top:10px}
+.pv .pwarn{margin:2px 4px 12px;padding:8px 10px;background:#fff7e0;border:1px solid #ecd9a6;border-radius:10px;font-size:12px;font-weight:700;color:#7a5a00;text-align:center}
