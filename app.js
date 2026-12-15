@@ -792,12 +792,13 @@ function showTeamList(kind) {
   const now = new Date(), Y = now.getFullYear(), M = now.getMonth();
   const pd = c => { const m = String(c.date || "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? new Date(+m[3], +m[1] - 1, +m[2]) : null; };
   const eom = k => { const e = new Date(Y, M + k + 1, 0); return "Closing by end of " + MN[e.getMonth()] + " · " + String(e.getMonth() + 1).padStart(2, "0") + "/" + String(e.getDate()).padStart(2, "0") + "/" + e.getFullYear(); };
-  const G = uc ? [[eom(0), []], [eom(1), []], ["Closing later", []], ["No closing date yet", []]] : [["Closed this month · " + MN[M], []], ["Closed earlier this year", []]];
+  const G = uc ? [[eom(0), []], [eom(1), []], ["Closing later", []], ["No closing date yet", []]] : [];
   L.forEach(c => {
     const d = pd(c);
     if (uc) G[!d ? 3 : (d.getFullYear() - Y) * 12 + d.getMonth() - M <= 0 ? 0 : (d.getFullYear() - Y) * 12 + d.getMonth() - M === 1 ? 1 : 2][1].push(c);
-    else G[d && d.getMonth() === M && d.getFullYear() === Y ? 0 : 1][1].push(c);
+    else { const k = d ? d.getFullYear() * 12 + d.getMonth() : -1; let g = G.find(z => z.k === k); if (!g) { g = [d ? "Closed in " + MN[d.getMonth()] + " " + d.getFullYear() + (k === Y * 12 + M ? " · this month" : "") : "No closing date", []]; g.k = k; G.push(g); } g[1].push(c); }
   });
+  if (!uc) G.sort((x, y) => y.k - x.k);
   G.forEach(g => g[1].sort((x, y) => uc ? ((pd(x) || 9e15) - (pd(y) || 9e15)) : ((pd(y) || 0) - (pd(x) || 0))));
   const row = c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div>${c.date ? `<div class="cdl">${uc ? "Closing " : "Closed "}${esc(c.date)}</div>` : ""}<div class="s">${[c.agent ? esc(c.agent) : "", c.stage && uc ? esc(c.stage) : "", c.side + " side"].filter(Boolean).join(" · ")}</div></div><b>${n1(U(c))} ${U(c) === 1 ? "side" : "sides"}<br><span class="s">${fM(V(c))}</span></b></div>`;
   const body = G.filter((g, i) => g[1].length || (uc && i === 0)).map(g => `<div class="gh" style="border-radius:8px;margin:12px 0 4px">${g[0]}<span class="cnt">${n1(g[1].reduce((a, c) => a + U(c), 0))} ${g[1].reduce((a, c) => a + U(c), 0) === 1 ? "side" : "sides"} · ${moneyS(g[1].reduce((a, c) => a + V(c), 0))}</span></div>` + (g[1].length ? g[1].map(row).join("") : `<div class="s" style="padding:8px 0">No deals closing this month.</div>`)).join("");
