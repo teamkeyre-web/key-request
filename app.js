@@ -791,10 +791,11 @@ function showTeamList(kind) {
   const U = c => c.units !== undefined ? c.units : (c.gu !== undefined ? c.gu : 1), V = c => c.vol !== undefined ? c.vol : (c.gv !== undefined ? c.gv : num(c.price));
   const now = new Date(), Y = now.getFullYear(), M = now.getMonth();
   const pd = c => { const m = String(c.date || "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? new Date(+m[3], +m[1] - 1, +m[2]) : null; };
-  const G = uc ? [["Closing by end of " + MN[M] + " · " + String(M+1).padStart(2,"0") + "/" + String(new Date(Y, M + 1, 0).getDate()).padStart(2,"0") + "/" + Y, []], ["Closing by end of year · later in " + Y, []], ["Closing in " + (Y + 1) + " or later", []], ["No closing date yet", []]] : [["Closed this month · " + MN[M], []], ["Closed earlier this year", []]];
+  const eom = k => { const e = new Date(Y, M + k + 1, 0); return "Closing by end of " + MN[e.getMonth()] + " · " + String(e.getMonth() + 1).padStart(2, "0") + "/" + String(e.getDate()).padStart(2, "0") + "/" + e.getFullYear(); };
+  const G = uc ? [[eom(0), []], [eom(1), []], ["Closing later", []], ["No closing date yet", []]] : [["Closed this month · " + MN[M], []], ["Closed earlier this year", []]];
   L.forEach(c => {
     const d = pd(c);
-    if (uc) G[!d ? 3 : d.getFullYear() > Y ? 2 : d.getMonth() <= M || d.getFullYear() < Y ? 0 : 1][1].push(c);
+    if (uc) G[!d ? 3 : (d.getFullYear() - Y) * 12 + d.getMonth() - M <= 0 ? 0 : (d.getFullYear() - Y) * 12 + d.getMonth() - M === 1 ? 1 : 2][1].push(c);
     else G[d && d.getMonth() === M && d.getFullYear() === Y ? 0 : 1][1].push(c);
   });
   G.forEach(g => g[1].sort((x, y) => uc ? ((pd(x) || 9e15) - (pd(y) || 9e15)) : ((pd(y) || 0) - (pd(x) || 0))));
