@@ -189,10 +189,14 @@ function brokProdView() {
   if (!g) { loadBrok(); return `<div class="card" style="cursor:default"><div class="t">Loading brokerage production…</div></div>`; }
   if (g.err) return `<div class="card" style="cursor:default"><div class="t">Could not load brokerage production</div><div class="s">Close the app and open it again.</div></div>`;
   const n1 = x => String(Math.round(x * 10) / 10);
-  const rows = g.list.map(a => `<div class="trow" style="grid-template-columns:1.6fr .6fr 1fr"><b>${esc(a.name)}</b><span>${n1(a.u || 0)}</span><span>${moneyS(a.v || 0)}</span></div>`).join("");
-  const at = g.updated || "";
-  const sum = `<div class="card pcard" onclick="showTeamList('brok')"><div class="gh2">Brokerage sold · ${g.year || new Date().getFullYear()}</div><div class="pk"><div class="pbox"><div><div class="pl">Units</div><div class="pv1">${n1(g.units || 0)}</div></div></div><div class="pbox"><div><div class="pl">Volume</div><div class="pv1">${moneyS(g.volume || 0)}</div></div></div></div><div class="ptap">Tap to see details ›</div></div>`;
-  return sum + `<div class="card" style="padding:8px 12px"><div class="gh2" style="margin-top:2px">Brokerage agents</div><div class="trow thd" style="grid-template-columns:1.6fr .6fr 1fr"><span>Agent</span><span>Units</span><span>Volume</span></div>${rows || `<div class="s" style="padding:10px 0">No closed sales yet this year.</div>`}<div class="trow ttot" style="grid-template-columns:1.6fr .6fr 1fr"><b>Total</b><span>${n1(g.units || 0)}</span><span>${moneyS(g.volume || 0)}</span></div></div><div class="pdisc">Not real-time data.${at ? ` Last updated: ${at}` : ""}<br>Closed sales only, ${g.year || "this year"}.</div>`;
+  const list = g.list.filter(a => (a.u || 0) > 0 || (a.v || 0) > 0).slice().sort((a, b) => teamSort.k === "name" ? teamSort.dir * String(a.name).localeCompare(String(b.name)) : teamSort.dir * ((a[teamSort.k] || 0) - (b[teamSort.k] || 0)));
+  const arr = k => teamSort.k === k ? (teamSort.dir > 0 ? " ▲" : " ▼") : "";
+  const hb = (k, l) => `<button class="shd ${teamSort.k === k ? "on" : ""}" onclick="setTeamSort('${k}')">${l}${arr(k)}</button>`;
+  const gs = ' style="grid-template-columns:1.6fr .6fr 1fr"';
+  const rows = list.map(a => `<div class="trow"${gs}><b>${esc(a.name)}</b><span>${n1(a.u || 0)}</span><span>${moneyS(a.v || 0)}</span></div>`).join("");
+  const at = g.updated || "", Y = g.year || new Date().getFullYear();
+  const card = (title, kind, u, v) => `<div class="card pcard" onclick="showTeamList('${kind}')"><div class="gh2">${title}</div><div class="pk"><div class="pbox"><div><div class="pl">Units</div><div class="pv1">${n1(u || 0)}</div></div></div><div class="pbox"><div><div class="pl">Volume</div><div class="pv1">${moneyS(v || 0)}</div></div></div></div><div class="ptap">Tap to see details ›</div></div>`;
+  return card("Brokerage under contract", "brokuc", g.ucUnits, g.ucVolume) + card("Brokerage sold · " + Y, "brok", g.units, g.volume) + `<div class="card" style="padding:8px 12px"><div class="trow thd"${gs}>${hb("name", "Agent")}${hb("u", "Units")}${hb("v", "Volume")}</div>${rows || `<div class="s" style="padding:10px 0">No closed sales yet this year.</div>`}<div class="trow ttot"${gs}><b>Total</b><span>${n1(g.units || 0)}</span><span>${moneyS(g.volume || 0)}</span></div></div><div class="pdisc">Not real-time data.${at ? ` Last updated: ${at}` : ""}<br>Closed sales only, ${Y}.</div>`;
 }
 function teamProdView() {
   const g = SAMPLE.agentsG;
@@ -679,12 +683,12 @@ function showDetail(kind, i) {
 }
 /* ---- Team under contract / Team sold lists (read-only). Units = Sides, Volume = Volume column (never Sales Price). ---- */
 function showTeamList(kind) {
-  const T = SAMPLE.team || {}, p = SAMPLE.prod || {}, uc = kind === "uc", bk = kind === "brok";
+  const T = SAMPLE.team || {}, p = SAMPLE.prod || {}, uc = kind === "uc" || kind === "brokuc", bk = kind === "brok" || kind === "brokuc";
   // Use a team-wide list from the server if it sends one; otherwise fall back to the deal lists the app already has.
-  let L = bk ? ((SAMPLE.brokG || {}).soldList || null) : uc ? (T.ucList || (p.all ? null : p.ucList) || (SAMPLE.deals || []).filter(x => x.st === "uc" || x.st === "soon")) : (T.soldList || (p.all ? null : p.closed));
+  let L = bk ? ((SAMPLE.brokG || {})[uc ? "ucList" : "soldList"] || null) : uc ? (T.ucList || (p.all ? null : p.ucList) || (SAMPLE.deals || []).filter(x => x.st === "uc" || x.st === "soon")) : (T.soldList || (p.all ? null : p.closed));
   const s = $("#sheet"); s.hidden = false; s.onclick = e => { if (e.target === s) closeSheet(); };
   const wrap = (title, sub, body) => { s.innerHTML = `<div class="panel dpanel"><h2>${esc(title)}</h2><div class="s" style="margin:-6px 0 10px">${esc(sub)}</div><div class="dlist">${body}</div><button class="btn pri" style="margin-top:12px" onclick="closeSheet()">Close</button></div>`; };
-  if (!L) { wrap(uc ? "Team under contract" : bk ? "Brokerage sold" : "Team sold", "", `<div class="s" style="padding:12px 0">The deal list is not available yet. The totals on the card are correct.</div>`); return; }
+  if (!L) { wrap(uc ? (bk ? "Brokerage under contract" : "Team under contract") : bk ? "Brokerage sold" : "Team sold", "", `<div class="s" style="padding:12px 0">The deal list is not available yet. The totals on the card are correct.</div>`); return; }
   const num = x => parseFloat(String(x || "").replace(/[^0-9.]/g, "")) || 0, n1 = x => String(Math.round(x * 10) / 10);
   const U = c => c.units !== undefined ? c.units : (c.gu !== undefined ? c.gu : 1), V = c => c.vol !== undefined ? c.vol : (c.gv !== undefined ? c.gv : num(c.price));
   const now = new Date(), Y = now.getFullYear(), M = now.getMonth();
@@ -698,7 +702,7 @@ function showTeamList(kind) {
   G.forEach(g => g[1].sort((x, y) => uc ? ((pd(x) || 9e15) - (pd(y) || 9e15)) : ((pd(y) || 0) - (pd(x) || 0))));
   const row = c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div>${c.date ? `<div class="cdl">${uc ? "Closing " : "Closed "}${esc(c.date)}</div>` : ""}<div class="s">${[c.agent ? esc(c.agent) : "", c.stage && uc ? esc(c.stage) : "", c.side + " side"].filter(Boolean).join(" · ")}</div></div><b>${n1(U(c))} ${U(c) === 1 ? "side" : "sides"}<br><span class="s">${fM(V(c))}</span></b></div>`;
   const body = G.filter(g => g[1].length).map(g => `<div class="gh" style="border-radius:8px;margin:12px 0 4px">${g[0]}<span class="cnt">${n1(g[1].reduce((a, c) => a + U(c), 0))} sides · ${moneyS(g[1].reduce((a, c) => a + V(c), 0))}</span></div>` + g[1].map(row).join("")).join("");
-  wrap(uc ? "Team under contract" : (bk ? "Brokerage sold " : "Team sold ") + Y, n1(L.reduce((a, c) => a + U(c), 0)) + " sides · " + fM(L.reduce((a, c) => a + V(c), 0)), body || `<div class="s" style="padding:12px 0">Nothing here yet.</div>`);
+  wrap(uc ? (bk ? "Brokerage under contract" : "Team under contract") : (bk ? "Brokerage sold " : "Team sold ") + Y, n1(L.reduce((a, c) => a + U(c), 0)) + " sides · " + fM(L.reduce((a, c) => a + V(c), 0)), body || `<div class="s" style="padding:12px 0">Nothing here yet.</div>`);
 }
 async function doInstall() { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; render(); }
 
