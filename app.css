@@ -389,3 +389,8 @@ html,body{overscroll-behavior-y:contain}
 /* v148: View as overlay floats with space from the top and sides, not flush to the edge */
 .ssheet{padding:calc(env(safe-area-inset-top) + 70px) 14px 0;align-items:flex-start}
 .ssheet .sp{border-radius:18px;padding:16px;box-shadow:0 8px 28px rgba(0,0,0,.28)}
+/* v149: compact pop-up under the eye button */
+.ssheet{padding:0;background:rgba(20,30,32,.18)}
+.ssheet .sp{position:absolute;right:14px;left:auto;width:min(290px,calc(100vw - 28px));padding:14px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.3);transform-origin:top right;animation:stfpop .16s ease-out}
+.ssheet .sclose{display:none}
+@keyframes stfpop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}

@@ -98,6 +98,8 @@ function openStaff() {
   o.addEventListener("click", e => { if (e.target === o || e.target.classList.contains("sclose")) o.remove(); });
   o.querySelector("select").addEventListener("change", async e => { const v = e.target.value; o.querySelector(".sp").innerHTML = '<div class="sl" style="padding:18px 0;text-align:center">Opening\u2026</div>'; try { await setViewAs(v); } finally { o.remove(); } });
   document.body.appendChild(o);
+  const b = document.querySelector(".dots"), sp = o.querySelector(".sp");
+  if (b && sp) { const r = b.getBoundingClientRect(); sp.style.top = Math.round(r.bottom + 8) + "px"; }
 }
 
 const SAMPLE = {
