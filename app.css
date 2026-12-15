@@ -300,6 +300,10 @@ html,body{overscroll-behavior-y:contain}
 
 .asof{font-size:12px;color:rgba(255,255,255,.88);margin-top:8px;font-weight:500}
 .hdr .bar + .asof{text-align:center;margin-top:2px}
+.asof.withstf{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;text-align:left!important;margin-top:10px}
+.asof .stf{display:flex;gap:8px;align-items:center;margin-left:auto;max-width:100%}
+.asof .stf select{min-width:0;max-width:170px;height:36px;padding:0 8px;border-radius:10px;border:0;background:#fff;color:var(--char);font:inherit;font-size:13px}
+.asof .stf button{height:36px;background:none;border:1px solid rgba(255,255,255,.7);color:#fff;border-radius:10px;padding:0 12px;font:inherit;font-size:13px;font-weight:600;white-space:nowrap}
 
 #rfbanner{left:0;right:0;top:0;bottom:0;border:0;border-radius:0;box-shadow:none;padding:24px;background:rgba(20,30,32,.55);display:flex;align-items:center;justify-content:center;z-index:40}
 #rfbanner[hidden]{display:none}
@@ -362,3 +366,5 @@ html,body{overscroll-behavior-y:contain}
 .slow{visibility:hidden;max-height:0;overflow:hidden;animation:slowin 1ms linear 10s forwards}@keyframes slowin{to{visibility:visible;max-height:200px}}
 .card .btn{margin-top:10px}
 .pv .pwarn{margin:2px 4px 12px;padding:8px 10px;background:#fff7e0;border:1px solid #ecd9a6;border-radius:10px;font-size:12px;font-weight:700;color:#7a5a00;text-align:center}
+
+.alink{color:var(--teal);cursor:pointer;-webkit-tap-highlight-color:transparent}.alink:active{opacity:.6}

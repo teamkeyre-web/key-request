@@ -62,6 +62,17 @@ async function enter(token, session, silent) {
   AUTH.busy = false; render();
 }
 async function setViewAs(email) { AUTH.viewAs = email || null; ss("va", email || null); await enter(AUTH.token, AUTH.session); }
+/* Production tables: tap an agent's name to open that agent's dashboard (same as View as). Matches by name against the
+   Agents list from the server; no match = plain text (no guessing). Way back: View as menu, Admin view. */
+const agentIdx = name => { const k = noMid(name).toLowerCase(); return (AUTH.agents || []).findIndex(a => noMid(a.name).toLowerCase() === k); };
+const agentName = name => { const i = AUTH.canViewAs ? agentIdx(name) : -1; return i < 0 ? `<b>${esc(name)}</b>` : `<b class="alink" role="button" tabindex="0" onclick="openAgentDash(${i})">${esc(name)} ›</b>`; };
+async function openAgentDash(i) {
+  const a = (AUTH.agents || [])[i]; if (!a || !a.email) return;
+  const o = document.createElement("div"); o.className = "opening"; o.textContent = "Opening…"; ($('#phone') || document.body).appendChild(o);
+  try { await setViewAs(a.email); history.pushState({ k: ((history.state && history.state.k) || 0) + 1 }, "", location.pathname + location.search + "#/"); render(); window.scrollTo(0, 0); }
+  catch (e) { toast("Could not open. Try again."); }
+  o.remove();
+}
 function loginView() {
   return `<div class="login"><img class="logo" src="logo-line.png" alt="KEY Real Estate"><img class="kos" src="kos-title2.png" alt="KOS Key Operating System"><div class="lbot">
   <p>Sign in with your Team KEY Google account.</p>${AUTH.busy ? `<p class="s">Signing in…</p>` : `<div id="gbtn"></div>`}
@@ -77,7 +88,7 @@ const noMid = n => String(n || "").replace(/\s+[A-Za-z]\.?(?=\s)/g, "").replace(
 function staffBar() {
   if (!AUTH.canViewAs) return "";
   const opts = AUTH.agents.map(a => `<option value="${esc(a.email)}" ${AUTH.viewAs === a.email ? "selected" : ""}>${esc(noMid(a.name))} · ${a.last ? "opened " + esc(a.last) : "not opened yet"}</option>`).join("");
-  return `<div class="staffbar"><span>${AUTH.viewAs ? "Viewing as" : "View as"}</span><select onchange="setViewAs(this.value)"><option value="">Admin view (everything)</option>${opts}</select><button onclick="signOut()">Sign out</button></div>`;
+  return `<div class="stf"><select aria-label="${AUTH.viewAs ? "Viewing as" : "View as"}" onchange="setViewAs(this.value)"><option value="">${AUTH.viewAs ? "Viewing as: Admin view" : "View as: Admin view"}</option>${opts}</select><button onclick="signOut()">Sign out</button></div>`;
 }
 
 const SAMPLE = {
@@ -196,7 +207,7 @@ function brokProdView() {
   const arr = k => teamSort.k === k ? (teamSort.dir > 0 ? " ▲" : " ▼") : "";
   const hb = (k, l) => `<button class="shd ${teamSort.k === k ? "on" : ""}" onclick="setTeamSort('${k}')">${l}${arr(k)}</button>`;
   const gs = ' style="grid-template-columns:1.6fr .6fr 1fr"';
-  const rows = list.map(a => `<div class="trow"${gs}><b>${esc(a.name)}</b><span>${n1(a.u || 0)}</span><span>${moneyS(a.v || 0)}</span></div>`).join("");
+  const rows = list.map(a => `<div class="trow"${gs}>${agentName(a.name)}<span>${n1(a.u || 0)}</span><span>${moneyS(a.v || 0)}</span></div>`).join("");
   const at = g.updated || "", Y = g.year || new Date().getFullYear();
   const stale = (() => { const m = at.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m && (Date.now() - new Date(+m[3], +m[1] - 1, +m[2]).getTime()) / 864e5 > 7; })();
   const card = (title, kind, u, v) => `<div class="card pcard" onclick="showTeamList('${kind}')"><div class="gh2">${title}</div><div class="pk"><div class="pbox"><div><div class="pl">Units</div><div class="pv1">${n1(u || 0)}</div></div></div><div class="pbox"><div><div class="pl">Volume</div><div class="pv1">${moneyS(v || 0)}</div></div></div></div><div class="ptap">Tap to see details ›</div></div>`;
@@ -211,7 +222,7 @@ function teamProdView() {
   const hb = (k, l) => `<button class="shd ${teamSort.k === k ? "on" : ""}" onclick="setTeamSort('${k}')">${l}${arr(k)}</button>`;
   const n1 = x => String(Math.round(x * 10) / 10);
   const ce = g.list.some(a => a.ce !== undefined), gs = ce ? "" : ' style="grid-template-columns:1.6fr .6fr 1fr"';
-  const rows = list.map(a => `<div class="trow"${gs}><b>${esc(a.name)}</b><span>${n1(a.u || 0)}</span><span>${moneyS(a.v || 0)}</span>${ce ? `<span>${moneyS(a.ce || 0)}</span>` : ""}</div>`).join("");
+  const rows = list.map(a => `<div class="trow"${gs}>${agentName(a.name)}<span>${n1(a.u || 0)}</span><span>${moneyS(a.v || 0)}</span>${ce ? `<span>${moneyS(a.ce || 0)}</span>` : ""}</div>`).join("");
   const T = SAMPLE.team, soldU = T ? (T.units || 0) : list.reduce((t, a) => t + (a.u || 0), 0), soldV = T ? (T.volume || 0) : list.reduce((t, a) => t + (a.v || 0), 0);
   const gU = T && T.goalU, gV = T && T.goalV, pc = (x, y) => y ? Math.round(x / y * 100) + "%" : "";
   const ring = (x, y) => { const p = y ? Math.round(x / y * 100) : 0; return `<div class="pring" style="background:conic-gradient(var(--teal) ${Math.min(100, p) * 3.6}deg,#d6e4e3 0)"><b>${p}%</b></div>`; };
@@ -313,7 +324,7 @@ function header(title) {
 }
 
 const asOfTxt = () => { if (!SAMPLE.asOf) return ""; const p = {}; new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "numeric", minute: "2-digit", hour12: true }).formatToParts(new Date(SAMPLE.asOf)).forEach(x => p[x.type] = x.value); return `Data updated ${p.month}/${p.day}/${p.year} ${p.hour}:${p.minute} ${p.dayPeriod} ET`; };
-const asOfBar = () => asOfTxt() ? `<div class="asof">${asOfTxt()}</div>` : "";
+const asOfBar = () => (asOfTxt() || AUTH.canViewAs) ? `<div class="asof${AUTH.canViewAs ? " withstf" : ""}"><span>${asOfTxt()}</span>${staffBar()}</div>` : "";
 const RF_BTN = `<button class="rfh" aria-label="Refresh" onclick="refreshNow()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg><b>Refresh</b></button>`;
 const attnLabel = e => e.kind === "birthday" ? "Birthday" : e.years + "-year work anniversary";
 const attnIcon = e => e.kind === "birthday" ? "🎂" : e.milestone ? "🏆" : "🎉";
@@ -649,7 +660,7 @@ function render() {
   const h = location.hash.replace(/^#\/?/, ""), [name, arg] = h.split("/");
   const v = views[name || "home"] || views.home;
   const keepY = (render.last === location.hash) ? window.scrollY : 0; render.last = location.hash;
-  $("#app").innerHTML = staffBar() + v(arg);
+  $("#app").innerHTML = v(arg);
   if (keepY) window.scrollTo(0, keepY);
 }
 window.addEventListener("hashchange", render);
