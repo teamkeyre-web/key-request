@@ -105,8 +105,11 @@ function staffBar() {
   return `<button class="dots" aria-label="View as" onclick="openStaff()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>`;
 }
 function setAttnTab(k) { window.ATTN_TAB = k; render(); }
-function openStaff() {
+async function openStaff() {
   if (!AUTH.canViewAs) return;
+  if (!(AUTH.agents || []).length) { // the list did not load at sign-in: fetch it now instead of showing Admin view only
+    try { toast("Loading\u2026"); const l = await call({ action: "agents" }); if (l && l.ok) { AUTH.agents = l.agents || []; saveSnap(); } } catch (e) {}
+  }
   const old = document.getElementById("staffsheet"); if (old) old.remove();
   const ini = n => noMid(n).split(" ").filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
   const row = (email, name, ic, on) => `<button type="button" class="srow${on ? " on" : ""}" data-e="${esc(email)}" data-n="${esc(String(name).toLowerCase())}"><span class="sic${ic === "A" ? " g" : ""}">${esc(ic)}</span><span class="snm">${esc(name)}</span>${on ? '<span class="schk">\u2713</span>' : ""}</button>`;
