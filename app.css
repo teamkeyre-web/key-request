@@ -418,3 +418,8 @@ html,body{overscroll-behavior-y:contain}
 .asof.withstf .dots{margin-left:8px;width:34px;height:34px}
 .asof.withstf span:first-child{margin-right:0}
 .bar .sob{background:#3a4145;border:1px solid #3a4145;color:#fff;border-radius:15px}
+/* v154: Needs attention tabs */
+.atabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.atab{flex:1 1 calc(50% - 6px);min-height:40px;padding:0 10px;border-radius:12px;border:1px solid #cdd7d7;background:#fff;color:#343433;font:inherit;font-size:13px;font-weight:600}
+.atab.on{background:#1F8F8D;border-color:#1F8F8D;color:#fff}
+.bar .sob{min-height:30px;height:30px;padding:0 10px;text-align:center;font-size:12px}

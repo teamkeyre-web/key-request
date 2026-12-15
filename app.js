@@ -89,6 +89,7 @@ function staffBar() {
   if (!AUTH.canViewAs) return "";
   return `<button class="dots" aria-label="View as" onclick="openStaff()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>`;
 }
+function setAttnTab(k) { window.ATTN_TAB = k; render(); }
 function openStaff() {
   if (!AUTH.canViewAs) return;
   const old = document.getElementById("staffsheet"); if (old) old.remove();
@@ -346,7 +347,7 @@ const SO_BTN = `<button class="sob" onclick="signOut()">Sign out</button>`;
 const topBtns = () => RF_BTN + (AUTH.canViewAs ? `<button class="sob" onclick="signOut()">Sign out</button>` : "");
 const attnLabel = e => e.kind === "birthday" ? "Birthday" : e.years + "-year work anniversary";
 const attnIcon = e => e.kind === "birthday" ? "🎂" : e.milestone ? "🏆" : "🎉";
-const attnRow = e => `<div class="arow"><span class="ae ${e.kind === "birthday" ? "b" : e.milestone ? "m" : "a"}">${attnIcon(e)}</span><span class="at"><b>${esc(e.name)}</b><small>${attnLabel(e)}${e.milestone ? " · milestone" : ""}</small></span><span class="aw ${e.days === 0 ? "td" : ""}">${e.days === 0 ? "TODAY" : e.dow + " " + e.on}</span></div>`;
+const attnRow = e => `<div class="arow"><span class="ae ${e.kind === "birthday" ? "b" : e.milestone ? "m" : "a"}">${attnIcon(e)}</span><span class="at"><b>${esc(e.name)}</b><small>${attnLabel(e)}${e.milestone ? " · milestone" : ""}</small></span><span class="aw ${e.days === 0 ? "td" : ""}">${e.days === 0 ? "TODAY" : e.days === -1 ? "YESTERDAY" : e.dow + " " + e.on}</span></div>`;
 const attnUp = () => (SAMPLE.attn ? SAMPLE.attn.upcoming : []);
 function attnCard() {
   const a = SAMPLE.attn, up = attnUp(), n = a.today.length;
@@ -541,9 +542,13 @@ const views = {
   },
   attention() {
     const a = SAMPLE.attn; if (!isAdminHome() || !a) return views.home();
-    const row = attnRow, upc = attnUp();
-    return header("Needs attention") + `<div class="body"><div class="asec">Today</div><div class="acard">${a.today.length ? a.today.map(row).join("") : `<div class="s" style="padding:10px 0">Nothing today.</div>`}</div>
-      <div class="asec">Coming up (next 30 days)</div><div class="acard">${upc.length ? upc.map(row).join("") : `<div class="s" style="padding:10px 0">Nothing coming up.</div>`}</div></div>`;
+    const upc = attnUp(), past = a.past || null, tab = window.ATTN_TAB || "today";
+    const lists = { today: [a.today, "Today"], up: [upc, "Coming up (next 30 days)"], p7: [past ? past.filter(e => e.days >= -7) : null, "Past 7 days"], p30: [past, "Past 30 days"] };
+    const cur = lists[tab] || lists.today, items = cur[0];
+    const tb = (k, t) => `<button class="atab${tab === k ? " on" : ""}" onclick="setAttnTab('${k}')">${t}</button>`;
+    const empty = items === null ? "Past days are not loaded yet. Tap Refresh at the top." : tab === "today" ? "Nothing today." : tab === "up" ? "Nothing coming up." : "Nothing in this period.";
+    return header("Needs attention") + `<div class="body"><div class="atabs">${tb("today", "Today")}${tb("up", "Next 30 days")}${tb("p7", "Past 7 days")}${tb("p30", "Past 30 days")}</div>
+      <div class="asec">${cur[1]}</div><div class="acard">${items && items.length ? items.map(attnRow).join("") : `<div class="s" style="padding:10px 0">${empty}</div>`}</div></div>`;
   },
   waiting() {
     const r = SAMPLE.requests.filter(x => x.status === "wait"), all = SAMPLE.requests.length;
