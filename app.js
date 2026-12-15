@@ -87,8 +87,17 @@ function mountGoogle() {
 const noMid = n => String(n || "").replace(/\s+[A-Za-z]\.?(?=\s)/g, "").replace(/\s+/g, " ").trim();
 function staffBar() {
   if (!AUTH.canViewAs) return "";
-  const opts = AUTH.agents.map(a => `<option value="${esc(a.email)}" ${AUTH.viewAs === a.email ? "selected" : ""}>${esc(noMid(a.name))} · ${a.last ? "opened " + esc(a.last) : "not opened yet"}</option>`).join("");
-  return `<div class="stf"><select aria-label="${AUTH.viewAs ? "Viewing as" : "View as"}" onchange="setViewAs(this.value)"><option value="">${AUTH.viewAs ? "Viewing as: Admin view" : "View as: Admin view"}</option>${opts}</select><button onclick="signOut()">Sign out</button></div>`;
+  return `<button class="dots" aria-label="View as" onclick="openStaff()">\u22ef</button>`;
+}
+function openStaff() {
+  if (!AUTH.canViewAs) return;
+  const old = document.getElementById("staffsheet"); if (old) old.remove();
+  const opts = AUTH.agents.map(a => `<option value="${esc(a.email)}" ${AUTH.viewAs === a.email ? "selected" : ""}>${esc(noMid(a.name))} \u00b7 ${a.last ? "opened " + esc(a.last) : "not opened yet"}</option>`).join("");
+  const o = document.createElement("div"); o.id = "staffsheet"; o.className = "ssheet";
+  o.innerHTML = `<div class="sp"><div class="sl">${AUTH.viewAs ? "VIEWING AS" : "VIEW AS"}</div><select id="stfsel"><option value="">Admin view (everything)</option>${opts}</select><button class="sclose" type="button">Close</button></div>`;
+  o.addEventListener("click", e => { if (e.target === o || e.target.classList.contains("sclose")) o.remove(); });
+  o.querySelector("select").addEventListener("change", async e => { const v = e.target.value; o.querySelector(".sp").innerHTML = '<div class="sl" style="padding:18px 0;text-align:center">Opening\u2026</div>'; try { await setViewAs(v); } finally { o.remove(); } });
+  document.body.appendChild(o);
 }
 
 const SAMPLE = {
@@ -320,12 +329,13 @@ function go(h) { // immediate "Opening…" feedback so a tap always feels regist
 }
 
 function header(title) {
-  return `<div class="hdr"><div class="bar"><button aria-label="Back" onclick="goBack()"><i>‹</i><u>Back</u></button><span>${title}</span><span class="rgrp">${RF_BTN}</span></div>${asOfBar()}</div>`;
+  return `<div class="hdr"><div class="bar"><button aria-label="Back" onclick="goBack()"><i>‹</i><u>Back</u></button><span>${title}</span><span class="rgrp">${topBtns()}</span></div>${asOfBar(true)}</div>`;
 }
 
 const asOfTxt = () => { if (!SAMPLE.asOf) return ""; const p = {}; new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "numeric", minute: "2-digit", hour12: true }).formatToParts(new Date(SAMPLE.asOf)).forEach(x => p[x.type] = x.value); return `Data updated ${p.month}/${p.day}/${p.year} ${p.hour}:${p.minute} ${p.dayPeriod} ET`; };
-const asOfBar = () => (asOfTxt() || AUTH.canViewAs) ? `<div class="asof${AUTH.canViewAs ? " withstf" : ""}"><span>${asOfTxt()}</span>${staffBar()}</div>` : "";
-const RF_BTN = `<button class="rfh" aria-label="Refresh" onclick="refreshNow()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg><b>Refresh</b></button>`;
+const asOfBar = (withDots) => (asOfTxt() || (withDots && AUTH.canViewAs)) ? `<div class="asof${withDots && AUTH.canViewAs ? " withstf" : ""}"><span>${asOfTxt()}</span>${withDots ? staffBar() : ""}</div>` : "";
+const RF_BTN = `<button class="rfh" aria-label="Refresh" onclick="refreshNow()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></button>`;
+const topBtns = () => (AUTH.canViewAs ? `<button class="sob" onclick="signOut()">Sign out</button>` : "") + RF_BTN;
 const attnLabel = e => e.kind === "birthday" ? "Birthday" : e.years + "-year work anniversary";
 const attnIcon = e => e.kind === "birthday" ? "🎂" : e.milestone ? "🏆" : "🎉";
 const attnRow = e => `<div class="arow"><span class="ae ${e.kind === "birthday" ? "b" : e.milestone ? "m" : "a"}">${attnIcon(e)}</span><span class="at"><b>${esc(e.name)}</b><small>${attnLabel(e)}${e.milestone ? " · milestone" : ""}</small></span><span class="aw ${e.days === 0 ? "td" : ""}">${e.days === 0 ? "TODAY" : e.dow + " " + e.on}</span></div>`;
@@ -449,8 +459,8 @@ const views = {
       ${deferredInstall ? `<button class="btn pri" onclick="doInstall()">Install KEY Request</button>`
         : `<div class="s" style="margin-top:6px">iPhone: tap the Share button, then "Add to Home Screen".<br>Android: open the browser menu, then "Install app".</div>`}</div>`;
     return `<div class="demo">Signed in as ${esc(AUTH.name)}. ${SAMPLE.vaLive ? "My deals, My production and VA schedule are live. Requests are still SAMPLE." : "My deals and My production are live. Requests and VA schedule are still SAMPLE."}</div>
-    <div class="hdr home">${RF_BTN}<img class="logow" src="logo-white.png" alt="KEY Real Estate">
-      <div class="greet">${av(d.agent.full || d.agent.name, "")}<span>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${esc(d.agent.name)}</span></div>${asOfBar()}</div>
+    <div class="hdr home"><span class="rtop">${topBtns()}</span><img class="logow" src="logo-white.png" alt="KEY Real Estate">
+      <div class="greet">${av(d.agent.full || d.agent.name, "")}<span>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${esc(d.agent.name)}</span>${staffBar()}</div>${asOfBar()}</div>
     <div class="body">
       ${waiting ? `<button class="alertbar" onclick="go('#/waiting')"><span class="ab">${waiting}</span><span><b>${waiting === 1 ? "A VA is waiting on you" : waiting + " requests waiting on you"}</b><small>Tap to answer</small></span><span class="chev">›</span></button>` : ""}
       ${staffLook() ? `<div class="splitrow"><button class="sbtn s-req" onclick="openNew()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14 21 3"/><path d="M21 3l-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1z"/></svg><b>${/^alan\b/i.test(String(AUTH.name||"")) ? "New request" : "Send request to KOS"}</b><small>${/^alan\b/i.test(String(AUTH.name||"")) ? "Voice, type, or attach" : "Talk, type, or attach"}</small></button><button class="sbtn s-brain" onclick="openBrain()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/></svg><b>Brain Dump/Projects</b><small>Add an idea or project</small></button></div>` : `<button class="newbtn" onclick="openNew()"><span class="mic">🎙</span><span><b>New request</b><span>Talk, type, or attach</span></span></button>`}
