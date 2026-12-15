@@ -462,3 +462,8 @@ html,body{overscroll-behavior-y:contain}
 .hdr.home .gbtn2 .dots{margin:0;width:34px;height:34px}
 .hdr.home .hbot .upd{max-width:none}
 .hdr.home .hbot{margin-top:12px}
+
+/* v159 Home header: Refresh (left) + Sign out (right) at the top; eye at the bottom right beside Data updated */
+.hdr.home .rtop{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;display:flex;align-items:center;gap:8px;z-index:2}
+.hdr.home .rtop .rfh{position:static;width:34px;height:34px;min-width:34px;margin:0}
+.hdr.home .hbot .hbtn .dots{margin:0;width:34px;height:34px}
