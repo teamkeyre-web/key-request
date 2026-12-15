@@ -423,3 +423,35 @@ html,body{overscroll-behavior-y:contain}
 .atab{flex:1 1 calc(50% - 6px);min-height:40px;padding:0 10px;border-radius:12px;border:1px solid #cdd7d7;background:#fff;color:#343433;font:inherit;font-size:13px;font-weight:600}
 .atab.on{background:#1F8F8D;border-color:#1F8F8D;color:#fff}
 .bar .sob{min-height:30px;height:30px;padding:0 10px;text-align:center;font-size:12px}
+
+/* v156 email greeting: small look, 44px tap area */
+.arow .amail{width:44px;height:44px;min-height:44px;margin:-6px 0 -6px auto;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center;flex:none;color:#1f8f8d}
+.arow .amail span{position:relative;width:28px;height:28px;border-radius:50%;border:1.5px solid #1f8f8d;background:#fff;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center}
+.arow .amail+.aw{margin-left:0}
+.arow .amail.sent span{background:#1f8f8d;color:#fff}
+.arow .amail i{position:absolute;right:-5px;top:-5px;width:13px;height:13px;border-radius:50%;background:#fff;color:#1f8f8d;border:1.5px solid #1f8f8d;font-style:normal;font-size:8px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.gsent{color:#146b69;font-weight:700}
+#greetsheet .gp{width:100%;max-width:300px;max-height:92vh;overflow:auto;padding:12px;text-align:left}
+#greetsheet .gtop{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}#greetsheet .gtop b{font-size:14px;color:#333}
+#greetsheet .gx{border:0;background:none;font-size:16px;color:#777;min-height:44px;min-width:44px;padding:0}
+#greetsheet .gl{display:block;font-size:10px;font-weight:700;color:#6b6b6b;text-transform:uppercase;margin:8px 0 3px}
+#greetsheet .gin{width:100%;border:1px solid #cfd6d6;border-radius:9px;padding:8px 9px;font:inherit;font-size:13px;background:#fff;box-sizing:border-box}
+#greetsheet .gta{height:78px;resize:none}
+#greetsheet .gprev{border:1px dashed #1f8f8d;border-radius:9px;padding:8px;background:#f6fbfb;font-size:12px;line-height:1.4;color:#333}
+#greetsheet .gph{color:#999}
+#greetsheet .gnote{background:#e4f3f2;color:#146b69;border-radius:8px;padding:5px 7px;font-size:11px;margin-top:4px}
+#greetsheet .gerr{color:#b0453b;font-size:12px;margin-top:6px}
+#greetsheet .gbtns{display:flex;gap:8px;margin-top:10px}
+#greetsheet .gb{flex:1;border-radius:9px;padding:10px;font:inherit;font-size:14px;font-weight:700;border:1px solid #cfd6d6;background:#fff;color:#333;min-height:44px}
+#greetsheet .gb.p{background:#1f8f8d;border-color:#1f8f8d;color:#fff}#greetsheet .gb:disabled{opacity:.6}
+
+/* v157 Home header: only the logo at the top; greeting, date and buttons sit at the bottom */
+.hdr.home .greet{margin-top:18px;align-items:center}
+.hdr.home .gtx small{display:block;font-size:14px;font-weight:500;opacity:.92}
+.hdr.home .gtx b{display:block;font-size:21px;font-weight:700;margin-top:1px}
+.hdr.home .hbot{display:flex;align-items:center;gap:8px;margin-top:14px}
+.hdr.home .hbot .upd{font-size:11px;color:rgba(255,255,255,.88);font-weight:500;margin-right:auto;line-height:1.25;max-width:42%}
+.hdr.home .hbot .hbtn{display:flex;align-items:center;gap:6px;flex:none}
+.hdr.home .hbot .rfh{position:static;width:34px;height:34px;min-width:34px;margin:0}
+.hdr.home .hbot .dots{margin:0;width:34px;height:34px}
+.hdr.home .hbot .sob{height:30px;min-height:30px}

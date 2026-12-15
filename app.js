@@ -362,7 +362,44 @@ const SO_BTN = `<button class="sob" onclick="signOut()">Sign out</button>`;
 const topBtns = () => RF_BTN + (AUTH.canViewAs ? `<button class="sob" onclick="signOut()">Sign out</button>` : "");
 const attnLabel = e => e.kind === "birthday" ? "Birthday" : e.years + "-year work anniversary";
 const attnIcon = e => e.kind === "birthday" ? "🎂" : e.milestone ? "🏆" : "🎉";
-const attnRow = e => `<div class="arow"><span class="ae ${e.kind === "birthday" ? "b" : e.milestone ? "m" : "a"}">${attnIcon(e)}</span><span class="at"><b>${esc(e.name)}</b><small>${attnLabel(e)}${e.milestone ? " · milestone" : ""}</small></span><span class="aw ${e.days === 0 ? "td" : ""}">${e.days === 0 ? "TODAY" : e.days === -1 ? "YESTERDAY" : e.dow + " " + e.on}</span></div>`;
+const gKey = e => [e.name, e.kind, e.on].join("|");
+const GSENT = (() => { try { return JSON.parse(localStorage.getItem("gsent") || "{}"); } catch (x) { return {}; } })();
+const gSent = e => e.sent || GSENT[gKey(e) + "|" + new Date().getFullYear()];
+const GREET_ON = false; /* flip to true after the server can send email */
+const gBtn = e => !GREET_ON || !AUTH.canViewAs ? "" : gSent(e)
+  ? `<button class="amail sent" aria-label="Email sent" onclick="event.stopPropagation();openGreet('${esc(gKey(e)).replace(/'/g, "&#39;")}')"><span>&#9993;<i>&#10003;</i></span></button>`
+  : `<button class="amail" aria-label="Send email" onclick="event.stopPropagation();openGreet('${esc(gKey(e)).replace(/'/g, "&#39;")}')"><span>&#9993;</span></button>`;
+const attnRow = e => `<div class="arow"><span class="ae ${e.kind === "birthday" ? "b" : e.milestone ? "m" : "a"}">${attnIcon(e)}</span><span class="at"><b>${esc(e.name)}</b><small>${attnLabel(e)}${e.milestone ? " · milestone" : ""}${gSent(e) ? ` · <span class="gsent">Email sent</span>` : ""}</small></span>${gBtn(e)}<span class="aw ${e.days === 0 ? "td" : ""}">${e.days === 0 ? "TODAY" : e.days === -1 ? "YESTERDAY" : e.dow + " " + e.on}</span></div>`;
+const gFind = k => { const a = SAMPLE.attn || {}; return [].concat(a.today || [], a.upcoming || [], a.past || []).find(e => gKey(e) === k); };
+function openGreet(k) {
+  const e = gFind(k); if (!e) return;
+  const first = String(e.name).split(" ")[0], subj = e.kind === "birthday" ? `Happy Birthday, ${first}!` : `Happy Work Anniversary, ${first}!`;
+  const old = document.getElementById("greetsheet"); if (old) old.remove();
+  const d = document.createElement("div"); d.id = "greetsheet"; d.className = "ssheet";
+  d.innerHTML = `<div class="sp gp"><div class="gtop"><b>Email ${esc(first)}</b><button class="gx" aria-label="Close">&#10005;</button></div>
+    ${gSent(e) ? `<div class="gnote">An email was already sent to ${esc(first)}. You can send another.</div>` : ""}
+    <label class="gl">Subject</label><input class="gin" id="gsub" value="${esc(subj)}">
+    <label class="gl">Your message</label><textarea class="gin gta" id="gmsg" placeholder="Type your personal message here"></textarea>
+    <label class="gl">Preview</label><div class="gprev" id="gprev"></div>
+    <div class="gerr" id="gerr"></div>
+    <div class="gbtns"><button class="gb" id="gcan">Cancel</button><button class="gb p" id="gsend">Send</button></div></div>`;
+  document.body.appendChild(d);
+  const sub = d.querySelector("#gsub"), msg = d.querySelector("#gmsg"), pv = d.querySelector("#gprev"), err = d.querySelector("#gerr"), snd = d.querySelector("#gsend");
+  const upd = () => { pv.innerHTML = `<b>To: ${esc(e.name)}</b><br><b>${esc(sub.value)}</b><br><br>Hi ${esc(first)},<br><br>${msg.value.trim() ? esc(msg.value).replace(/\n/g, "<br>") : `<span class="gph">Your message will show here</span>`}`; };
+  const close = () => d.remove();
+  sub.oninput = msg.oninput = upd; upd();
+  d.onclick = ev => { if (ev.target === d) close(); };
+  d.querySelector(".gx").onclick = d.querySelector("#gcan").onclick = close;
+  snd.onclick = async () => {
+    err.textContent = ""; if (!msg.value.trim()) { err.textContent = "Please type your message first."; return; }
+    snd.disabled = true; snd.textContent = "Sending…";
+    try {
+      const r = await call({ action: "greet", name: e.name, kind: e.kind, on: e.on, subject: sub.value.trim(), message: msg.value.trim() });
+      if (r && r.ok) { e.sent = r.sentAt || new Date().toISOString(); GSENT[gKey(e) + "|" + new Date().getFullYear()] = e.sent; try { localStorage.setItem("gsent", JSON.stringify(GSENT)); } catch (x) {} close(); render(); }
+      else { err.textContent = r && r.error === "NO_EMAIL" ? "No email address on file for " + first + "." : r && r.error === "NO_ACCESS" ? "You don't have access to send this." : "Could not send. Please try again."; snd.disabled = false; snd.textContent = "Send"; }
+    } catch (x) { err.textContent = "Could not send. Please try again."; snd.disabled = false; snd.textContent = "Send"; }
+  };
+}
 const attnUp = () => (SAMPLE.attn ? SAMPLE.attn.upcoming : []);
 function attnCard() {
   const a = SAMPLE.attn, up = attnUp(), n = a.today.length;
@@ -482,8 +519,9 @@ const views = {
     const inst = standalone() ? "" : `<div class="install"><b>Install this app</b><div class="s">Put KEY Request on your phone like a normal app.</div>
       ${deferredInstall ? `<button class="btn pri" onclick="doInstall()">Install KEY Request</button>`
         : `<div class="s" style="margin-top:6px">iPhone: tap the Share button, then "Add to Home Screen".<br>Android: open the browser menu, then "Install app".</div>`}</div>`;
-    return `    <div class="hdr home"><span class="rtop">${topBtns()}</span><img class="logow" src="logo-white.png" alt="KEY Real Estate">
-      <div class="greet">${av(d.agent.full || d.agent.name, "")}<span>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${esc(d.agent.name)}</span>${staffBar()}</div>${asOfBar()}</div>
+    return `    <div class="hdr home"><img class="logow" src="logo-white.png" alt="KEY Real Estate">
+      <div class="greet">${av(d.agent.full || d.agent.name, "")}<span class="gtx"><small>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"},</small><b>${esc(d.agent.name)}</b></span></div>
+      <div class="hbot"><span class="upd">${asOfTxt()}</span><span class="hbtn">${RF_BTN}${staffBar()}${AUTH.canViewAs ? SO_BTN : ""}</span></div></div>
     <div class="body">
       ${waiting ? `<button class="alertbar" onclick="go('#/waiting')"><span class="ab">${waiting}</span><span><b>${waiting === 1 ? "A VA is waiting on you" : waiting + " requests waiting on you"}</b><small>Tap to answer</small></span><span class="chev">›</span></button>` : ""}
       ${staffLook() ? `<div class="splitrow"><button class="sbtn s-req" onclick="openNew()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14 21 3"/><path d="M21 3l-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1z"/></svg><b>${/^alan\b/i.test(String(AUTH.name||"")) ? "New request" : "Send request to KOS"}</b><small>${/^alan\b/i.test(String(AUTH.name||"")) ? "Voice, type, or attach" : "Talk, type, or attach"}</small></button><button class="sbtn s-brain" onclick="openBrain()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/></svg><b>Brain Dump/Projects</b><small>Add an idea or project</small></button></div>` : `<button class="newbtn" onclick="openNew()"><span class="mic">🎙</span><span><b>New request</b><span>Talk, type, or attach</span></span></button>`}
@@ -581,7 +619,7 @@ const views = {
       <div class="by">${x.va ? av(x.va, "sm") + `<span>Handled by ${esc(x.va)}${(x.hist || []).find(h => /picked it up/.test(h[1])) ? " · picked up " + fmtET((x.hist.find(h => /picked it up/.test(h[1])))[0]) : ""}</span>` : `<span>Waiting for a VA to pick it up</span>`}</div>
       ${x.meta ? `<div class="s" style="margin-top:8px">${esc(x.meta)}</div>` : ""}${x.upd ? `<p>${esc(x.upd)}</p>` : ""}${x.waitSince ? `<div class="waitline ${waitHrs(x.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(x.va)} has waited ${ago(x.waitSince)} for your answer</div>` : ""}${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}${x.info ? `<div class="s" style="margin-top:10px;color:var(--teal);font-weight:600">Tap to open your original email ›</div>` : ""}</div>
       ${x.status === "wait" ? `<button class="btn pri" onclick="openReply()">Reply to ${esc(x.va || "the team")}</button>` : ""}
-      ${x.hist && x.hist.length ? `<div class="grp"><div class="gh">History <span style="font-weight:400;font-size:12px;opacity:.85">· tap to open the email</span></div>${histList(x)}</div>` : ""}
+      ${x.hist && x.hist.length ? `<div class="grp"><div class="gtop">History <span style="font-weight:400;font-size:12px;opacity:.85">· tap to open the email</span></div>${histList(x)}</div>` : ""}
       <p class="note">Replies will go to the request card in KOS and an email copy to the team inbox (when connected).</p></div>`;
   },
   deals() {
@@ -607,12 +645,12 @@ const views = {
         <div class="kv"><span>Side</span><b>${x.side}</b></div><div class="kv"><span>Property stage</span><b>${esc(x.stage)}</b></div></div>
       ${w ? `<div class="card warn" style="cursor:default"><div class="waitline ${waitHrs(w.waitSince) >= 2 ? "hot" : ""}" style="margin:0 0 6px">⏱ ${esc(w.va)} has waited ${ago(w.waitSince)} for your answer</div>
         <div class="t">${esc(w.title)}</div><div class="ask">${esc(w.ask)}</div><button class="btn pri" style="margin-top:10px" onclick="openReply('${w.id}')">Reply to ${esc(w.va)}</button></div>` : ""}
-      ${x.groups.map(g => { const rows = g[1].filter(r => r[1]); return rows.length ? `<div class="grp"><div class="gh">${g[0]}</div>${rows.map(r => `<div class="kv"><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join("")}</div>` : ""; }).join("")}
-      <div class="grp"><div class="gh">Pending tasks <span class="cnt">${x.tasks.length}</span></div>
+      ${x.groups.map(g => { const rows = g[1].filter(r => r[1]); return rows.length ? `<div class="grp"><div class="gtop">${g[0]}</div>${rows.map(r => `<div class="kv"><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join("")}</div>` : ""; }).join("")}
+      <div class="grp"><div class="gtop">Pending tasks <span class="cnt">${x.tasks.length}</span></div>
         ${x.tasks.map(t => { const od = new Date(t[1]) < new Date(new Date().toDateString()); return `<div class="task"><span class="bx"></span><div><div class="tt">${esc(t[0])}</div><div class="s">Due ${t[1]}${od ? ' · <b style="color:var(--red)">Overdue</b>' : ""} · ${av(t[2], "xs")} ${esc(t[2])}</div></div></div>`; }).join("")}</div>
-      <div class="grp"><div class="gh">Requests for this property <span class="cnt">${reqs.length}</span></div>
+      <div class="grp"><div class="gtop">Requests for this property <span class="cnt">${reqs.length}</span></div>
         ${reqs.length ? reqs.map(r => `<button class="task rq" onclick="go('#/request/${r.id}')"><div style="flex:1"><div class="tt">${esc(r.title)}</div><div class="s">${esc(r.va ? "Handled by " + r.va : "Waiting for a VA")}</div></div><span class="pill ${pill[r.status][0]}">${pill[r.status][1]}</span></button>`).join("") : `<div class="s" style="padding:8px 0">No requests yet.</div>`}</div>
-      <div class="grp"><div class="gh">Updates</div>
+      <div class="grp"><div class="gtop">Updates</div>
         ${x.act.map(a => `<div class="task"><span class="dotl"></span><div><div class="tt">${esc(a[2])}</div><div class="s">${a[0]} · ${esc(a[1])}</div></div></div>`).join("")}</div></div>`;
   },
   production() {
@@ -758,7 +796,7 @@ function showTeamList(kind) {
   });
   G.forEach(g => g[1].sort((x, y) => uc ? ((pd(x) || 9e15) - (pd(y) || 9e15)) : ((pd(y) || 0) - (pd(x) || 0))));
   const row = c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div>${c.date ? `<div class="cdl">${uc ? "Closing " : "Closed "}${esc(c.date)}</div>` : ""}<div class="s">${[c.agent ? esc(c.agent) : "", c.stage && uc ? esc(c.stage) : "", c.side + " side"].filter(Boolean).join(" · ")}</div></div><b>${n1(U(c))} ${U(c) === 1 ? "side" : "sides"}<br><span class="s">${fM(V(c))}</span></b></div>`;
-  const body = G.filter(g => g[1].length).map(g => `<div class="gh" style="border-radius:8px;margin:12px 0 4px">${g[0]}<span class="cnt">${n1(g[1].reduce((a, c) => a + U(c), 0))} sides · ${moneyS(g[1].reduce((a, c) => a + V(c), 0))}</span></div>` + g[1].map(row).join("")).join("");
+  const body = G.filter(g => g[1].length).map(g => `<div class="gtop" style="border-radius:8px;margin:12px 0 4px">${g[0]}<span class="cnt">${n1(g[1].reduce((a, c) => a + U(c), 0))} sides · ${moneyS(g[1].reduce((a, c) => a + V(c), 0))}</span></div>` + g[1].map(row).join("")).join("");
   wrap(uc ? (bk ? "Brokerage under contract" : "Team under contract") : (bk ? "Brokerage sold " : "Team sold ") + Y, n1(L.reduce((a, c) => a + U(c), 0)) + " sides · " + fM(L.reduce((a, c) => a + V(c), 0)), body || `<div class="s" style="padding:12px 0">Nothing here yet.</div>`);
 }
 async function doInstall() { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; render(); }
