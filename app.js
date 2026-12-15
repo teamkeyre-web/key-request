@@ -622,7 +622,7 @@ const views = {
       <div class="by">${x.va ? av(x.va, "sm") + `<span>Handled by ${esc(x.va)}${(x.hist || []).find(h => /picked it up/.test(h[1])) ? " · picked up " + fmtET((x.hist.find(h => /picked it up/.test(h[1])))[0]) : ""}</span>` : `<span>Waiting for a VA to pick it up</span>`}</div>
       ${x.meta ? `<div class="s" style="margin-top:8px">${esc(x.meta)}</div>` : ""}${x.upd ? `<p>${esc(x.upd)}</p>` : ""}${x.waitSince ? `<div class="waitline ${waitHrs(x.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(x.va)} has waited ${ago(x.waitSince)} for your answer</div>` : ""}${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}${x.info ? `<div class="s" style="margin-top:10px;color:var(--teal);font-weight:600">Tap to open your original email ›</div>` : ""}</div>
       ${x.status === "wait" ? `<button class="btn pri" onclick="openReply()">Reply to ${esc(x.va || "the team")}</button>` : ""}
-      ${x.hist && x.hist.length ? `<div class="grp"><div class="gtop">History <span style="font-weight:400;font-size:12px;opacity:.85">· tap to open the email</span></div>${histList(x)}</div>` : ""}
+      ${x.hist && x.hist.length ? `<div class="grp"><div class="gh">History <span style="font-weight:400;font-size:12px;opacity:.85">· tap to open the email</span></div>${histList(x)}</div>` : ""}
       <p class="note">Replies will go to the request card in KOS and an email copy to the team inbox (when connected).</p></div>`;
   },
   deals() {
@@ -648,12 +648,12 @@ const views = {
         <div class="kv"><span>Side</span><b>${x.side}</b></div><div class="kv"><span>Property stage</span><b>${esc(x.stage)}</b></div></div>
       ${w ? `<div class="card warn" style="cursor:default"><div class="waitline ${waitHrs(w.waitSince) >= 2 ? "hot" : ""}" style="margin:0 0 6px">⏱ ${esc(w.va)} has waited ${ago(w.waitSince)} for your answer</div>
         <div class="t">${esc(w.title)}</div><div class="ask">${esc(w.ask)}</div><button class="btn pri" style="margin-top:10px" onclick="openReply('${w.id}')">Reply to ${esc(w.va)}</button></div>` : ""}
-      ${x.groups.map(g => { const rows = g[1].filter(r => r[1]); return rows.length ? `<div class="grp"><div class="gtop">${g[0]}</div>${rows.map(r => `<div class="kv"><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join("")}</div>` : ""; }).join("")}
-      <div class="grp"><div class="gtop">Pending tasks <span class="cnt">${x.tasks.length}</span></div>
+      ${x.groups.map(g => { const rows = g[1].filter(r => r[1]); return rows.length ? `<div class="grp"><div class="gh">${g[0]}</div>${rows.map(r => `<div class="kv"><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join("")}</div>` : ""; }).join("")}
+      <div class="grp"><div class="gh">Pending tasks <span class="cnt">${x.tasks.length}</span></div>
         ${x.tasks.map(t => { const od = new Date(t[1]) < new Date(new Date().toDateString()); return `<div class="task"><span class="bx"></span><div><div class="tt">${esc(t[0])}</div><div class="s">Due ${t[1]}${od ? ' · <b style="color:var(--red)">Overdue</b>' : ""} · ${av(t[2], "xs")} ${esc(t[2])}</div></div></div>`; }).join("")}</div>
-      <div class="grp"><div class="gtop">Requests for this property <span class="cnt">${reqs.length}</span></div>
+      <div class="grp"><div class="gh">Requests for this property <span class="cnt">${reqs.length}</span></div>
         ${reqs.length ? reqs.map(r => `<button class="task rq" onclick="go('#/request/${r.id}')"><div style="flex:1"><div class="tt">${esc(r.title)}</div><div class="s">${esc(r.va ? "Handled by " + r.va : "Waiting for a VA")}</div></div><span class="pill ${pill[r.status][0]}">${pill[r.status][1]}</span></button>`).join("") : `<div class="s" style="padding:8px 0">No requests yet.</div>`}</div>
-      <div class="grp"><div class="gtop">Updates</div>
+      <div class="grp"><div class="gh">Updates</div>
         ${x.act.map(a => `<div class="task"><span class="dotl"></span><div><div class="tt">${esc(a[2])}</div><div class="s">${a[0]} · ${esc(a[1])}</div></div></div>`).join("")}</div></div>`;
   },
   production() {
@@ -799,7 +799,7 @@ function showTeamList(kind) {
   });
   G.forEach(g => g[1].sort((x, y) => uc ? ((pd(x) || 9e15) - (pd(y) || 9e15)) : ((pd(y) || 0) - (pd(x) || 0))));
   const row = c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div>${c.date ? `<div class="cdl">${uc ? "Closing " : "Closed "}${esc(c.date)}</div>` : ""}<div class="s">${[c.agent ? esc(c.agent) : "", c.stage && uc ? esc(c.stage) : "", c.side + " side"].filter(Boolean).join(" · ")}</div></div><b>${n1(U(c))} ${U(c) === 1 ? "side" : "sides"}<br><span class="s">${fM(V(c))}</span></b></div>`;
-  const body = G.filter((g, i) => g[1].length || (uc && i === 0)).map(g => `<div class="gtop" style="border-radius:8px;margin:12px 0 4px">${g[0]}<span class="cnt">${n1(g[1].reduce((a, c) => a + U(c), 0))} sides · ${moneyS(g[1].reduce((a, c) => a + V(c), 0))}</span></div>` + (g[1].length ? g[1].map(row).join("") : `<div class="s" style="padding:8px 0">No deals closing this month.</div>`)).join("");
+  const body = G.filter((g, i) => g[1].length || (uc && i === 0)).map(g => `<div class="gh" style="border-radius:8px;margin:12px 0 4px">${g[0]}<span class="cnt">${n1(g[1].reduce((a, c) => a + U(c), 0))} sides · ${moneyS(g[1].reduce((a, c) => a + V(c), 0))}</span></div>` + (g[1].length ? g[1].map(row).join("") : `<div class="s" style="padding:8px 0">No deals closing this month.</div>`)).join("");
   wrap(uc ? (bk ? "Brokerage under contract" : "Team under contract") : (bk ? "Brokerage sold " : "Team sold ") + Y, n1(L.reduce((a, c) => a + U(c), 0)) + " sides · " + fM(L.reduce((a, c) => a + V(c), 0)), body || `<div class="s" style="padding:12px 0">Nothing here yet.</div>`);
 }
 async function doInstall() { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; render(); }
