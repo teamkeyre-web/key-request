@@ -473,3 +473,8 @@ html,body{overscroll-behavior-y:contain}
 .hdr.home .gbtn2 .rfh{position:static;width:34px;height:34px;min-width:34px;margin:0}
 .hdr.home{padding-bottom:12px}
 .hdr.home .hbot{margin-top:10px}
+/* v164 smaller inner-page header text */
+.hdr:not(.home) .bar{font-size:16px}
+.hdr:not(.home) .bar > span:nth-child(2){font-size:16px;font-weight:600}
+.bar > button:first-child i{font-size:24px}.bar > button:first-child u{font-size:14px}
+.hdr:not(.home) .asof{font-size:11px}
