@@ -411,3 +411,10 @@ html,body{overscroll-behavior-y:contain}
 .ssheet .ssrch{font-size:12px;height:36px}
 .srow{font-size:12px;min-height:38px;padding:6px 9px}
 .sic{width:24px;height:24px;font-size:10px}
+/* v153: inner pages: Refresh sits beside the eye in the Data updated row; Sign out stays small at the top */
+.bar .sob{font-size:12px;height:30px;line-height:1;padding:0 10px;min-width:0;width:auto;flex:none}
+.asof.withstf .rfh{width:32px;height:32px;min-width:32px;margin-left:auto;flex:none}
+.asof.withstf .rfh svg{width:16px;height:16px}
+.asof.withstf .dots{margin-left:8px;width:34px;height:34px}
+.asof.withstf span:first-child{margin-right:0}
+.bar .sob{background:#3a4145;border:1px solid #3a4145;color:#fff;border-radius:15px}

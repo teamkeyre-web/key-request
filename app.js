@@ -336,12 +336,13 @@ function go(h) { // immediate "Opening…" feedback so a tap always feels regist
 }
 
 function header(title) {
-  return `<div class="hdr"><div class="bar"><button aria-label="Back" onclick="goBack()"><i>‹</i><u>Back</u></button><span>${title}</span><span class="rgrp">${topBtns()}</span></div>${asOfBar(true)}</div>`;
+  return `<div class="hdr"><div class="bar"><button aria-label="Back" onclick="goBack()"><i>‹</i><u>Back</u></button><span>${title}</span><span class="rgrp">${AUTH.canViewAs ? SO_BTN : ""}</span></div>${asOfBar(true)}</div>`;
 }
 
 const asOfTxt = () => { if (!SAMPLE.asOf) return ""; const p = {}; new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "numeric", minute: "2-digit", hour12: true }).formatToParts(new Date(SAMPLE.asOf)).forEach(x => p[x.type] = x.value); return `Data updated ${p.month}/${p.day}/${p.year} ${p.hour}:${p.minute} ${p.dayPeriod} ET`; };
-const asOfBar = (withDots) => (asOfTxt() || (withDots && AUTH.canViewAs)) ? `<div class="asof${withDots && AUTH.canViewAs ? " withstf" : ""}"><span>${asOfTxt()}</span>${withDots ? staffBar() : ""}</div>` : "";
+const asOfBar = (inner) => (asOfTxt() || inner) ? `<div class="asof${inner ? " withstf" : ""}"><span>${asOfTxt()}</span>${inner ? RF_BTN + staffBar() : ""}</div>` : "";
 const RF_BTN = `<button class="rfh" aria-label="Refresh" onclick="refreshNow()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></button>`;
+const SO_BTN = `<button class="sob" onclick="signOut()">Sign out</button>`;
 const topBtns = () => RF_BTN + (AUTH.canViewAs ? `<button class="sob" onclick="signOut()">Sign out</button>` : "");
 const attnLabel = e => e.kind === "birthday" ? "Birthday" : e.years + "-year work anniversary";
 const attnIcon = e => e.kind === "birthday" ? "🎂" : e.milestone ? "🏆" : "🎉";
