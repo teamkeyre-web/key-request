@@ -479,3 +479,4 @@ html,body{overscroll-behavior-y:contain}
 .bar > button:first-child i{font-size:24px}.bar > button:first-child u{font-size:14px}
 .hdr:not(.home) .asof{font-size:11px}
 .dlist .gh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}.dlist .gh .cnt{white-space:nowrap;margin-left:0}
+.dlist .gh{background:linear-gradient(180deg,#2aa39d 0%,#1f8a84 45%,#166c67 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.18),0 2px 4px rgba(0,0,0,.18);text-shadow:0 1px 1px rgba(0,0,0,.25);font-size:14px;padding:10px 14px}
