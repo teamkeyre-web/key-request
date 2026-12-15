@@ -386,3 +386,6 @@ html,body{overscroll-behavior-y:contain}
 .hdr.home .rtop{gap:6px}
 /* v147: dark gray Sign out */
 .sob{background:#3a4145;border-color:#3a4145;color:#fff}
+/* v148: View as overlay floats with space from the top and sides, not flush to the edge */
+.ssheet{padding:calc(env(safe-area-inset-top) + 70px) 14px 0;align-items:flex-start}
+.ssheet .sp{border-radius:18px;padding:16px;box-shadow:0 8px 28px rgba(0,0,0,.28)}
