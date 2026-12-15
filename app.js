@@ -104,6 +104,7 @@ function staffBar() {
   if (!AUTH.canViewAs) return "";
   return `<button class="dots" aria-label="View as" onclick="openStaff()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>`;
 }
+function setDealTab(k) { window.DEAL_TAB = k; render(); }
 function setAttnTab(k) { window.ATTN_TAB = k; render(); }
 async function openStaff() {
   if (!AUTH.canViewAs) return;
@@ -630,14 +631,21 @@ const views = {
     if (SAMPLE.live && !d.length) return header("My deals") + `<div class="body"><div class="card" style="cursor:default"><div class="t">${SAMPLE.dealsErr ? "Could not load your deals" : "No active deals right now"}</div><div class="s">${SAMPLE.dealsErr ? "Please close the app and open it again." : "When you have an active listing or a deal under contract, it will show here."}</div></div></div>`;
     const pd = s => { const m = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(s || ""); return m ? +(m[3] + m[1] + m[2]) : 99999999; };
     const open = d.map((x, i) => ({ x, i })).filter(o => o.x.st !== "closed" && !/^closed$/i.test(o.x.stage || ""));
-    const grp = (title, f) => { const L = open.filter(f).sort((a, b) => pd(a.x.date) - pd(b.x.date)); return L.length ? `<div class="gh ${title==="Listings"?"gl":"gu"}" style="border-radius:8px;margin:14px 0 8px">${title}<span class="cnt">${L.length}</span></div>` + L.map(o => { const x = o.x, i = o.i;
+    const isUC = o => o.x.st === "uc" || o.x.st === "soon";
+    const tab = window.DEAL_TAB === "list" ? "list" : "uc";
+    const L = open.filter(o => tab === "uc" ? isUC(o) : !isUC(o));
+    const card = o => { const x = o.x, i = o.i;
       const w = SAMPLE.requests.find(r => r.addr === x.addr && r.waitSince);
       return `<button class="card" onclick="go('#/deal/${i}')">
       <div class="row"><div class="t">${esc(x.addr)}</div><span class="pill ${pill[x.st][0]}">${pill[x.st][1]}</span></div>
       <div class="meta"><span>${x.side} · ${x.price}</span><span>${x.dl} ${x.date}</span></div>
-      ${w ? `<div class="waitline ${waitHrs(w.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(w.va)} has waited ${ago(w.waitSince)} for your answer</div>` : ""}</button>`; }).join("") : ""; };
-    const isUC = o => o.x.st === "uc" || o.x.st === "soon";
-    return header("My deals") + `<div class="body"><div class="sub">${open.length} active deals · closest closing first · tap one for everything</div>` + grp("Under contract", isUC) + grp("Listings", o => !isUC(o)) + `</div>`;
+      ${w ? `<div class="waitline ${waitHrs(w.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(w.va)} has waited ${ago(w.waitSince)} for your answer</div>` : ""}</button>`; };
+    const byAgent = {}; L.forEach(o => { const a = String(o.x.agent || "").trim() || "No agent"; (byAgent[a] = byAgent[a] || []).push(o); });
+    const names = Object.keys(byAgent).sort((a, b) => a.localeCompare(b));
+    const groups = names.map(n => `<div class="gh ${tab === "list" ? "gl" : "gu"}" style="border-radius:8px;margin:14px 0 8px">${esc(n)}<span class="cnt">${byAgent[n].length}</span></div>` + byAgent[n].sort((a, b) => pd(a.x.date) - pd(b.x.date)).map(card).join("")).join("");
+    const nUC = open.filter(isUC).length, nL = open.length - nUC;
+    const tb = (k, t, n) => `<button class="atab${tab === k ? " on" : ""}" onclick="setDealTab('${k}')">${t} (${n})</button>`;
+    return header("My deals") + `<div class="body"><div class="atabs">${tb("uc", "Under contract", nUC)}${tb("list", "Listings", nL)}</div><div class="sub">${L.length} ${tab === "uc" ? "under contract" : "listings"} · by agent A to Z · closest closing first · tap one for everything</div>` + (groups || `<div class="s" style="padding:12px 0">Nothing here yet.</div>`) + `</div>`;
   },
   deal(i) {
     const x = SAMPLE.deals[i]; if (!x) return views.deals();
