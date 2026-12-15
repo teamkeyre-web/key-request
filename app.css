@@ -478,3 +478,4 @@ html,body{overscroll-behavior-y:contain}
 .hdr:not(.home) .bar > span:nth-child(2){font-size:16px;font-weight:600}
 .bar > button:first-child i{font-size:24px}.bar > button:first-child u{font-size:14px}
 .hdr:not(.home) .asof{font-size:11px}
+.dlist .gh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}.dlist .gh .cnt{white-space:nowrap;margin-left:0}
