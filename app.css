@@ -467,3 +467,9 @@ html,body{overscroll-behavior-y:contain}
 .hdr.home .rtop{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;display:flex;align-items:center;gap:8px;z-index:2}
 .hdr.home .rtop .rfh{position:static;width:34px;height:34px;min-width:34px;margin:0}
 .hdr.home .hbot .hbtn .dots{margin:0;width:34px;height:34px}
+
+/* v160 Home header per Jen's boxes: logo only on top; Refresh + Sign out on the greeting row; Data updated + eye on the very bottom row */
+.hdr.home .gbtn2{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}
+.hdr.home .gbtn2 .rfh{position:static;width:34px;height:34px;min-width:34px;margin:0}
+.hdr.home{padding-bottom:12px}
+.hdr.home .hbot{margin-top:10px}
