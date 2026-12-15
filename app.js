@@ -791,7 +791,7 @@ function showTeamList(kind) {
   const U = c => c.units !== undefined ? c.units : (c.gu !== undefined ? c.gu : 1), V = c => c.vol !== undefined ? c.vol : (c.gv !== undefined ? c.gv : num(c.price));
   const now = new Date(), Y = now.getFullYear(), M = now.getMonth();
   const pd = c => { const m = String(c.date || "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? new Date(+m[3], +m[1] - 1, +m[2]) : null; };
-  const G = uc ? [["Closing by end of month · " + MN[M], []], ["Closing by end of year · later in " + Y, []], ["Closing in " + (Y + 1) + " or later", []], ["No closing date yet", []]] : [["Closed this month · " + MN[M], []], ["Closed earlier this year", []]];
+  const G = uc ? [["Closing by end of " + MN[M] + " · " + String(M+1).padStart(2,"0") + "/" + String(new Date(Y, M + 1, 0).getDate()).padStart(2,"0") + "/" + Y, []], ["Closing by end of year · later in " + Y, []], ["Closing in " + (Y + 1) + " or later", []], ["No closing date yet", []]] : [["Closed this month · " + MN[M], []], ["Closed earlier this year", []]];
   L.forEach(c => {
     const d = pd(c);
     if (uc) G[!d ? 3 : d.getFullYear() > Y ? 2 : d.getMonth() <= M || d.getFullYear() < Y ? 0 : 1][1].push(c);
@@ -799,7 +799,7 @@ function showTeamList(kind) {
   });
   G.forEach(g => g[1].sort((x, y) => uc ? ((pd(x) || 9e15) - (pd(y) || 9e15)) : ((pd(y) || 0) - (pd(x) || 0))));
   const row = c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div>${c.date ? `<div class="cdl">${uc ? "Closing " : "Closed "}${esc(c.date)}</div>` : ""}<div class="s">${[c.agent ? esc(c.agent) : "", c.stage && uc ? esc(c.stage) : "", c.side + " side"].filter(Boolean).join(" · ")}</div></div><b>${n1(U(c))} ${U(c) === 1 ? "side" : "sides"}<br><span class="s">${fM(V(c))}</span></b></div>`;
-  const body = G.filter(g => g[1].length).map(g => `<div class="gtop" style="border-radius:8px;margin:12px 0 4px">${g[0]}<span class="cnt">${n1(g[1].reduce((a, c) => a + U(c), 0))} sides · ${moneyS(g[1].reduce((a, c) => a + V(c), 0))}</span></div>` + g[1].map(row).join("")).join("");
+  const body = G.filter((g, i) => g[1].length || (uc && i === 0)).map(g => `<div class="gtop" style="border-radius:8px;margin:12px 0 4px">${g[0]}<span class="cnt">${n1(g[1].reduce((a, c) => a + U(c), 0))} sides · ${moneyS(g[1].reduce((a, c) => a + V(c), 0))}</span></div>` + (g[1].length ? g[1].map(row).join("") : `<div class="s" style="padding:8px 0">No deals closing this month.</div>`)).join("");
   wrap(uc ? (bk ? "Brokerage under contract" : "Team under contract") : (bk ? "Brokerage sold " : "Team sold ") + Y, n1(L.reduce((a, c) => a + U(c), 0)) + " sides · " + fM(L.reduce((a, c) => a + V(c), 0)), body || `<div class="s" style="padding:12px 0">Nothing here yet.</div>`);
 }
 async function doInstall() { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; render(); }
