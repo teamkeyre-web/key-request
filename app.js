@@ -365,7 +365,7 @@ const attnIcon = e => e.kind === "birthday" ? "🎂" : e.milestone ? "🏆" : "�
 const gKey = e => [e.name, e.kind, e.on].join("|");
 const GSENT = (() => { try { return JSON.parse(localStorage.getItem("gsent") || "{}"); } catch (x) { return {}; } })();
 const gSent = e => e.sent || GSENT[gKey(e) + "|" + new Date().getFullYear()];
-const GREET_ON = false; /* flip to true after the server can send email */
+const GREET_ON = true; /* flip to true after the server can send email */
 const gBtn = e => !GREET_ON || !AUTH.canViewAs ? "" : gSent(e)
   ? `<button class="amail sent" aria-label="Email sent" onclick="event.stopPropagation();openGreet('${esc(gKey(e)).replace(/'/g, "&#39;")}')"><span>&#9993;<i>&#10003;</i></span></button>`
   : `<button class="amail" aria-label="Send email" onclick="event.stopPropagation();openGreet('${esc(gKey(e)).replace(/'/g, "&#39;")}')"><span>&#9993;</span></button>`;
