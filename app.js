@@ -28,6 +28,7 @@ function saveSnap() { ls("snap", JSON.stringify({ n: AUTH.name, r: AUTH.role, cv
 function loadSnap() { try { const o = JSON.parse(ls("snap") || "null"); if (!o || !o.n) return false; if ((o.vw || null) !== (ss("va") || null)) return false; AUTH.name = o.n; AUTH.role = o.r; AUTH.canViewAs = o.cv; AUTH.agents = o.ag || []; SAMPLE.agent.full = o.full; SAMPLE.agent.name = (o.full || "").split(" ")[0] || "there"; SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = o.d || []; SAMPLE.prod = o.p; if (o.va) SAMPLE.va = o.va; SAMPLE.vaLive = !!o.vl; SAMPLE.goal = o.g || null; SAMPLE.team = o.tm || null; SAMPLE.pl = o.pl || null; SAMPLE.attn = o.at || null; SAMPLE.asOf = o.ao || null; SAMPLE.brokOn = !!o.bo; SAMPLE.prodAll = !!o.pa; if (o.ag2 && !o.ag2.err) SAMPLE.agentsG = o.ag2; if (o.bg && !o.bg.err) SAMPLE.brokG = o.bg; return true; } catch (e) { return false; } }
 function signOut() { ls("snap", null); AUTH.session = null; ls("sess", null); AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.canViewAs = false; AUTH.viewAs = null; ss("tok", null); ss("va", null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} render(); }
 async function enter(token, session, silent) {
+  window.PEEK = null;
   AUTH.busy = !silent; AUTH.err = ""; AUTH.token = token; AUTH.session = session || null; AUTH.viewAs = ss("va") || null; if (!silent) render();
   try {
     const early = (SAMPLE.team || AUTH.role === "admin") ? { pl: call({ action: "pl" }).catch(() => null), at: call({ action: "attention" }).catch(() => null) } : null;
@@ -65,7 +66,7 @@ async function setViewAs(email) { AUTH.viewAs = email || null; ss("va", email ||
 /* Production tables: tap an agent's name to open that agent's dashboard (same as View as). Matches by name against the
    Agents list from the server; no match = plain text (no guessing). Way back: View as menu, Admin view. */
 const agentIdx = name => { const k = noMid(name).toLowerCase(); return (AUTH.agents || []).findIndex(a => noMid(a.name).toLowerCase() === k); };
-const agentName = name => { const i = AUTH.canViewAs ? agentIdx(name) : -1; return i < 0 ? `<b>${esc(name)}</b>` : `<b class="alink" role="button" tabindex="0" onclick="openAgentDash(${i})">${esc(name)} ›</b>`; };
+const agentName = name => { const i = AUTH.canViewAs ? agentIdx(name) : -1; return i < 0 ? `<b>${esc(name)}</b>` : `<b class="alink" role="button" tabindex="0" onclick="peekAgent(${i})">${esc(name)} ›</b>`; };
 async function openAgentDash(i) {
   const a = (AUTH.agents || [])[i]; if (!a || !a.email) return;
   const o = document.createElement("div"); o.className = "opening"; o.textContent = "Opening…"; ($('#phone') || document.body).appendChild(o);
@@ -73,6 +74,20 @@ async function openAgentDash(i) {
   catch (e) { toast("Could not open. Try again."); }
   o.remove();
 }
+/* Tap an agent's name in Team production: show that agent's production page. Alan stays in his own account (no View as switch). */
+async function peekAgent(i) {
+  const a = (AUTH.agents || [])[i]; if (!a || !a.email) return;
+  const o = document.createElement("div"); o.className = "opening"; o.textContent = "Opening…"; ($('#phone') || document.body).appendChild(o);
+  try {
+    const r = await call({ action: "production", viewAs: a.email });
+    if (!r || !r.ok || !r.production) { toast("Could not open. Try again."); o.remove(); return; }
+    if (!window.PEEK) window.PEEK = { prod: SAMPLE.prod, full: SAMPLE.agent.full, name: SAMPLE.agent.name };
+    SAMPLE.prod = r.production; SAMPLE.agent.full = noMid(a.name); SAMPLE.agent.name = SAMPLE.agent.full.split(" ")[0] || "";
+    history.pushState({ k: ((history.state && history.state.k) || 0) + 1 }, "", location.pathname + location.search + "#/agentprod"); render(); window.scrollTo(0, 0);
+  } catch (e) { toast("Could not open. Try again."); }
+  o.remove();
+}
+function unPeek() { if (window.PEEK) { SAMPLE.prod = window.PEEK.prod; SAMPLE.agent.full = window.PEEK.full; SAMPLE.agent.name = window.PEEK.name; window.PEEK = null; } }
 function loginView() {
   return `<div class="login"><img class="logo" src="logo-line.png" alt="KEY Real Estate"><img class="kos" src="kos-title2.png" alt="KOS Key Operating System"><div class="lbot">
   <p>Sign in with your Team KEY Google account.</p>${AUTH.busy ? `<p class="s">Signing in…</p>` : `<div id="gbtn"></div>`}
@@ -611,6 +626,10 @@ const views = {
     if (prodTab === "team" && (SAMPLE.team || staffLook())) return header("Production") + `<div class="body pv">${tabs}${teamProdView()}</div>`;
     return mine().replace('<div class="body">', '<div class="body">' + tabs);
   },
+  agentprod() {
+    if (!window.PEEK) return views.production();
+    return views.productionMine().replace(/(<span>)My production(<\/span>)/, "$1" + esc(SAMPLE.agent.full) + " · Production$2");
+  },
   productionMine() {
     const p = SAMPLE.prod;
     if (SAMPLE.live && (!p || p.all)) return header("My production") + `<div class="body"><div class="card" style="cursor:default"><div class="t">${SAMPLE.prodErr || !p ? "Could not load production" : "Pick an agent"}</div><div class="s">${SAMPLE.prodErr || !p ? "Please close the app and open it again." : 'Use the "View as" bar at the top to choose an agent and see their production.'}</div></div></div>`;
@@ -679,6 +698,7 @@ function render() {
     window._ld = setInterval(() => { const m = $("#ldmsg"); if (!m || !AUTH.busy) { clearInterval(window._ld); return; } const sec = Math.floor((Date.now() - t0) / 1000); m.textContent = M[Math.min(M.length - 1, Math.floor(sec / 4))]; $("#ldbar").style.width = Math.min(95, 100 * (1 - Math.exp(-sec / 18))) + "%"; $("#ldsec").textContent = sec < 8 ? "This can take up to a minute the first time." : "Working… " + sec + " seconds. Please keep this screen open."; }, 500);
     return;
   }
+  if (window.PEEK && !/^#?\/agentprod/.test(location.hash)) unPeek();
   const h = location.hash.replace(/^#\/?/, ""), [name, arg] = h.split("/");
   const v = views[name || "home"] || views.home;
   const keepY = (render.last === location.hash) ? window.scrollY : 0; render.last = location.hash;
