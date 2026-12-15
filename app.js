@@ -92,14 +92,19 @@ function staffBar() {
 function openStaff() {
   if (!AUTH.canViewAs) return;
   const old = document.getElementById("staffsheet"); if (old) old.remove();
-  const opts = AUTH.agents.map(a => `<option value="${esc(a.email)}" ${AUTH.viewAs === a.email ? "selected" : ""}>${esc(noMid(a.name))} \u00b7 ${a.last ? "opened " + esc(a.last) : "not opened yet"}</option>`).join("");
+  const ini = n => noMid(n).split(" ").filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
+  const row = (email, name, ic, on) => `<button type="button" class="srow${on ? " on" : ""}" data-e="${esc(email)}" data-n="${esc(String(name).toLowerCase())}"><span class="sic${ic === "A" ? " g" : ""}">${esc(ic)}</span><span class="snm">${esc(name)}</span>${on ? '<span class="schk">\u2713</span>' : ""}</button>`;
+  const rows = row("", "Admin view", "A", !AUTH.viewAs) + AUTH.agents.map(a => row(a.email, noMid(a.name), ini(a.name), AUTH.viewAs === a.email)).join("");
   const o = document.createElement("div"); o.id = "staffsheet"; o.className = "ssheet";
-  o.innerHTML = `<div class="sp"><div class="sl">${AUTH.viewAs ? "VIEWING AS" : "VIEW AS"}</div><select id="stfsel"><option value="">Admin view (everything)</option>${opts}</select><button class="sclose" type="button">Close</button></div>`;
-  o.addEventListener("click", e => { if (e.target === o || e.target.classList.contains("sclose")) o.remove(); });
-  o.querySelector("select").addEventListener("change", async e => { const v = e.target.value; o.querySelector(".sp").innerHTML = '<div class="sl" style="padding:18px 0;text-align:center">Opening\u2026</div>'; try { await setViewAs(v); } finally { o.remove(); } });
+  o.innerHTML = `<div class="sp"><div class="sl"><span>VIEW AS</span><button type="button" class="sx" aria-label="Close">\u2715</button></div><input class="ssrch" type="search" placeholder="Search a name\u2026" autocomplete="off"><div class="slist">${rows}</div></div>`;
+  o.addEventListener("click", async e => {
+    if (e.target === o || e.target.closest(".sx")) { o.remove(); return; }
+    const r = e.target.closest(".srow"); if (!r) return;
+    o.querySelector(".sp").innerHTML = '<div class="sl" style="padding:22px 0;text-align:center;display:block">Opening\u2026</div>';
+    try { await setViewAs(r.dataset.e); } finally { o.remove(); }
+  });
+  o.querySelector(".ssrch").addEventListener("input", e => { const q = e.target.value.trim().toLowerCase(); o.querySelectorAll(".srow").forEach(r => { r.style.display = !q || r.dataset.n.indexOf(q) >= 0 ? "" : "none"; }); });
   document.body.appendChild(o);
-  const b = document.querySelector(".dots"), sp = o.querySelector(".sp");
-  if (b && sp) { const r = b.getBoundingClientRect(); sp.style.top = Math.round(r.bottom + 8) + "px"; }
 }
 
 const SAMPLE = {
