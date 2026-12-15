@@ -455,3 +455,10 @@ html,body{overscroll-behavior-y:contain}
 .hdr.home .hbot .rfh{position:static;width:34px;height:34px;min-width:34px;margin:0}
 .hdr.home .hbot .dots{margin:0;width:34px;height:34px}
 .hdr.home .hbot .sob{height:30px;min-height:30px}
+
+/* v158 greeting row: Refresh + eye on the right; Sign out at the bottom right under them */
+.hdr.home .gbtn2{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}
+.hdr.home .gbtn2 .rfh{position:static;width:34px;height:34px;min-width:34px;margin:0}
+.hdr.home .gbtn2 .dots{margin:0;width:34px;height:34px}
+.hdr.home .hbot .upd{max-width:none}
+.hdr.home .hbot{margin-top:12px}
