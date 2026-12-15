@@ -465,8 +465,7 @@ const views = {
     const inst = standalone() ? "" : `<div class="install"><b>Install this app</b><div class="s">Put KEY Request on your phone like a normal app.</div>
       ${deferredInstall ? `<button class="btn pri" onclick="doInstall()">Install KEY Request</button>`
         : `<div class="s" style="margin-top:6px">iPhone: tap the Share button, then "Add to Home Screen".<br>Android: open the browser menu, then "Install app".</div>`}</div>`;
-    return `<div class="demo">Signed in as ${esc(AUTH.name)}. ${SAMPLE.vaLive ? "My deals, My production and VA schedule are live. Requests are still SAMPLE." : "My deals and My production are live. Requests and VA schedule are still SAMPLE."}</div>
-    <div class="hdr home"><span class="rtop">${topBtns()}</span><img class="logow" src="logo-white.png" alt="KEY Real Estate">
+    return `    <div class="hdr home"><span class="rtop">${topBtns()}</span><img class="logow" src="logo-white.png" alt="KEY Real Estate">
       <div class="greet">${av(d.agent.full || d.agent.name, "")}<span>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${esc(d.agent.name)}</span>${staffBar()}</div>${asOfBar()}</div>
     <div class="body">
       ${waiting ? `<button class="alertbar" onclick="go('#/waiting')"><span class="ab">${waiting}</span><span><b>${waiting === 1 ? "A VA is waiting on you" : waiting + " requests waiting on you"}</b><small>Tap to answer</small></span><span class="chev">›</span></button>` : ""}
