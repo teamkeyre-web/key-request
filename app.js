@@ -638,7 +638,7 @@ const views = {
       const w = SAMPLE.requests.find(r => r.addr === x.addr && r.waitSince);
       return `<button class="card" onclick="go('#/deal/${i}')">
       <div class="row"><div class="t">${esc(x.addr)}</div><span class="pill ${pill[x.st][0]}">${pill[x.st][1]}</span></div>
-      <div class="meta"><span>${x.side} · ${x.price}</span><span>${x.dl} ${x.date}</span></div>
+      <div class="meta"><span>${x.side} · ${x.price}</span><span class="dts">${x.dl} ${x.date}${x.ucd ? `<span class="ucd">UC Date ${esc(x.ucd)}</span>` : ""}</span></div>
       ${w ? `<div class="waitline ${waitHrs(w.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(w.va)} has waited ${ago(w.waitSince)} for your answer</div>` : ""}</button>`; };
     const byAgent = {}; L.forEach(o => { const a = String(o.x.agent || "").trim() || "No agent"; (byAgent[a] = byAgent[a] || []).push(o); });
     const names = Object.keys(byAgent).sort((a, b) => a.localeCompare(b));
@@ -782,7 +782,7 @@ function showDetail(kind, i) {
   else if (kind === "yr") { const L = (p.ydeals && p.ydeals[i]) || [], Y = (p.ylist || []).find(y => y.y === i); title = "Net commission " + i; sub = (Y ? fD(Y.net) + " · " : "") + L.length + " closings"; rows = nl(L) + `<div class="s" style="padding:10px 0">${SRC}</div><button class="btn" onclick="showDetail('netall')">‹ All years</button>`; }
   else if (kind === "cu" || kind === "cv") { const L = p.closed, vol = kind === "cv"; title = vol ? "Closed volume" : "Closed units"; sub = vol ? fM(L.reduce((a, c) => a + c.vol, 0)) + " · " + L.length + " closings in " + p.year : fU(L.reduce((a, c) => a + c.units, 0)) + " in " + p.year; rows = L.length ? cl(L) : ""; }
   else if (kind === "mu" || kind === "mv") { const L = p.closed.filter(c => c.m === i), vol = kind === "mv"; title = MN[i] + " " + p.year; sub = vol ? fM(L.reduce((a, c) => a + c.vol, 0)) : fU(L.reduce((a, c) => a + c.units, 0)); rows = cl(L); }
-  else if (kind === "uc") { title = "Under contract"; sub = p.ucList.length + " deals"; rows = p.ucList.map(c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div>${c.date ? `<div class="cdl">Closing ${esc(c.date)}</div>` : ""}<div class="s">${esc(c.stage)} · ${c.side} side</div></div><b>${esc(c.price)}</b></div>`).join(""); }
+  else if (kind === "uc") { title = "Under contract"; sub = p.ucList.length + " deals"; rows = p.ucList.map(c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div>${c.date ? `<div class="cdl">Closing ${esc(c.date)}</div>` : ""}${c.ucd ? `<div class="ucd">UC Date ${esc(c.ucd)}</div>` : ""}<div class="s">${esc(c.stage)} · ${c.side} side</div></div><b>${esc(c.price)}</b></div>`).join(""); }
   else { title = "Active listings"; sub = p.actList.length + " listings"; rows = p.actList.map(c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div><div class="s">${esc(c.stage || "Active")} · ${c.side} side</div></div><b>${esc(c.price)}</b></div>`).join(""); }
   const s = $("#sheet"); s.hidden = false; s.onclick = e => { if (e.target === s) closeSheet(); };
   s.innerHTML = `<div class="panel dpanel"><h2>${esc(title)}</h2><div class="s" style="margin:-6px 0 10px">${esc(sub)}</div><div class="dlist">${rows || `<div class="s" style="padding:12px 0">Nothing here yet.</div>`}</div><button class="btn pri" style="margin-top:12px" onclick="closeSheet()">Close</button></div>`;
@@ -808,7 +808,7 @@ function showTeamList(kind) {
   });
   if (!uc) G.sort((x, y) => y.k - x.k);
   G.forEach(g => g[1].sort((x, y) => uc ? ((pd(x) || 9e15) - (pd(y) || 9e15)) : ((pd(y) || 0) - (pd(x) || 0))));
-  const row = c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div>${c.date ? `<div class="cdl">${uc ? "Closing " : "Closed "}${esc(c.date)}</div>` : ""}<div class="s">${[c.agent ? esc(c.agent) : "", c.stage && uc ? esc(c.stage) : "", c.side + " side"].filter(Boolean).join(" · ")}</div></div><b>${n1(U(c))} ${U(c) === 1 ? "side" : "sides"}<br><span class="s">${fM(V(c))}</span></b></div>`;
+  const row = c => `<div class="dr"><div><div class="tt">${esc(c.addr)}</div>${c.date ? `<div class="cdl">${uc ? "Closing " : "Closed "}${esc(c.date)}</div>` : ""}${uc && c.ucd ? `<div class="ucd">UC Date ${esc(c.ucd)}</div>` : ""}<div class="s">${[c.agent ? esc(c.agent) : "", c.stage && uc ? esc(c.stage) : "", c.side + " side"].filter(Boolean).join(" · ")}</div></div><b>${n1(U(c))} ${U(c) === 1 ? "side" : "sides"}<br><span class="s">${fM(V(c))}</span></b></div>`;
   const body = G.filter((g, i) => g[1].length || (uc && i === 0)).map(g => `<div class="gh" style="border-radius:8px;margin:12px 0 4px">${g[0]}<span class="cnt">${n1(g[1].reduce((a, c) => a + U(c), 0))} ${g[1].reduce((a, c) => a + U(c), 0) === 1 ? "side" : "sides"} · ${moneyS(g[1].reduce((a, c) => a + V(c), 0))}</span></div>` + (g[1].length ? g[1].map(row).join("") : `<div class="s" style="padding:8px 0">No deals closing this month.</div>`)).join("");
   wrap(uc ? (bk ? "Brokerage under contract" : "Team under contract") : (bk ? "Brokerage sold " : "Team sold ") + Y, n1(L.reduce((a, c) => a + U(c), 0)) + " sides · " + fM(L.reduce((a, c) => a + V(c), 0)), body || `<div class="s" style="padding:12px 0">Nothing here yet.</div>`);
 }
