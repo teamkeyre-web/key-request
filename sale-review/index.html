@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Sale / Lease Form</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#f4f8f8;color:#2b2b2a;text-align:center}
+.card{max-width:420px;margin:24px auto;background:#fff;border:1px solid #dfe9e9;border-radius:12px;padding:20px}
+h1{font-size:15px;color:#17706e;margin:0 0 4px}
+button{width:100%;font-size:17px;font-weight:700;border:0;border-radius:10px;padding:13px;color:#fff;cursor:pointer;margin-top:12px}
+button:disabled{opacity:.6}
+.ok{background:#1a7a72}.ch{background:#b98a1b}
+textarea{width:100%;box-sizing:border-box;border:1px solid #cfd8d8;border-radius:8px;padding:8px;font:inherit}
+.big{font-size:44px}
+#err{color:#b3261e;margin-top:10px}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>Team KEY &middot; Sale / Lease Form</h1>
+<div id="bad" hidden><p>This link is not complete. Please open it again from your email.</p></div>
+<div id="ok" hidden><p>Please confirm your approval.</p><button class="ok" data-act="approve">&#10003; Approve</button></div>
+<div id="done" hidden><div class="big" style="color:#2e9e5b">&#10003;</div><h2>Approved</h2><p>Your approval was received. You can close this page.</p></div>
+<div id="change" hidden><p style="text-align:left">What needs to change?</p><textarea id="note" rows="4" maxlength="500"></textarea><button class="ch" data-act="changes">Send changes</button></div>
+<div id="sent" hidden><div class="big" style="color:#b98a1b">&#10003;</div><h2>Changes sent</h2><p>Your VA will update the form and send it back to you.</p></div>
+<div id="err"></div>
+</div>
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbyQba2hLlGrhPQ6Qy6dVhRjPjFbiuQLHTqQr6wYGmfx8IGJ6YvFrkwblQF-yL7Gb6h1/exec';
+var p = new URLSearchParams(location.hash.slice(1)), code = p.get('k') || '';
+function show(id) { ['bad', 'ok', 'done', 'change', 'sent'].forEach(function (x) { document.getElementById(x).hidden = x !== id; }); }
+show(!code ? 'bad' : p.get('a') === 'change' ? 'change' : 'ok');
+document.addEventListener('click', function (e) {
+var b = e.target.closest('[data-act]'); if (!b) return;
+var act = b.getAttribute('data-act'), note = document.getElementById('note').value.trim(), err = document.getElementById('err');
+if (act === 'changes' && note.length < 2) { document.getElementById('note').focus(); return; }
+b.disabled = true; err.textContent = '';
+fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ code: code, action: act, note: note }) })
+.then(function (r) { return r.json(); })
+.then(function (r) { if (!r.ok) throw new Error(r.error); show(act === 'approve' ? 'done' : 'sent'); })
+.catch(function (x) { b.disabled = false; err.textContent = x.message || 'Something went wrong. Please try again.'; });
+});
+</script>
+</body>
+</html>
