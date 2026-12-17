@@ -61,7 +61,7 @@ async function enter(token, session, silent) {
       saveSnap();
     }
   } catch (e) { if (silent) { AUTH.session = session; AUTH.busy = false; return; } AUTH.token = null; AUTH.session = null; ss("tok", null); AUTH.err = "The server is slow or there is no connection. Please try again."; }
-  AUTH.busy = false; render();
+  AUTH.busy = false; render(); weekendPop();
 }
 async function setViewAs(email) { AUTH.viewAs = email || null; ss("va", email || null); await enter(AUTH.token, AUTH.session); }
 /* Production tables: tap an agent's name to open that agent's dashboard (same as View as). Matches by name against the
@@ -664,6 +664,26 @@ async function duHistory() {
     });
   } catch (e) { fail(); }
 }
+/* Jen 12/17: on Fridays Alan sees who is on this weekend when he opens the app, once that day. */
+let wkBusy = false;
+async function weekendPop() {
+  const now = new Date(), tz = { timeZone: "America/New_York" };
+  if (wkBusy || !AUTH.token && !AUTH.session || now.toLocaleDateString("en-US", Object.assign({ weekday: "short" }, tz)) !== "Fri") return;
+  if (!/^alan\b/i.test(String(SAMPLE.agent.full || ""))) return;
+  const key = "wk:" + now.toLocaleDateString("en-CA", tz) + (AUTH.viewAs ? ":va" : "");
+  if (ls(key)) return;
+  wkBusy = true;
+  try {
+    const r = await call({ action: "weekend" });
+    const days = r && r.ok && r.weekend && r.weekend.days;
+    if (days && days.every(x => x.found) && !document.getElementById("dupop")) {
+      duOverlay(`<b class="duptitle">This weekend</b>` + days.map(x => `<div class="wkday"><small>${esc(x.d)}</small>${x.list.map(p => `<div class="wkrow">${av(p.n, "lg")}<div><b>${esc(p.n)}</b><span>${esc(p.time)}</span></div></div>`).join("") || `<div class="duempty">No one scheduled.</div>`}</div>`).join("") + `<button class="btn pri" onclick="document.getElementById('dupop').remove();go('#/va')">View VA schedule</button>`);
+      ls(key, "1");
+    }
+  } catch (e) {}
+  wkBusy = false;
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) weekendPop(); });
 function duLatest() { DU_PAST = null; render(); }
 const duFlat = (x, kind) => `<div class="durow flat"><b>${esc(x.a)}</b><span class="dupr">${duMoney(x.p)}</span><small>${duSub(x)}</small>${duDates(x, kind === "closing" ? "closing" : "uc")}</div>`;
 /* Jen 12/17: new deals newest first; Under Contract grouped per agent (most deals first). */
