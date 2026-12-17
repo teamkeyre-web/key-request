@@ -417,13 +417,18 @@ const dealCount = () => sfForms().length + sfWaiting().length;
 async function loadForms() {
   const who = AUTH.viewAs || "";
   if (SAMPLE.formsFor !== who) { SAMPLE.forms = []; SAMPLE.formsFor = who; }
+  loadForms.at = Date.now();
   try {
     const r = await call({ action: "saleForms" });
     if (who !== (AUTH.viewAs || "") || !r || !r.ok || !Array.isArray(r.forms)) return;
+    if (JSON.stringify(r.forms) === JSON.stringify(sfForms())) return; /* no change: do not redraw over what is being typed */
     SAMPLE.forms = r.forms;
     if (/^#?\/?$/.test(location.hash) || /^#?\/(attention|saleform)/.test(location.hash)) render();
   } catch (e) {}
 }
+/* The list must not go stale: a form can be answered by email, or sent again, while the app stays open. */
+function freshForms() { if (AUTH.session && SAMPLE.live && !AUTH.busy && Date.now() - (loadForms.at || 0) > 15000) loadForms(); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) freshForms(); });
 const BELL = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.5 20a1.8 1.8 0 0 0 3 0"/></svg>`;
 function attnLine() {
   const n = dealCount() + bdayCount();
@@ -444,16 +449,26 @@ function sfDeals() {
   return rows || `<div class="card" style="cursor:default"><div class="t">You are all caught up</div><div class="s">Nothing needs your attention right now.</div></div>`;
 }
 let sfBusy = false;
-async function sfAnswer(id, action) {
+/* Same look as the page the email buttons open (sale-review), inside the app instead of the browser popup. */
+function sfPop(kind, id) {
+  sfPopClose(); if (!kind) return;
+  const body = kind === "confirm" ? `<p>Please confirm your approval.</p><button class="sfgo sfact" onclick="sfAnswer('${esc(String(id))}','approve',true)">&#10003; Approve</button><button class="sfback" onclick="sfPopClose()">&#8249; Back to the form</button>`
+    : `<div class="sfbig${kind === "sent" ? " ch" : ""}">&#10003;</div><h2>${kind === "sent" ? "Changes sent" : "Approved"}</h2><p>${kind === "sent" ? "Your VA will update the form and send it back to you." : "Your approval was received."}</p><button class="sfgo" onclick="sfPopClose()">Done</button>`;
+  const d = document.createElement("div"); d.id = "sfpop"; d.innerHTML = `<div class="sfpc"><h1>Team KEY &middot; Sale / Lease Form</h1>${body}</div>`;
+  ($("#phone") || document.body).appendChild(d);
+}
+function sfPopClose() { const d = document.getElementById("sfpop"); if (d) d.remove(); }
+window.addEventListener("popstate", () => { if (!sfBusy) sfPopClose(); });
+async function sfAnswer(id, action, ok) {
   const f = sfForms().find(x => String(x.id) === String(id)); if (!f || sfBusy || AUTH.viewAs) return;
   const box = document.getElementById("sfnote"), note = box ? box.value.trim() : "";
   if (action === "changes" && note.length < 2) { toast("Please type what needs to change."); box.focus(); return; }
-  if (action === "approve" && !confirm("Approve this Sale / Lease Form?")) return;
+  if (action === "approve" && !ok) { sfPop("confirm", id); return; }
   sfBusy = true; const btns = document.querySelectorAll(".sfact"); btns.forEach(b => b.disabled = true);
   try {
     const r = await (await fetch(SF_API, { method: "POST", credentials: "omit", body: JSON.stringify({ code: f.code, action, note }) })).json();
-    if (!r.ok) { toast(r.error || "Could not send. Please try again."); loadForms(); }
-    else { SAMPLE.forms = sfForms().filter(x => x !== f); toast(action === "approve" ? "Approved. Thank you!" : "Changes sent to your VA."); go("#/attention"); }
+    if (!r.ok) { sfPopClose(); toast(r.error || "Could not send. Please try again."); loadForms(); }
+    else { SAMPLE.forms = sfForms().filter(x => x !== f); go("#/attention"); sfPop(action === "approve" ? "done" : "sent"); }
   } catch (e) { toast("Could not send. Please try again."); }
   sfBusy = false; btns.forEach(b => b.disabled = false);
 }
@@ -814,6 +829,7 @@ function render() {
   const v = views[name || "home"] || views.home;
   const keepY = (render.last === location.hash) ? window.scrollY : 0; render.last = location.hash;
   $("#app").innerHTML = v(arg);
+  if (!name || name === "attention") freshForms();
   if (keepY) window.scrollTo(0, keepY);
 }
 window.addEventListener("hashchange", render);

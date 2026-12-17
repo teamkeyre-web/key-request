@@ -511,3 +511,14 @@ html,body{overscroll-behavior-y:contain}
 .attnline.hot{background:linear-gradient(180deg,#fffafa 0%,#fdeceb 48%,#f8d9d6 52%,#fdeeed 100%);border-color:#edc0bc;box-shadow:inset 0 1px 0 #fff,inset 0 -2px 3px rgba(160,40,30,.08),0 3px 0 #e3b4b0,0 6px 10px rgba(140,40,30,.16)}
 .attnline .an{background:linear-gradient(180deg,#e05a4c,#b02a1e);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 1px 3px rgba(0,0,0,.3)}
 .attnline:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #fff,0 1px 0 #e3b4b0}
+/* same date width on every row, so the email icons line up (Jen) */
+.arow .aw{width:78px;flex:none;text-align:right}.arow .at{flex:1;min-width:0}
+
+/* Approve / Changes sent: same look as the email's page (sale-review) */
+#sfpop{position:fixed;inset:0;z-index:30;background:#f4f8f8;display:flex;align-items:center;justify-content:center;padding:18px;text-align:center}
+.sfpc{width:100%;max-width:420px;background:#fff;border:1px solid #dfe9e9;border-radius:12px;padding:22px}
+.sfpc h1{font-size:15px;color:#17706e;margin:0 0 4px}
+.sfgo{width:100%;font:inherit;font-size:17px;font-weight:700;border:0;border-radius:10px;padding:13px;color:#fff;background:#1a7a72;margin-top:12px}
+.sfgo:disabled{opacity:.6}
+.sfback{border:0;background:none;color:#17706e;font:inherit;font-weight:700;margin-top:14px;padding:6px}
+.sfbig{font-size:44px;color:#2e9e5b}.sfbig.ch{color:#b98a1b}
