@@ -24,9 +24,9 @@ async function call(body, tries = 3) {
     } finally { clearTimeout(to); }
   }
 }
-function saveSnap() { ls("snap", JSON.stringify({ n: AUTH.name, r: AUTH.role, cv: AUTH.canViewAs, ag: AUTH.agents, full: SAMPLE.agent.full, d: SAMPLE.deals, p: SAMPLE.prod, va: SAMPLE.va, vl: SAMPLE.vaLive, vw: AUTH.viewAs, g: SAMPLE.goal, tm: SAMPLE.team, pl: SAMPLE.pl, at: SAMPLE.attn, ao: SAMPLE.asOf, bo: SAMPLE.brokOn, pa: SAMPLE.prodAll, ag2: SAMPLE.agentsG, bg: SAMPLE.brokG })); }
-function loadSnap() { try { const o = JSON.parse(ls("snap") || "null"); if (!o || !o.n) return false; if ((o.vw || null) !== (ss("va") || null)) return false; AUTH.name = o.n; AUTH.role = o.r; AUTH.canViewAs = o.cv; AUTH.agents = o.ag || []; SAMPLE.agent.full = o.full; SAMPLE.agent.name = (o.full || "").split(" ")[0] || "there"; SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = o.d || []; SAMPLE.prod = o.p; if (o.va) SAMPLE.va = o.va; SAMPLE.vaLive = !!o.vl; SAMPLE.goal = o.g || null; SAMPLE.team = o.tm || null; SAMPLE.pl = o.pl || null; SAMPLE.attn = o.at || null; SAMPLE.asOf = o.ao || null; SAMPLE.brokOn = !!o.bo; SAMPLE.prodAll = !!o.pa; if (o.ag2 && !o.ag2.err) SAMPLE.agentsG = o.ag2; if (o.bg && !o.bg.err) SAMPLE.brokG = o.bg; return true; } catch (e) { return false; } }
-function signOut() { SAMPLE.forms = []; ls("snap", null);AUTH.session = null; ls("sess", null); AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.canViewAs = false; AUTH.viewAs = null; ss("tok", null); ss("va", null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} render(); }
+function saveSnap() { ls("snap", JSON.stringify({ n: AUTH.name, r: AUTH.role, cv: AUTH.canViewAs, ag: AUTH.agents, full: SAMPLE.agent.full, d: SAMPLE.deals, p: SAMPLE.prod, va: SAMPLE.va, vl: SAMPLE.vaLive, vw: AUTH.viewAs, g: SAMPLE.goal, tm: SAMPLE.team, pl: SAMPLE.pl, at: SAMPLE.attn, ao: SAMPLE.asOf, bo: SAMPLE.brokOn, pa: SAMPLE.prodAll, ag2: SAMPLE.agentsG, bg: SAMPLE.brokG, du: SAMPLE.du })); }
+function loadSnap() { try { const o = JSON.parse(ls("snap") || "null"); if (!o || !o.n) return false; if ((o.vw || null) !== (ss("va") || null)) return false; AUTH.name = o.n; AUTH.role = o.r; AUTH.canViewAs = o.cv; AUTH.agents = o.ag || []; SAMPLE.agent.full = o.full; SAMPLE.agent.name = (o.full || "").split(" ")[0] || "there"; SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = o.d || []; SAMPLE.prod = o.p; if (o.va) SAMPLE.va = o.va; SAMPLE.vaLive = !!o.vl; SAMPLE.goal = o.g || null; SAMPLE.team = o.tm || null; SAMPLE.pl = o.pl || null; SAMPLE.attn = o.at || null; SAMPLE.du = o.du || null; SAMPLE.asOf = o.ao || null; SAMPLE.brokOn = !!o.bo; SAMPLE.prodAll = !!o.pa; if (o.ag2 && !o.ag2.err) SAMPLE.agentsG = o.ag2; if (o.bg && !o.bg.err) SAMPLE.brokG = o.bg; return true; } catch (e) { return false; } }
+function signOut() { SAMPLE.du = null; SAMPLE.forms = []; ls("snap", null);AUTH.session = null; ls("sess", null); AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.canViewAs = false; AUTH.viewAs = null; ss("tok", null); ss("va", null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} render(); }
 async function enter(token, session, silent) {
   window.PEEK = null;
   AUTH.busy = !silent; AUTH.err = ""; AUTH.token = token; AUTH.session = session || null; AUTH.viewAs = ss("va") || null; if (!silent) render();
@@ -45,6 +45,7 @@ async function enter(token, session, silent) {
       if (AUTH.viewAs !== (ss("va") || null)) { let r2; [d, p, r2] = await Promise.all([call({ action: "deals" }), call({ action: "production" }), call({ action: "requests" }).catch(() => ({}))]); if (r2 && r2.ok && Array.isArray(r2.requests)) SAMPLE.requests = r2.requests; }
       AUTH.agents = AUTH.canViewAs && l.ok ? (l.agents || []) : [];
       try { const gj = await call({ action: "goal" }); if (gj && gj.ok) { SAMPLE.goal = gj.goal || null; SAMPLE.team = gj.team || null; SAMPLE.brokOn = !!gj.brokerage || !!gj.prodAll; SAMPLE.prodAll = !!gj.prodAll; } } catch (e) {}
+      loadDaily();
       loadForms(); SAMPLE.todos = null; if (SAMPLE.prodAll) loadTodos();SAMPLE.agentsG = null; SAMPLE.brokG = null; if (SAMPLE.team || SAMPLE.prodAll) loadAgentGoals(); if (SAMPLE.brokOn) loadBrok(); // warm the Team and Brokerage tabs in the background
       if (SAMPLE.team) {
         const apply = (jp, ja) => { if (jp && jp.ok) SAMPLE.pl = jp.pl; if (ja && ja.ok) SAMPLE.attn = ja.attention; saveSnap(); if (/^#?\/?$/.test(location.hash) || /^#?\/(pl|attention)/.test(location.hash)) render(); };
@@ -603,7 +604,55 @@ function openMail(id, i) {
   o.querySelector(".mclose").onclick = () => o.remove();
   document.body.appendChild(o);
 }
+/* ---- Daily Update from KOS: the VA presses Send to Alan; bar on Home, then the #/daily screen (Jen, 12/17). ---- */
+async function loadDaily() {
+  const who = AUTH.viewAs || "";
+  try {
+    const r = await call({ action: "dailyUpdate" });
+    if (who !== (AUTH.viewAs || "")) return;
+    const next = r && r.ok ? (r.du || { none: true }) : r && r.error === "NO_ACCESS" ? null : SAMPLE.du;
+    if (JSON.stringify(next) === JSON.stringify(SAMPLE.du)) return;
+    SAMPLE.du = next; saveSnap(); if (/^#?\/?$/.test(location.hash) || /^#?\/daily/.test(location.hash)) render();
+  } catch (e) {}
+}
+const duToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+const duMd = iso => iso ? iso.slice(5, 7) + "/" + iso.slice(8, 10) : "—";
+const duSide = s => s === "Buy" ? "Buyer" : s === "List" ? "Listing" : s;
+const duMoney = n => n ? "$" + Math.round(n).toLocaleString("en-US") : "—";
+const duSub = d => [duSide(d.s), d.ag, d.src].filter(Boolean).map(esc).join(" · ");
+const duDates = (d, kind) => kind === "closing" ? `<span class="dudt red">Closing ${duMd(d.cl)}</span>`
+  : `<span class="dudt${d.uc && d.en && d.uc < d.en ? " late" : ""}">Under Contract ${duMd(d.uc)} · Entered ${duMd(d.en)}</span>`;
+const duRow = (d, kind, i) => `<button class="durow" onclick="duPop('${kind}',${i})"><b>${esc(d.a)}</b><span class="dupr">${duMoney(d.p)}</span><small>${duSub(d)}</small>${duDates(d, kind)}</button>`;
+const duSec = (title, kind, list, empty) => `<div class="dusec ${kind}"><div class="duh"><span>${title}</span><span>${list.length}</span></div>${list.length ? list.map((d, i) => duRow(d, kind, i)).join("") : `<div class="duempty">${empty}</div>`}</div>`;
+function duLine() {
+  const u = SAMPLE.du; if (!u) return "";
+  const sub = u.none ? "Not sent yet" : u.day === duToday() ? `${u.uc.length} Under Contract · ${u.closing.length} closing today` : `Last sent ${duMd(u.day)}`;
+  return `<button class="duline" onclick="go('#/daily')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></svg><b>Daily update</b><small>${sub}</small><span class="chev">›</span></button>`;
+}
+const DU_LABEL = { uc: "Under Contract", week: "New, last 7 days", yest: "New, yesterday", closing: "Closing today" };
+function duPop(kind, i) {
+  const u = SAMPLE.du; if (!u || !u[kind]) return;
+  const d = i === undefined ? null : u[kind][i];
+  const body = d ? `<b class="duptitle">${esc(d.a)}</b><div class="dupsm">${duSub(d)} · ${duMoney(d.p)}<br>Under Contract ${duMd(d.uc)} · Entered ${duMd(d.en)}<br>Closing ${duMd(d.cl)}</div>`
+    : `<b class="duptitle">${DU_LABEL[kind]} (${u[kind].length})</b>${u[kind].map(x => `<div class="durow flat"><b>${esc(x.a)}</b><span class="dupr">${duMoney(x.p)}</span><small>${duSub(x)}</small>${duDates(x, kind === "closing" ? "closing" : "uc")}</div>`).join("") || `<div class="duempty">No deals.</div>`}`;
+  const o = document.createElement("div"); o.id = "dupop";
+  o.innerHTML = `<div class="dupc"><button class="dux" aria-label="Close">✕</button>${body}</div>`;
+  o.onclick = e => { if (e.target === o || e.target.closest(".dux")) o.remove(); };
+  addEventListener("hashchange", () => o.remove(), { once: true });
+  document.body.appendChild(o);
+}
 const views = {
+  daily() {
+    const u = SAMPLE.du;
+    const top = `<div class="hdr home duhdr"><img class="logow" src="logo-white.png" alt="KEY Real Estate"><span class="gbtn2">${topBtns()}</span><div class="hbot"><span class="upd">${asOfTxt()}</span></div></div>`;
+    const sent = u && !u.none ? new Date(u.sentAt).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "2-digit", day: "2-digit", hour: "numeric", minute: "2-digit" }) : "";
+    const head = `<button class="duback" onclick="goBack()">‹ Back</button><h2 class="dutitle">Daily update</h2>`;
+    if (!u || u.none) return top + `<div class="body">${head}<div class="card" style="cursor:default"><div class="s">${u ? "No daily update has been sent yet." : "Loading…"}</div></div></div>`;
+    const num = (k, gold) => `<button class="dunum${gold ? " gold" : ""}" onclick="duPop('${k}')"><b>${u[k].length}</b><span>${DU_LABEL[k]}</span></button>`;
+    return top + `<div class="body">${head}<div class="dusent">Sent by ${esc(u.by)} · ${sent}</div>
+      <div class="dugrid">${num("uc")}${num("week")}${num("yest")}${num("closing", true)}</div>
+      ${duSec("Closing today", "closing", u.closing, "No closings today.")}${duSec("New yesterday", "yest", u.yest, "No new deals yesterday.")}</div>`;
+  },
   home() {
     const d = SAMPLE, waiting = d.requests.filter(r => r.status === "wait").length;
     const inst = standalone() ? "" : `<div class="install"><b>Install this app</b><div class="s">Put KEY Request on your phone like a normal app.</div>
@@ -612,8 +661,9 @@ const views = {
     return `    <div class="hdr home"><img class="logow" src="logo-white.png" alt="KEY Real Estate">
       <div class="greet">${av(d.agent.full || d.agent.name, "")}<span class="gtx"><small>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"},</small><b>${esc(d.agent.name)}</b></span><span class="gbtn2">${topBtns()}</span></div>
       <div class="hbot"><span class="upd">${asOfTxt()}</span><span class="hbtn">${staffBar()}</span></div></div>
-    <div class="body">
+    <div class="body${SAMPLE.du ? " hasdu" : ""}">
       ${attnLine()}
+      ${duLine()}
       ${staffLook() ? `<div class="splitrow"><button class="sbtn s-req" onclick="openNew()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14 21 3"/><path d="M21 3l-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1z"/></svg><b>${/^alan\b/i.test(String(AUTH.name||"")) ? "New request" : "Send request to KOS"}</b><small>${/^alan\b/i.test(String(AUTH.name||"")) ? "Voice, type, or attach" : "Talk, type, or attach"}</small></button><button class="sbtn s-brain" onclick="openBrain()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/></svg><b>Brain Dump/Projects</b><small>Add an idea or project</small></button></div>` : `<button class="newbtn" onclick="openNew()"><span class="mic">🎙</span><span><b>New request</b><span>Talk, type, or attach</span></span></button>`}
       <div class="grid">
         <button class="tile t-req" onclick="go('${staffLook() ? "#/todos" : "#/requests"}')">${waiting && !staffLook() ? `<span class="dot">${waiting}</span>` : ""}<span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11M7 12h11M7 17h7"/><circle cx="3.5" cy="7" r=".6"/><circle cx="3.5" cy="12" r=".6"/><circle cx="3.5" cy="17" r=".6"/></svg></span>${staffLook() ? "My to-do list" : "My requests"}</button>
@@ -879,6 +929,7 @@ function render() {
   const keepY = (render.last === location.hash) ? window.scrollY : 0; render.last = location.hash;
   $("#app").innerHTML = v(arg);
   if (!name || name === "attention") freshForms();
+  if (name === "daily" && SAMPLE.live && Date.now() - (render.duAt || 0) > 15000) { render.duAt = Date.now(); loadDaily(); }
   if (keepY) window.scrollTo(0, keepY);
 }
 window.addEventListener("hashchange", render);
