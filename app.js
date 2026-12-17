@@ -411,7 +411,7 @@ const attnUp = () => (SAMPLE.attn ? SAMPLE.attn.upcoming : []);
    same Approve page service as the email buttons, so both routes update the same record and KOS is notified. */
 const SF_API = "https://script.google.com/macros/s/AKfycbyQba2hLlGrhPQ6Qy6dVhRjPjFbiuQLHTqQr6wYGmfx8IGJ6YvFrkwblQF-yL7Gb6h1/exec";
 /* My requests: tabs and dates (Jen, 12/16, mock-up A). Dates come from the request history; "-" when KOS has none. */
-const reqGroup = x => x.status === "done" ? "done" : x.va ? "pend" : "nova";
+const reqGroup = x => x.status === "done" ? "done" : "pend";
 const reqAt = (x, re) => { const h = (x.hist || []).filter(e => re.test(e[1])); return h.length ? h[h.length - 1][0] : 0; };
 function reqDates(x, long) {
   const f = ms => !ms ? "&mdash;" : long ? fmtET(ms) : new Date(ms).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "2-digit", day: "2-digit", year: "numeric" });
@@ -747,7 +747,7 @@ const views = {
   requests() {
     const all = SAMPLE.requests, k = window.REQF || "all", r = k === "all" ? all : all.filter(x => reqGroup(x) === k);
     const tb = (key, label) => `<button class="rqtab${k === key ? " on" : ""}" onclick="window.REQF='${key}';render()">${label}<span>${key === "all" ? all.length : all.filter(x => reqGroup(x) === key).length}</span></button>`;
-    return header("My requests") + `<div class="body rqlist"><div class="rqtabs">${tb("all", "All")}${tb("nova", "No VA")}${tb("pend", "Pending")}${tb("done", "Done")}</div>` +
+    return header("My requests") + `<div class="body rqlist"><div class="rqtabs">${tb("all", "All")}${tb("pend", "Pending")}${tb("done", "Done")}</div>` +
       r.map(x => `<button class="card ${x.status === "wait" ? "warn" : ""}" onclick="go('#/request/${x.id}')">
         <div class="row"><div><div class="t">${esc(x.title)}</div><div class="s">${esc(x.addr)}</div></div>
         <span class="pill ${pill[x.status][0]}">${pill[x.status][1]}</span></div>

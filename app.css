@@ -523,7 +523,7 @@ html,body{overscroll-behavior-y:contain}
 .sfback{border:0;background:none;color:#17706e;font:inherit;font-weight:700;margin-top:14px;padding:6px}
 .sfbig{font-size:44px;color:#2e9e5b}.sfbig.ch{color:#b98a1b}
 /* My requests: 4 tabs and the dates on each request */
-.rqtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.rqtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
 .rqtab{font:inherit;font-size:13px;font-weight:700;border:1px solid #1f8a84;border-radius:12px;background:#fff;color:#17706e;padding:8px 2px;min-height:52px}
 .rqtab span{display:block}.rqtab.on{background:#1f8a84;color:#fff}
 .rqd{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:8px 0 0;font-size:10.5px;line-height:1.35;border-top:1px solid #eef2f2;padding-top:7px}
