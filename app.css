@@ -580,3 +580,4 @@ html,body{overscroll-behavior-y:contain}
 .duhbtn{background:#fff;border:1px solid #176b66;color:#176b66;border-radius:16px;padding:6px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .dupast{display:block;width:100%;box-sizing:border-box;background:#fef4dc;border:1px solid #e0c480;border-radius:10px;padding:8px 12px;margin-bottom:10px;font:inherit;font-size:12px;color:var(--char);text-align:left;cursor:pointer}
 .duhist .durow{padding:9px 0}
+.duag{display:flex;justify-content:space-between;background:var(--teal-l);border-radius:8px;padding:6px 10px;margin-top:10px;font-size:13px;font-weight:700;color:#176b66}

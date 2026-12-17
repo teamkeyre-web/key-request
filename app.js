@@ -665,11 +665,22 @@ async function duHistory() {
   } catch (e) { fail(); }
 }
 function duLatest() { DU_PAST = null; render(); }
+const duFlat = (x, kind) => `<div class="durow flat"><b>${esc(x.a)}</b><span class="dupr">${duMoney(x.p)}</span><small>${duSub(x)}</small>${duDates(x, kind === "closing" ? "closing" : "uc")}</div>`;
+/* Jen 12/17: new deals newest first; Under Contract grouped per agent (most deals first). */
+const duNewest = (a, b) => (b.en || "").localeCompare(a.en || "") || (b.uc || "").localeCompare(a.uc || "");
+function duList(kind, list) {
+  if (kind === "week") return [...list].sort(duNewest).map(x => duFlat(x, kind)).join("");
+  if (kind !== "uc") return list.map(x => duFlat(x, kind)).join("");
+  const by = {};
+  list.forEach(x => (by[x.ag || "No agent"] = by[x.ag || "No agent"] || []).push(x));
+  return Object.keys(by).sort((a, b) => by[b].length - by[a].length || a.localeCompare(b))
+    .map(n => `<div class="duag"><span>${esc(n)}</span><span>${by[n].length}</span></div>${by[n].sort(duNewest).map(x => duFlat(x, kind)).join("")}`).join("");
+}
 function duPop(kind, i) {
   const u = duCur(); if (!u || !u[kind]) return;
   const d = i === undefined ? null : u[kind][i];
   const body = d ? `<b class="duptitle">${esc(d.a)}</b><div class="dupsm">${duSub(d)} · ${duMoney(d.p)}<br>Under Contract ${duMd(d.uc)} · Entered ${duMd(d.en)}<br>Closing ${duMd(d.cl)}</div>`
-    : `<b class="duptitle">${duLabel(kind)} (${u[kind].length})</b>${u[kind].map(x => `<div class="durow flat"><b>${esc(x.a)}</b><span class="dupr">${duMoney(x.p)}</span><small>${duSub(x)}</small>${duDates(x, kind === "closing" ? "closing" : "uc")}</div>`).join("") || `<div class="duempty">No deals.</div>`}`;
+    : `<b class="duptitle">${duLabel(kind)} (${u[kind].length})</b>${duList(kind, u[kind]) || `<div class="duempty">No deals.</div>`}`;
   duOverlay(body);
 }
 const views = {
