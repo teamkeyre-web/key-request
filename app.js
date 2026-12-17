@@ -114,7 +114,7 @@ async function openStaff() {
   const old = document.getElementById("staffsheet"); if (old) old.remove();
   const ini = n => noMid(n).split(" ").filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
   const row = (email, name, ic, on, last) => `<button type="button" class="srow${on ? " on" : ""}" data-e="${esc(email)}" data-n="${esc(String(name).toLowerCase())}"><span class="sic${ic === "A" ? " g" : ""}">${esc(ic)}</span><span class="snm">${esc(name)}${last ? `<small class="slast">Last opened ${esc(last)}</small>` : ""}</span>${on ? '<span class="schk">\u2713</span>' : ""}</button>`;
-  const rows = row("", "Admin view", "A", !AUTH.viewAs) + AUTH.agents.map(a => row(a.email, noMid(a.name), ini(a.name), AUTH.viewAs === a.email, a.last)).join("");
+  const rows = row("", "Admin view", "A", !AUTH.viewAs) + AUTH.agents.slice().sort((x, y) => noMid(x.name).localeCompare(noMid(y.name))).map(a => row(a.email, noMid(a.name), ini(a.name), AUTH.viewAs === a.email, a.last)).join("");
   const o = document.createElement("div"); o.id = "staffsheet"; o.className = "ssheet";
   o.innerHTML = `<div class="sp"><div class="sl"><span>VIEW AS</span><button type="button" class="sx" aria-label="Close">\u2715</button></div><input class="ssrch" type="search" placeholder="Search a name\u2026" autocomplete="off"><div class="slist">${rows}</div></div>`;
   o.addEventListener("click", async e => {
