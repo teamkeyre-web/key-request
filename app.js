@@ -492,6 +492,19 @@ function plIdx() { return PLP.mode === "month" ? [PLP.m] : PLP.mode === "quarter
 function plLabel(yr) { return PLP.mode === "month" ? PLMN[PLP.m] + " " + yr : PLP.mode === "quarter" ? "Q" + PLP.q + " " + yr : String(yr); }
 function plTotals(d) { const sum = a => plIdx().reduce((x, i) => x + (a[i] || 0), 0), inn = sum(d.inMonths), out = sum(d.outMonths); return { inn, out, net: inn - out, bn: sum(d.bnMonths) }; }
 function setPLP(mode, v) { PLP.mode = mode; if (mode === "quarter" && v) PLP.q = v; if (mode === "month" && v !== undefined) PLP.m = v; render(); }
+const plSum = a => plIdx().reduce((x, i) => x + ((a || [])[i] || 0), 0);
+/* Money in breakdown: floats over the screen so the P&L layout does not move (Jen 12/17). */
+function openMoneyIn() {
+  const p = SAMPLE.pl; if (!p) return; const yr = plYear(), d = p.byYear[yr]; if (!d || !d.parts) return;
+  const rows = [["AY (team net)", d.ayMonths], ["Alan's lead agent net", d.parts.alan], ["Zillow referral com", d.parts.zillow], ["Ylopo referral com", d.parts.ylopo], ["Vulcan referral com", d.parts.vulcan]].map(r => [r[0], plSum(r[1])]);
+  const line = (l, v, x) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;${x}"><span>${l}</span><b style="white-space:nowrap">${money0(v)}</b></div>`;
+  const o = document.createElement("div"); o.id = "minpop";
+  o.style.cssText = "position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px";
+  o.innerHTML = `<div role="dialog" aria-label="Money in breakdown" style="background:#fff;color:#2b3535;border-radius:16px;width:100%;max-width:340px;padding:14px 16px;font-size:14px;box-shadow:0 12px 32px rgba(0,0,0,.3)"><div style="display:flex;justify-content:space-between;align-items:center"><b>Money in · ${plLabel(yr)}</b><button type="button" aria-label="Close" style="border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:#6b7777">×</button></div>${rows.map(r => line(r[0], r[1], "border-bottom:1px solid #eef1f1")).join("")}${line("<b>Total</b>", plTotals(d).inn, "")}</div>`;
+  o.onclick = e => { if (e.target === o || e.target.tagName === "BUTTON") o.remove(); };
+  addEventListener("hashchange", () => o.remove(), { once: true });
+  document.body.appendChild(o);
+}
 function openPLAdd() {
   const t = new Date(), iso = new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), G = (SAMPLE.pl && SAMPLE.pl.groupNames) || ["Uncategorized"];
   $("#sheet").innerHTML = `<div class="panel"><h2>Add money out</h2>
@@ -661,14 +674,14 @@ const views = {
       <div class="plyears">${p.years.map(y => chip(y === yr, `setPLY(${y})`, y)).join("")}</div>
       <div class="plyears pltabs">${chip(PLP.mode === "month", "setPLP('month')", "Month")}${chip(PLP.mode === "quarter", "setPLP('quarter')", "Quarter")}${chip(PLP.mode === "year", "setPLP('year')", "Year " + yr)}</div>${sub}
       <div class="card plnetc"><div class="s">Net · ${plLabel(yr)}</div><div class="plbig ${t.net < 0 ? "neg" : ""}">${moneyN(t.net)}</div><div class="s">Money in minus money out</div></div>
-      <div class="two"><div class="card gc2"><div class="s">Money in</div><div class="gbig">${money0(t.inn)}</div>${PLP.mode === "year" ? `<div class="s">${d.deals} closed deals</div>` : ""}</div>
+      <div class="two"><div class="card gc2" style="cursor:pointer" onclick="openMoneyIn()"><div class="s">Money in ›</div><div class="gbig">${money0(t.inn)}</div>${PLP.mode === "year" ? `<div class="s">${d.deals} closed deals</div>` : ""}</div>
       <div class="card gc2"><div class="s">Money out</div><div class="gbig">${money0(t.out)}</div></div>
-      <div class="card gc2"><div class="s">Team payout</div><div class="gbig">${money0(t.inn)}</div></div>
+      <div class="card gc2"><div class="s">Team payout</div><div class="gbig">${money0(plSum(d.ayMonths || d.inMonths))}</div></div>
       <div class="card gc2"><div class="s">Brokerage net</div><div class="gbig">${money0(t.bn)}</div></div></div>
       <div class="asec">${yr} by month</div><div class="acard">${rows || `<div class="s" style="padding:10px 0">Nothing yet for ${yr}.</div>`}</div><div class="s plkey"><i class="in"></i> Money in <i class="out"></i> Money out</div>
       <div class="asec">Money out by group · ${plLabel(yr)}</div><div class="acard">${gl.length ? gl.map(g => `<div class="plrow"><b class="plg">${esc(g.group)}</b><span class="plbar"><i class="out" style="width:${Math.round(g.amount / gmx * 100)}%"></i></span><span class="plnet">${money0(g.amount)}</span></div>`).join("") : `<div class="s" style="padding:10px 0">No charges in this period.</div>`}</div>
       ${d.reviewN ? `<p class="note">${d.reviewN} charges (${money0(d.reviewAmt)}) in ${yr} still need review in KOS Finance.</p>` : ""}
-      <p class="note">Money in and Team payout = Team Net of closed deals. Money out leaves out Personal and Property charges (${money0(d.leftOut)} in ${yr}). Same rules as KOS Finance.</p></div>`;
+      <p class="note">Money in = Team Net of closed deals, plus Alan's lead agent net and Zillow, Ylopo and Vulcan referral com. Team payout = Team Net only. Money out leaves out Personal and Property charges (${money0(d.leftOut)} in ${yr}). Same rules as KOS Finance.</p></div>`;
   },
   attention() {
     const a = SAMPLE.attn;
