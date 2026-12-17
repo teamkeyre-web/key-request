@@ -26,7 +26,7 @@ async function call(body, tries = 3) {
 }
 function saveSnap() { ls("snap", JSON.stringify({ n: AUTH.name, r: AUTH.role, cv: AUTH.canViewAs, ag: AUTH.agents, full: SAMPLE.agent.full, d: SAMPLE.deals, p: SAMPLE.prod, va: SAMPLE.va, vl: SAMPLE.vaLive, vw: AUTH.viewAs, g: SAMPLE.goal, tm: SAMPLE.team, pl: SAMPLE.pl, at: SAMPLE.attn, ao: SAMPLE.asOf, bo: SAMPLE.brokOn, pa: SAMPLE.prodAll, ag2: SAMPLE.agentsG, bg: SAMPLE.brokG })); }
 function loadSnap() { try { const o = JSON.parse(ls("snap") || "null"); if (!o || !o.n) return false; if ((o.vw || null) !== (ss("va") || null)) return false; AUTH.name = o.n; AUTH.role = o.r; AUTH.canViewAs = o.cv; AUTH.agents = o.ag || []; SAMPLE.agent.full = o.full; SAMPLE.agent.name = (o.full || "").split(" ")[0] || "there"; SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = o.d || []; SAMPLE.prod = o.p; if (o.va) SAMPLE.va = o.va; SAMPLE.vaLive = !!o.vl; SAMPLE.goal = o.g || null; SAMPLE.team = o.tm || null; SAMPLE.pl = o.pl || null; SAMPLE.attn = o.at || null; SAMPLE.asOf = o.ao || null; SAMPLE.brokOn = !!o.bo; SAMPLE.prodAll = !!o.pa; if (o.ag2 && !o.ag2.err) SAMPLE.agentsG = o.ag2; if (o.bg && !o.bg.err) SAMPLE.brokG = o.bg; return true; } catch (e) { return false; } }
-function signOut() { ls("snap", null); AUTH.session = null; ls("sess", null); AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.canViewAs = false; AUTH.viewAs = null; ss("tok", null); ss("va", null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} render(); }
+function signOut() { SAMPLE.forms = []; ls("snap", null);AUTH.session = null; ls("sess", null); AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.canViewAs = false; AUTH.viewAs = null; ss("tok", null); ss("va", null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} render(); }
 async function enter(token, session, silent) {
   window.PEEK = null;
   AUTH.busy = !silent; AUTH.err = ""; AUTH.token = token; AUTH.session = session || null; AUTH.viewAs = ss("va") || null; if (!silent) render();
@@ -45,7 +45,7 @@ async function enter(token, session, silent) {
       if (AUTH.viewAs !== (ss("va") || null)) { let r2; [d, p, r2] = await Promise.all([call({ action: "deals" }), call({ action: "production" }), call({ action: "requests" }).catch(() => ({}))]); if (r2 && r2.ok && Array.isArray(r2.requests)) SAMPLE.requests = r2.requests; }
       AUTH.agents = AUTH.canViewAs && l.ok ? (l.agents || []) : [];
       try { const gj = await call({ action: "goal" }); if (gj && gj.ok) { SAMPLE.goal = gj.goal || null; SAMPLE.team = gj.team || null; SAMPLE.brokOn = !!gj.brokerage || !!gj.prodAll; SAMPLE.prodAll = !!gj.prodAll; } } catch (e) {}
-      SAMPLE.todos = null; if (SAMPLE.prodAll) loadTodos(); SAMPLE.agentsG = null; SAMPLE.brokG = null; if (SAMPLE.team || SAMPLE.prodAll) loadAgentGoals(); if (SAMPLE.brokOn) loadBrok(); // warm the Team and Brokerage tabs in the background
+      loadForms(); SAMPLE.todos = null; if (SAMPLE.prodAll) loadTodos();SAMPLE.agentsG = null; SAMPLE.brokG = null; if (SAMPLE.team || SAMPLE.prodAll) loadAgentGoals(); if (SAMPLE.brokOn) loadBrok(); // warm the Team and Brokerage tabs in the background
       if (SAMPLE.team) {
         const apply = (jp, ja) => { if (jp && jp.ok) SAMPLE.pl = jp.pl; if (ja && ja.ok) SAMPLE.attn = ja.attention; saveSnap(); if (/^#?\/?$/.test(location.hash) || /^#?\/(pl|attention)/.test(location.hash)) render(); };
         const pp = early ? early.pl : call({ action: "pl" }).catch(() => null), aa = early ? early.at : call({ action: "attention" }).catch(() => null);
@@ -405,13 +405,59 @@ function openGreet(k) {
   };
 }
 const attnUp = () => (SAMPLE.attn ? SAMPLE.attn.upcoming : []);
-function attnCard() {
-  const a = SAMPLE.attn, up = attnUp(), n = a.today.length;
-  if (!n && !up.length) return "";
-  return `<div class="attncard2"><div class="ah" onclick="go('#/attention')"><span class="an">${n || up.length}</span><b>Needs attention</b><span class="chev">›</span></div>
-    ${n ? `<div class="acard flat">${a.today.map(attnRow).join("")}</div>` : `<div class="s" style="padding:6px 0">Nothing today.</div>`}
-    ${up.length ? `<button class="aup" onclick="go('#/attention')">Next 30 days: ${up.length} coming up<span class="chev">›</span></button>` : ""}</div>`;
+/* ---- Needs attention: one line on Home; tap = Deals & Requests (+ Birthdays & Anniversaries for admin). ----
+   Sale / Lease forms come from the app server (only forms still waiting for THIS agent). The answer goes to the
+   same Approve page service as the email buttons, so both routes update the same record and KOS is notified. */
+const SF_API = "https://script.google.com/macros/s/AKfycbyQba2hLlGrhPQ6Qy6dVhRjPjFbiuQLHTqQr6wYGmfx8IGJ6YvFrkwblQF-yL7Gb6h1/exec";
+const sfForms = () => SAMPLE.forms || [];
+const sfWaiting = () => (SAMPLE.requests || []).filter(r => r.status === "wait");
+const bdayOn = () => isAdminHome() && !!SAMPLE.attn;
+const bdayCount = () => bdayOn() ? (SAMPLE.attn.today.length || attnUp().length) : 0;
+const dealCount = () => sfForms().length + sfWaiting().length;
+async function loadForms() {
+  const who = AUTH.viewAs || "";
+  if (SAMPLE.formsFor !== who) { SAMPLE.forms = []; SAMPLE.formsFor = who; }
+  try {
+    const r = await call({ action: "saleForms" });
+    if (who !== (AUTH.viewAs || "") || !r || !r.ok || !Array.isArray(r.forms)) return;
+    SAMPLE.forms = r.forms;
+    if (/^#?\/?$/.test(location.hash) || /^#?\/(attention|saleform)/.test(location.hash)) render();
+  } catch (e) {}
 }
+const BELL = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.5 20a1.8 1.8 0 0 0 3 0"/></svg>`;
+function attnLine() {
+  const n = dealCount() + bdayCount();
+  const hot = dealCount() > 0 || (bdayOn() && SAMPLE.attn.today.length > 0); /* light red only when something is waiting now */
+  return `<button class="attnline${hot ? " hot" : ""}" onclick="go('#/attention')">${BELL}<b>Needs attention</b>${n ? `<span class="an">${n}</span>` : ""}<span class="chev">›</span></button>`;
+}
+/* "Since yesterday" reminder: only forms still waiting for the agent are ever listed, so it stops by itself. */
+const sfDay = t => new Date(t).toLocaleDateString("en-US", { timeZone: "America/New_York" });
+function sfNote(f) {
+  if (!f.sentAt || sfDay(f.sentAt) === sfDay(Date.now())) return "Waiting for your review";
+  const y = sfDay(f.sentAt) === sfDay(Date.now() - 864e5);
+  return `<span class="sfrem">Reminder · waiting for your review since ${y ? "yesterday" : esc(sfDay(f.sentAt))}</span>`;
+}
+const sfCard = f => `<div class="card sfc" role="button" tabindex="0" onclick="go('#/saleform/${encodeURIComponent(f.id)}')"><div class="t">Sale / Lease Form</div><div class="s">${esc(f.address)}</div><div class="s">${sfNote(f)}</div><span class="sfbtn">Review ›</span></div>`;
+function sfDeals() {
+  const req = sfWaiting();
+  const rows = sfForms().map(sfCard).join("") + req.map(x => `<button class="card warn" onclick="go('#/request/${x.id}')"><div class="t">${esc(x.title)}</div><div class="s">${esc(x.addr)}</div><div class="s">A VA is waiting for your answer</div></button>`).join("");
+  return rows || `<div class="card" style="cursor:default"><div class="t">You are all caught up</div><div class="s">Nothing needs your attention right now.</div></div>`;
+}
+let sfBusy = false;
+async function sfAnswer(id, action) {
+  const f = sfForms().find(x => String(x.id) === String(id)); if (!f || sfBusy || AUTH.viewAs) return;
+  const box = document.getElementById("sfnote"), note = box ? box.value.trim() : "";
+  if (action === "changes" && note.length < 2) { toast("Please type what needs to change."); box.focus(); return; }
+  if (action === "approve" && !confirm("Approve this Sale / Lease Form?")) return;
+  sfBusy = true; const btns = document.querySelectorAll(".sfact"); btns.forEach(b => b.disabled = true);
+  try {
+    const r = await (await fetch(SF_API, { method: "POST", credentials: "omit", body: JSON.stringify({ code: f.code, action, note }) })).json();
+    if (!r.ok) { toast(r.error || "Could not send. Please try again."); loadForms(); }
+    else { SAMPLE.forms = sfForms().filter(x => x !== f); toast(action === "approve" ? "Approved. Thank you!" : "Changes sent to your VA."); go("#/attention"); }
+  } catch (e) { toast("Could not send. Please try again."); }
+  sfBusy = false; btns.forEach(b => b.disabled = false);
+}
+function sfAskChanges() { $("#sfchange").hidden = false; $("#sfmain").hidden = true; $("#sfnote").focus(); }
 
 const PLP = { mode: "year", q: Math.floor(new Date().getMonth() / 3) + 1, m: new Date().getMonth() };
 const PLMN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -527,7 +573,7 @@ const views = {
       <div class="greet">${av(d.agent.full || d.agent.name, "")}<span class="gtx"><small>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"},</small><b>${esc(d.agent.name)}</b></span><span class="gbtn2">${topBtns()}</span></div>
       <div class="hbot"><span class="upd">${asOfTxt()}</span><span class="hbtn">${staffBar()}</span></div></div>
     <div class="body">
-      ${waiting ? `<button class="alertbar" onclick="go('#/waiting')"><span class="ab">${waiting}</span><span><b>${waiting === 1 ? "A VA is waiting on you" : waiting + " requests waiting on you"}</b><small>Tap to answer</small></span><span class="chev">›</span></button>` : ""}
+      ${attnLine()}
       ${staffLook() ? `<div class="splitrow"><button class="sbtn s-req" onclick="openNew()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14 21 3"/><path d="M21 3l-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1z"/></svg><b>${/^alan\b/i.test(String(AUTH.name||"")) ? "New request" : "Send request to KOS"}</b><small>${/^alan\b/i.test(String(AUTH.name||"")) ? "Voice, type, or attach" : "Talk, type, or attach"}</small></button><button class="sbtn s-brain" onclick="openBrain()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/></svg><b>Brain Dump/Projects</b><small>Add an idea or project</small></button></div>` : `<button class="newbtn" onclick="openNew()"><span class="mic">🎙</span><span><b>New request</b><span>Talk, type, or attach</span></span></button>`}
       <div class="grid">
         <button class="tile t-req" onclick="go('${staffLook() ? "#/todos" : "#/requests"}')">${waiting && !staffLook() ? `<span class="dot">${waiting}</span>` : ""}<span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11M7 12h11M7 17h7"/><circle cx="3.5" cy="7" r=".6"/><circle cx="3.5" cy="12" r=".6"/><circle cx="3.5" cy="17" r=".6"/></svg></span>${staffLook() ? "My to-do list" : "My requests"}</button>
@@ -537,7 +583,6 @@ const views = {
       </div>
       ${staffLook() ? "" : `<button class="prospbtn" onclick="prospectShift()"><span class="pico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/></svg></span><span class="ptx"><b>Sign up for Prospecting shift</b><small>Pick your shift on the team portal</small></span><span class="chev">›</span></button>`}
       <div class="pills"><button class="gpill pill-goal${plHome() ? "" : " wide"}" onclick="go('#/goal')"><span class="ib"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><span class="pt">${staffLook() ? "Agent's goal" : "My goal"}<small>${goalSummary()}</small></span></button>${plHome() && SAMPLE.pl ? plPill() : ""}</div>
-      ${isAdminHome() && SAMPLE.attn ? attnCard() : ""}
       ${latest ? `<div class="latest"><small>Latest update</small>${esc(latest)}</div>` : ""}
       ${SAMPLE.live ? "" : `<button class="demobtn" onclick="previewPush()">▶ Demo: a VA sends you a question (notification preview)</button>`}
       ${inst}
@@ -598,14 +643,31 @@ const views = {
       <p class="note">Money in and Team payout = Team Net of closed deals. Money out leaves out Personal and Property charges (${money0(d.leftOut)} in ${yr}). Same rules as KOS Finance.</p></div>`;
   },
   attention() {
-    const a = SAMPLE.attn; if (!isAdminHome() || !a) return views.home();
-    const upc = attnUp(), past = a.past || null, tab = window.ATTN_TAB || "today";
+    const a = SAMPLE.attn;
+    if (!bdayOn()) return header("Needs attention") + `<div class="body">${sfDeals()}</div>`;
+    const big = window.ATTN_BIG || "deals", bt = (k, t, n) => `<button class="abig${big === k ? " on" : ""}" onclick="window.ATTN_BIG='${k}';render()">${t}${n ? `<span class="an">${n}</span>` : ""}</button>`;
+    const tabs = `<div class="abigs">${bt("deals", "Deals &amp;<br>Requests", dealCount())}${bt("bday", "Birthdays &amp;<br>Anniversaries", bdayCount())}</div>`;
+    if (big === "deals") return header("Needs attention") + `<div class="body">${tabs}${sfDeals()}</div>`;
+    const upc = attnUp(), past = a.past || null, tab = window.ATTN_TAB || (a.today.length ? "today" : "up");
     const lists = { today: [a.today, "Today"], up: [upc, "Coming up (next 30 days)"], p7: [past ? past.filter(e => e.days >= -7) : null, "Past 7 days"], p30: [past, "Past 30 days"] };
     const cur = lists[tab] || lists.today, items = cur[0];
     const tb = (k, t) => `<button class="atab${tab === k ? " on" : ""}" onclick="setAttnTab('${k}')">${t}</button>`;
     const empty = items === null ? "Past days are not loaded yet. Tap Refresh at the top." : tab === "today" ? "Nothing today." : tab === "up" ? "Nothing coming up." : "Nothing in this period.";
-    return header("Needs attention") + `<div class="body"><div class="atabs">${tb("today", "Today")}${tb("up", "Next 30 days")}${tb("p7", "Past 7 days")}${tb("p30", "Past 30 days")}</div>
+    return header("Needs attention") + `<div class="body">${tabs}<div class="atabs">${tb("today", "Today")}${tb("up", "Next 30 days")}${tb("p7", "Past 7 days")}${tb("p30", "Past 30 days")}</div>
       <div class="asec">${cur[1]}</div><div class="acard">${items && items.length ? items.map(attnRow).join("") : `<div class="s" style="padding:10px 0">${empty}</div>`}</div></div>`;
+  },
+  saleform(id) {
+    const f = sfForms().find(x => String(x.id) === decodeURIComponent(String(id || "")));
+    if (!f) return views.attention();
+    const rowsH = rows => (rows || []).map(r => `<div class="sfrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("");
+    const has = s => s && ((s.rows && s.rows.length) || (s.sub && s.sub.rows.length));
+    const sec = `<div class="card sfintro" style="cursor:default">Hi ${esc(SAMPLE.agent.name)},<br>Please review the Sale / Lease Form.<br><br>1. If everything is correct, click <b>Approve</b>.<br>2. If something needs to be fixed, click <b>Request changes</b>.</div>`
+      + (f.sections || []).filter(has).map(s => `<div class="card sfbox" style="cursor:default"><div class="sfh">${esc(s.title)}</div>${rowsH(s.rows)}${s.sub && s.sub.rows.length ? `<div class="sfh sfsub">${esc(s.sub.title)}</div>${rowsH(s.sub.rows)}` : ""}</div>`).join("")
+      + `<div class="sfq">Is everything correct?</div>`;
+    const act = AUTH.viewAs ? `<p class="note">Only the agent can answer this form. You are in View as.</p>`
+      : `<div id="sfmain"><button class="btn pri sfact" onclick="sfAnswer('${esc(String(f.id))}','approve')">✓ Approve</button><button class="btn sfchg sfact" onclick="sfAskChanges()">Request changes</button></div>
+      <div id="sfchange" hidden><div class="s">What needs to change?</div><textarea id="sfnote" class="gin" rows="4" maxlength="500"></textarea><button class="btn pri sfact" onclick="sfAnswer('${esc(String(f.id))}','changes')">Send changes</button></div>`;
+    return header("Sale / Lease Form") + `<div class="body"><div class="card" style="cursor:default"><div class="t">${esc(f.address)}</div><div class="s">${sfNote(f)}</div></div>${sec}${act}</div>`;
   },
   waiting() {
     const r = SAMPLE.requests.filter(x => x.status === "wait"), all = SAMPLE.requests.length;

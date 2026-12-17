@@ -485,3 +485,29 @@ html,body{overscroll-behavior-y:contain}
 
 .ucd{display:block;color:#1f4f99;font-weight:700;font-size:13px;margin-top:1px}
 .meta .dts{text-align:right}
+
+/* Needs attention line, big tabs and Sale / Lease review */
+.attnline{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid #e3e3e3;border-radius:14px;padding:14px;margin-bottom:8px;font:inherit;color:#333;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.attnline b{font-size:15px;margin-right:auto}.attnline .chev{color:#999;font-size:22px;line-height:1}
+.attnline .an,.abig .an{min-width:26px;height:26px;border-radius:13px;background:#c0392b;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;padding:0 7px}
+.abigs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:6px 0 16px}
+.abig{position:relative;min-height:54px;border:1.5px solid var(--teal);background:#fff;color:var(--teal-d);border-radius:14px;font:inherit;font-size:14px;font-weight:700;line-height:1.3}
+.abig.on{background:var(--teal);color:#fff}
+.abig .an{position:absolute;top:-10px;right:-6px}
+.sfc{display:block;width:100%;text-align:left}
+.sfbtn{display:block;text-align:center;background:var(--teal);color:#fff;border-radius:12px;padding:12px;margin-top:12px;font-weight:700}
+.sfrem{color:var(--red);font-weight:700}
+.sfrow{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid #eef1f1;font-size:14px}
+.sfrow span{color:var(--mut)}.sfrow b{text-align:right;font-weight:600}
+#sfmain .btn,#sfchange .btn{width:100%;margin-top:10px}
+.btn.sfchg{border-color:var(--amber);color:#7a4f10}
+.attnline.hot{background:#fdf0ef;border-color:#f2c9c5}
+.sfintro{font-size:14px;line-height:1.5}
+.sfbox .sfh{font-size:12px;font-weight:700;color:var(--teal-d);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.sfbox .sfsub{margin-top:14px}
+.sfq{text-align:center;font-weight:700;margin:16px 0 4px}
+/* soft metallic 3D (Jen) */
+.attnline{background:linear-gradient(180deg,#ffffff 0%,#f4f6f7 48%,#e6eaec 52%,#f7f8f9 100%);border:1px solid #d3d9dc;box-shadow:inset 0 1px 0 #fff,inset 0 -2px 3px rgba(0,0,0,.05),0 3px 0 #cfd5d8,0 6px 10px rgba(0,0,0,.12);margin-bottom:12px}
+.attnline.hot{background:linear-gradient(180deg,#fffafa 0%,#fdeceb 48%,#f8d9d6 52%,#fdeeed 100%);border-color:#edc0bc;box-shadow:inset 0 1px 0 #fff,inset 0 -2px 3px rgba(160,40,30,.08),0 3px 0 #e3b4b0,0 6px 10px rgba(140,40,30,.16)}
+.attnline .an{background:linear-gradient(180deg,#e05a4c,#b02a1e);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 1px 3px rgba(0,0,0,.3)}
+.attnline:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #fff,0 1px 0 #e3b4b0}
