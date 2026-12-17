@@ -630,28 +630,59 @@ function duLine() {
   return `<button class="duline" onclick="go('#/daily')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></svg><b>Daily update</b><small>${sub}</small><span class="chev">›</span></button>`;
 }
 const DU_LABEL = { uc: "Under Contract", week: "New, last 7 days", yest: "New, yesterday", closing: "Closing today" };
-function duPop(kind, i) {
-  const u = SAMPLE.du; if (!u || !u[kind]) return;
-  const d = i === undefined ? null : u[kind][i];
-  const body = d ? `<b class="duptitle">${esc(d.a)}</b><div class="dupsm">${duSub(d)} · ${duMoney(d.p)}<br>Under Contract ${duMd(d.uc)} · Entered ${duMd(d.en)}<br>Closing ${duMd(d.cl)}</div>`
-    : `<b class="duptitle">${DU_LABEL[kind]} (${u[kind].length})</b>${u[kind].map(x => `<div class="durow flat"><b>${esc(x.a)}</b><span class="dupr">${duMoney(x.p)}</span><small>${duSub(x)}</small>${duDates(x, kind === "closing" ? "closing" : "uc")}</div>`).join("") || `<div class="duempty">No deals.</div>`}`;
+/* History (Jen 12/17, option A): a button opens the past days; picking one shows that day's update. */
+let DU_PAST = null;
+const duCur = () => DU_PAST || SAMPLE.du;
+const duLabel = k => DU_PAST ? { closing: "Closing that day", yest: "New, day before" }[k] || DU_LABEL[k] : DU_LABEL[k];
+const duDayName = iso => new Date(iso + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "2-digit", day: "2-digit" });
+addEventListener("hashchange", () => { if (!/^#?\/daily/.test(location.hash)) DU_PAST = null; });
+function duOverlay(body) {
   const o = document.createElement("div"); o.id = "dupop";
   o.innerHTML = `<div class="dupc"><button class="dux" aria-label="Close">✕</button>${body}</div>`;
   o.onclick = e => { if (e.target === o || e.target.closest(".dux")) o.remove(); };
   addEventListener("hashchange", () => o.remove(), { once: true });
   document.body.appendChild(o);
+  return o;
+}
+async function duHistory() {
+  const o = duOverlay(`<b class="duptitle">History</b><div class="duhist"><div class="duempty">Loading…</div></div>`), box = o.querySelector(".duhist");
+  const fail = () => { box.innerHTML = `<div class="duempty">Couldn't load history. Try again.</div>`; };
+  try {
+    const r = await call({ action: "dailyUpdate", hist: true });
+    if (!r || !r.ok || !r.days) return fail();
+    const latest = SAMPLE.du && SAMPLE.du.day;
+    box.innerHTML = r.days.map(x => `<button class="durow" data-day="${esc(x.day)}"><b>${duDayName(x.day)}${x.day === latest ? " · latest" : ""}</b><small>Under Contract ${x.uc} · Closing ${x.closing}</small></button>`).join("") || `<div class="duempty">No history yet.</div>`;
+    box.querySelectorAll("[data-day]").forEach(b => b.onclick = async () => {
+      const day = b.dataset.day;
+      if (day === latest) { DU_PAST = null; o.remove(); return render(); }
+      b.disabled = true;
+      try {
+        const x = await call({ action: "dailyUpdate", day });
+        if (!x || !x.ok || !x.du) return fail();
+        DU_PAST = x.du; o.remove(); render();
+      } catch (e) { fail(); }
+    });
+  } catch (e) { fail(); }
+}
+function duLatest() { DU_PAST = null; render(); }
+function duPop(kind, i) {
+  const u = duCur(); if (!u || !u[kind]) return;
+  const d = i === undefined ? null : u[kind][i];
+  const body = d ? `<b class="duptitle">${esc(d.a)}</b><div class="dupsm">${duSub(d)} · ${duMoney(d.p)}<br>Under Contract ${duMd(d.uc)} · Entered ${duMd(d.en)}<br>Closing ${duMd(d.cl)}</div>`
+    : `<b class="duptitle">${duLabel(kind)} (${u[kind].length})</b>${u[kind].map(x => `<div class="durow flat"><b>${esc(x.a)}</b><span class="dupr">${duMoney(x.p)}</span><small>${duSub(x)}</small>${duDates(x, kind === "closing" ? "closing" : "uc")}</div>`).join("") || `<div class="duempty">No deals.</div>`}`;
+  duOverlay(body);
 }
 const views = {
   daily() {
-    const u = SAMPLE.du;
+    const u = duCur();
     const top = `<div class="hdr home duhdr"><img class="logow" src="logo-white.png" alt="KEY Real Estate"><span class="gbtn2">${topBtns()}</span><div class="hbot"><span class="upd">${asOfTxt()}</span></div></div>`;
     const sent = u && !u.none ? new Date(u.sentAt).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "2-digit", day: "2-digit", hour: "numeric", minute: "2-digit" }) : "";
-    const head = `<button class="duback" onclick="goBack()">‹ Back</button><h2 class="dutitle">Daily update</h2>`;
+    const head = `<div class="dubar"><button class="duback" onclick="goBack()">‹ Back</button>${u && !u.none ? `<button class="duhbtn" onclick="duHistory()">History</button>` : ""}</div><h2 class="dutitle">Daily update</h2>`;
     if (!u || u.none) return top + `<div class="body">${head}<div class="card" style="cursor:default"><div class="s">${u ? "No daily update has been sent yet." : "Loading…"}</div></div></div>`;
-    const num = (k, gold) => `<button class="dunum${gold ? " gold" : ""}" onclick="duPop('${k}')"><b>${u[k].length}</b><span>${DU_LABEL[k]}</span></button>`;
-    return top + `<div class="body">${head}<div class="dusent">Sent by ${esc(u.by)} · ${sent}</div>
+    const num = (k, gold) => `<button class="dunum${gold ? " gold" : ""}" onclick="duPop('${k}')"><b>${u[k].length}</b><span>${duLabel(k)}</span></button>`;
+    return top + `<div class="body">${head}<div class="dusent">Sent by ${esc(u.by)} · ${sent}</div>${DU_PAST ? `<button class="dupast" onclick="duLatest()">Past update: ${duDayName(u.day)} · Show latest</button>` : ""}
       <div class="dugrid">${num("uc")}${num("week")}${num("yest")}${num("closing", true)}</div>
-      ${duSec("Closing today", "closing", u.closing, "No closings today.")}${duSec("New yesterday", "yest", u.yest, "No new deals yesterday.")}</div>`;
+      ${duSec(duLabel("closing"), "closing", u.closing, "No closings.")}${duSec(DU_PAST ? "New the day before" : "New yesterday", "yest", u.yest, "No new deals.")}</div>`;
   },
   home() {
     const d = SAMPLE, waiting = d.requests.filter(r => r.status === "wait").length;

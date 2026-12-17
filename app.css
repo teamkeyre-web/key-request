@@ -574,3 +574,9 @@ html,body{overscroll-behavior-y:contain}
 .dupc{position:relative;background:#fff;border-radius:16px;padding:16px;width:100%;max-width:340px;max-height:75vh;overflow:auto;color:var(--char)}
 .dux{position:absolute;right:10px;top:10px;background:none;border:0;font-size:16px;color:var(--mut);cursor:pointer}
 .duptitle{display:block;font-size:14px;padding-right:28px}.dupsm{font-size:12px;color:var(--mut);line-height:1.8;margin-top:4px}
+
+/* v185: Daily update history */
+.dubar{display:flex;align-items:center;justify-content:space-between}
+.duhbtn{background:#fff;border:1px solid #176b66;color:#176b66;border-radius:16px;padding:6px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.dupast{display:block;width:100%;box-sizing:border-box;background:#fef4dc;border:1px solid #e0c480;border-radius:10px;padding:8px 12px;margin-bottom:10px;font:inherit;font-size:12px;color:var(--char);text-align:left;cursor:pointer}
+.duhist .durow{padding:9px 0}
