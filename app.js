@@ -562,7 +562,7 @@ function mailMsgs(x) {
     if ((m = /^([^\s:]{1,30}):\s*([\s\S]*)$/.exec(t))) return { va: m[1], at: h[0], label: m[1] + ": " + m[2].slice(0, 60), subject: "Re: " + subj, body: `Hi ${esc(first)},<br><br>` + esc(m[2]).replace(/\n/g, "<br>") };
     return { va: x.va || "Team KEY", at: h[0], label: t, subject: "Re: " + subj, body: esc(t) };
   });
-  return list.concat(real).sort((a, b) => a.at - b.at);
+  return list.concat(real).sort((a, b) => b.at - a.at); /* Jen 12/17: latest update on top */
 }
 function mailHTML(g) {
   if (g.real) return `<div class="mail"><div class="mhead"><div class="mfrom">${av(String(g.from).split(" ")[0] || "Team", "sm")}<div><b>${esc(g.from)}</b><small>${fmtET(g.at)}</small></div></div>
@@ -727,6 +727,7 @@ const views = {
       ${x.meta ? `<div class="s" style="margin-top:8px">${esc(x.meta)}</div>` : ""}${x.upd ? `<p>${esc(x.upd)}</p>` : ""}${x.waitSince ? `<div class="waitline ${waitHrs(x.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(x.va)} has waited ${ago(x.waitSince)} for your answer</div>` : ""}${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}${x.info ? `<div class="s" style="margin-top:10px;color:var(--teal);font-weight:600">Tap to open your original email ›</div>` : ""}</div>
       <div class="card" style="cursor:default">${reqDates(x, true)}</div>${x.info ? `<div class="card" style="cursor:default"><div class="t">Details</div><div class="s rqinfo">${esc(x.info)}</div></div>` : ""}
       ${x.status === "wait" ? `<button class="btn pri" onclick="openReply()">Reply to ${esc(x.va || "the team")}</button>` : ""}
+      ${x.note ? `<div style="background:#FDF1DC;color:#6B4A0B;border-radius:12px;padding:12px 14px;margin:0 0 12px;line-height:1.5"><b>Sorry for the delay</b><br>${esc(x.note)}</div>` : ""}
       ${x.hist && x.hist.length ? `<div class="grp"><div class="gh">History <span style="font-weight:400;font-size:12px;opacity:.85">· tap to open the email</span></div>${histList(x)}</div>` : ""}
       <p class="note">Replies will go to the request card in KOS and an email copy to the team inbox (when connected).</p></div>`;
   },
