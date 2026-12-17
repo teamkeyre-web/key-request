@@ -409,6 +409,15 @@ const attnUp = () => (SAMPLE.attn ? SAMPLE.attn.upcoming : []);
    Sale / Lease forms come from the app server (only forms still waiting for THIS agent). The answer goes to the
    same Approve page service as the email buttons, so both routes update the same record and KOS is notified. */
 const SF_API = "https://script.google.com/macros/s/AKfycbyQba2hLlGrhPQ6Qy6dVhRjPjFbiuQLHTqQr6wYGmfx8IGJ6YvFrkwblQF-yL7Gb6h1/exec";
+/* My requests: tabs and dates (Jen, 12/16, mock-up A). Dates come from the request history; "-" when KOS has none. */
+const reqGroup = x => x.status === "done" ? "done" : x.va ? "pend" : "nova";
+const reqAt = (x, re) => { const h = (x.hist || []).filter(e => re.test(e[1])); return h.length ? h[h.length - 1][0] : 0; };
+function reqDates(x, long) {
+  const f = ms => !ms ? "&mdash;" : long ? fmtET(ms) : new Date(ms).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "2-digit", day: "2-digit", year: "numeric" });
+  const rows = [["Handled by", x.va ? esc(x.va) : "&mdash;"], ["Sent", f(x.at)], ["Assigned", f(reqAt(x, / picked it up$/))], ["Completed", f(x.status === "done" ? reqAt(x, / marked it Done$/) : 0)]];
+  if (!long) return `<div class="rqline">${rows.map((r, i) => `<span><i>${["By", "Sent", "Assigned", "Done"][i]}</i>${r[1].replace(/\/\d{4}$/, "")}</span>`).join("")}</div>`;
+  return `<dl class="rqd">${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>`;
+}
 const sfForms = () => SAMPLE.forms || [];
 const sfWaiting = () => (SAMPLE.requests || []).filter(r => r.status === "wait");
 const bdayOn = () => isAdminHome() && !!SAMPLE.attn;
@@ -628,13 +637,14 @@ const views = {
     return header("My To-Do List") + `<div class="body"><div class="card" style="cursor:default"><div class="t">${esc(t.name)}</div><div style="margin:8px 0"><span class="pill ${t.over ? "p-wait" : "p-prog"}">${t.over ? "Overdue" : esc(t.status)}</span></div>${row("Due", t.due)}${row("Status", t.status)}${row("Property", t.prop)}${row("Type", t.type)}${row("Phase", t.phase)}${row("Created", t.created)}${row("Created by", t.by)}</div>${notes ? `<div class="card" style="cursor:default"><div class="t">Latest comments</div>${notes}</div>` : ""}<button class="btn" onclick="go('#/todos')">Back to my to-dos</button></div>`;
   },
   requests() {
-    const r = SAMPLE.requests;
-    return header("My requests") + `<div class="body"><div class="sub">${r.length} requests · tap one for the full update</div>` +
+    const all = SAMPLE.requests, k = window.REQF || "all", r = k === "all" ? all : all.filter(x => reqGroup(x) === k);
+    const tb = (key, label) => `<button class="rqtab${k === key ? " on" : ""}" onclick="window.REQF='${key}';render()">${label}<span>${key === "all" ? all.length : all.filter(x => reqGroup(x) === key).length}</span></button>`;
+    return header("My requests") + `<div class="body rqlist"><div class="rqtabs">${tb("all", "All")}${tb("nova", "No VA")}${tb("pend", "Pending")}${tb("done", "Done")}</div>` +
       r.map(x => `<button class="card ${x.status === "wait" ? "warn" : ""}" onclick="go('#/request/${x.id}')">
         <div class="row"><div><div class="t">${esc(x.title)}</div><div class="s">${esc(x.addr)}</div></div>
         <span class="pill ${pill[x.status][0]}">${pill[x.status][1]}</span></div>
-        <div class="by">${x.va ? av(x.va, "sm") + `<span>Handled by ${esc(x.va)}</span>` : `<span>Waiting for a VA to pick it up</span>`}</div>
-        ${x.meta ? `<div class="s" style="margin-top:8px">${esc(x.meta)}</div>` : ""}${x.waitSince ? `<div class="waitline ${waitHrs(x.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(x.va)} has waited ${ago(x.waitSince)} for your answer</div>` : ""}${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}${x.upd ? `<div class="s" style="margin-top:8px">${esc(x.upd)}</div>` : ""}</button>`).join("") + `</div>`;
+        ${reqDates(x)}
+        ${x.meta ? `<div class="s" style="margin-top:8px">${esc(x.meta)}</div>` : ""}${x.waitSince ? `<div class="waitline ${waitHrs(x.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(x.va)} has waited ${ago(x.waitSince)} for your answer</div>` : ""}${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}</button>`).join("") + (r.length ? "" : `<div class="s">Nothing here.</div>`) + `</div>`;
   },
   pl() {
     const p = SAMPLE.pl; if (!plHome() || !p) return views.home();
@@ -699,6 +709,7 @@ const views = {
       ${x.no ? `<div class="s" style="margin-top:8px"><span class="tkno">${esc(x.no)}</span> Sent ${fmtET(x.at)}</div>` : ""}
       <div class="by">${x.va ? av(x.va, "sm") + `<span>Handled by ${esc(x.va)}${(x.hist || []).find(h => /picked it up/.test(h[1])) ? " · picked up " + fmtET((x.hist.find(h => /picked it up/.test(h[1])))[0]) : ""}</span>` : `<span>Waiting for a VA to pick it up</span>`}</div>
       ${x.meta ? `<div class="s" style="margin-top:8px">${esc(x.meta)}</div>` : ""}${x.upd ? `<p>${esc(x.upd)}</p>` : ""}${x.waitSince ? `<div class="waitline ${waitHrs(x.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(x.va)} has waited ${ago(x.waitSince)} for your answer</div>` : ""}${x.ask ? `<div class="ask">${esc(x.ask)}</div>` : ""}${x.info ? `<div class="s" style="margin-top:10px;color:var(--teal);font-weight:600">Tap to open your original email ›</div>` : ""}</div>
+      <div class="card" style="cursor:default">${reqDates(x, true)}</div>${x.info ? `<div class="card" style="cursor:default"><div class="t">Details</div><div class="s rqinfo">${esc(x.info)}</div></div>` : ""}
       ${x.status === "wait" ? `<button class="btn pri" onclick="openReply()">Reply to ${esc(x.va || "the team")}</button>` : ""}
       ${x.hist && x.hist.length ? `<div class="grp"><div class="gh">History <span style="font-weight:400;font-size:12px;opacity:.85">· tap to open the email</span></div>${histList(x)}</div>` : ""}
       <p class="note">Replies will go to the request card in KOS and an email copy to the team inbox (when connected).</p></div>`;

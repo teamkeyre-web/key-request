@@ -522,3 +522,13 @@ html,body{overscroll-behavior-y:contain}
 .sfgo:disabled{opacity:.6}
 .sfback{border:0;background:none;color:#17706e;font:inherit;font-weight:700;margin-top:14px;padding:6px}
 .sfbig{font-size:44px;color:#2e9e5b}.sfbig.ch{color:#b98a1b}
+/* My requests: 4 tabs and the dates on each request */
+.rqtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.rqtab{font:inherit;font-size:13px;font-weight:700;border:1px solid #1f8a84;border-radius:12px;background:#fff;color:#17706e;padding:8px 2px;min-height:52px}
+.rqtab span{display:block}.rqtab.on{background:#1f8a84;color:#fff}
+.rqd{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:8px 0 0;font-size:10.5px;line-height:1.35;border-top:1px solid #eef2f2;padding-top:7px}
+.rqd dt{color:#6b767c}.rqd dd{margin:0;text-align:right;font-weight:500}
+.rqinfo{white-space:pre-wrap;margin-top:6px}/* compact list (Jen): less scrolling */
+.rqline{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:5px;padding-top:4px;border-top:1px solid #eef2f2;font-size:11px;font-weight:600;line-height:1.25}
+.rqline i{display:block;font-style:normal;font-weight:400;font-size:9.5px;color:#6b767c}
+.rqlist .card{padding:9px 11px;margin-bottom:6px}.rqlist .card .t{font-size:14px}.rqlist .card .s{font-size:12px}.rqlist .ask,.rqlist .waitline{margin-top:5px;font-size:12px}
