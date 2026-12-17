@@ -677,7 +677,7 @@ async function weekendPop() {
     const r = await call({ action: "weekend" });
     const days = r && r.ok && r.weekend && r.weekend.days;
     if (days && days.every(x => x.found) && !document.getElementById("dupop")) {
-      duOverlay(`<b class="duptitle">This weekend</b>` + days.map(x => `<div class="wkday"><small>${esc(x.d)}</small>${x.list.map(p => `<div class="wkrow">${av(p.n, "lg")}<div><b>${esc(p.n)}</b><span>${esc(p.time)}</span></div></div>`).join("") || `<div class="duempty">No one scheduled.</div>`}</div>`).join("") + `<button class="btn pri" onclick="document.getElementById('dupop').remove();go('#/va')">View VA schedule</button>`);
+      duOverlay(`<b class="duptitle">Weekend VA Schedule</b>` + days.map(x => `<div class="wkday"><small>${esc(x.d)}</small>${x.list.map(p => `<div class="wkrow">${av(p.n, "lg")}<div><b>${esc(p.n)}</b><span>${esc(p.time)}</span></div></div>`).join("") || `<div class="duempty">No one scheduled.</div>`}</div>`).join("") + `<button class="btn pri" onclick="document.getElementById('dupop').remove();go('#/va')">View VA schedule</button>`);
       ls(key, "1");
     }
   } catch (e) {}
