@@ -532,3 +532,7 @@ html,body{overscroll-behavior-y:contain}
 .rqline{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:5px;padding-top:4px;border-top:1px solid #eef2f2;font-size:11px;font-weight:600;line-height:1.25}
 .rqline i{display:block;font-style:normal;font-weight:400;font-size:9.5px;color:#6b767c}
 .rqlist .card{padding:9px 11px;margin-bottom:6px}.rqlist .card .t{font-size:14px}.rqlist .card .s{font-size:12px}.rqlist .ask,.rqlist .waitline{margin-top:5px;font-size:12px}
+/* Deals & Requests tabs */
+.dtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.dtab{font:inherit;font-size:13px;font-weight:700;border:1px solid #1f8a84;border-radius:12px;background:#fff;color:#17706e;padding:8px 2px;line-height:1.3}
+.dtab span{display:block;font-size:15px}.dtab.on{background:#1f8a84;color:#fff}

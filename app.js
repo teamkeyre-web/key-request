@@ -425,13 +425,13 @@ const bdayCount = () => bdayOn() ? (SAMPLE.attn.today.length || attnUp().length)
 const dealCount = () => sfForms().length + sfWaiting().length;
 async function loadForms() {
   const who = AUTH.viewAs || "";
-  if (SAMPLE.formsFor !== who) { SAMPLE.forms = []; SAMPLE.formsFor = who; }
+  if (SAMPLE.formsFor !== who) { SAMPLE.forms = []; SAMPLE.past = []; SAMPLE.formsFor = who; }
   loadForms.at = Date.now();
   try {
     const r = await call({ action: "saleForms" });
     if (who !== (AUTH.viewAs || "") || !r || !r.ok || !Array.isArray(r.forms)) return;
-    if (JSON.stringify(r.forms) === JSON.stringify(sfForms())) return; /* no change: do not redraw over what is being typed */
-    SAMPLE.forms = r.forms;
+    if (JSON.stringify([r.forms, r.past || []]) === JSON.stringify([sfForms(), SAMPLE.past || []])) return; /* no change: do not redraw over what is being typed */
+    SAMPLE.forms = r.forms; SAMPLE.past = r.past || [];
     if (/^#?\/?$/.test(location.hash) || /^#?\/(attention|saleform)/.test(location.hash)) render();
   } catch (e) {}
 }
@@ -452,10 +452,19 @@ function sfNote(f) {
   return `<span class="sfrem">Reminder · waiting for your review since ${y ? "yesterday" : esc(sfDay(f.sentAt))}</span>`;
 }
 const sfCard = f => `<div class="card sfc" role="button" tabindex="0" onclick="go('#/saleform/${encodeURIComponent(f.id)}')"><div class="t">Sale / Lease Form</div><div class="s">${esc(f.address)}</div><div class="s">${sfNote(f)}</div><span class="sfbtn">Review ›</span></div>`;
+/* Deals & Requests: three tabs (Jen, 12/16, mock-up). */
 function sfDeals() {
-  const req = sfWaiting();
-  const rows = sfForms().map(sfCard).join("") + req.map(x => `<button class="card warn" onclick="go('#/request/${x.id}')"><div class="t">${esc(x.title)}</div><div class="s">${esc(x.addr)}</div><div class="s">A VA is waiting for your answer</div></button>`).join("");
-  return rows || `<div class="card" style="cursor:default"><div class="t">You are all caught up</div><div class="s">Nothing needs your attention right now.</div></div>`;
+  const k = window.DTAB || "you", reqs = SAMPLE.requests || [], past = SAMPLE.past || [];
+  const formRow = p => `<div class="card" style="cursor:default"><div class="t">Sale / Lease Form</div><div class="s">${esc(p.address)}</div><div class="s">${p.status === "Approved" ? "Approved" : "You asked for changes. Your VA will send it again."}</div></div>`;
+  const reqRow = x => `<button class="card${x.status === "wait" ? " warn" : ""}" onclick="go('#/request/${x.id}')"><div class="t">${esc(x.title)}</div><div class="s">${esc(x.addr)}</div><div class="s">${x.status === "wait" ? "A VA is waiting for your answer" : x.status === "done" ? "Done" + (x.va ? " by " + esc(x.va) : "") : x.va ? esc(x.va) + " is working on it" : "No VA yet"}</div></button>`;
+  const lists = {
+    you: sfForms().map(sfCard).concat(sfWaiting().map(reqRow)),
+    va: past.filter(p => p.status === "Needs revision").map(formRow).concat(reqs.filter(x => x.status !== "wait" && x.status !== "done").map(reqRow)),
+    done: past.filter(p => p.status === "Approved").map(formRow).concat(reqs.filter(x => x.status === "done").map(reqRow))
+  };
+  const tb = (key, label) => `<button class="dtab${k === key ? " on" : ""}" onclick="window.DTAB='${key}';render()">${label}<span>${lists[key].length}</span></button>`;
+  const empty = k === "you" ? `<div class="card" style="cursor:default"><div class="t">You are all caught up</div><div class="s">Nothing needs your attention right now.</div></div>` : `<div class="s">Nothing here.</div>`;
+  return `<div class="dtabs">${tb("you", "Waiting<br>on you")}${tb("va", "Waiting<br>on VA")}${tb("done", "<br>Completed")}</div>` + (lists[k].join("") || empty);
 }
 let sfBusy = false;
 /* Same look as the page the email buttons open (sale-review), inside the app instead of the browser popup. */
