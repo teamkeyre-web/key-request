@@ -1034,6 +1034,21 @@ function stopMic() { if (rec) { try { rec.stop(); } catch (e) { } rec = null; } 
 const fmtET = v => { const d = new Date(v), p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "2-digit", day: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit" }).formatToParts(d).reduce((a, x) => (a[x.type] = x.value, a), {}); return `${p.month}/${p.day}/${p.year} · ${p.hour}:${p.minute} ${p.dayPeriod} ET`; };
 const fmtDT = v => { const d = new Date(v); return d.toLocaleString("en-US", { weekday: "short", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }); };
 
+/* Jen 12/17: photos are made smaller on the phone before sending, so big pictures always go through. Other files are sent as they are. */
+async function shrinkImage(f) {
+  if (!/^image\/(jpe?g|png|webp|heic|heif)$/i.test(f.type) || f.size < 6e5) return f;
+  try {
+    const url = URL.createObjectURL(f), img = new Image();
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    const b = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.82));
+    return b && b.size < f.size ? new File([b], f.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : f;
+  } catch (e) { return f; }
+}
+
 async function send() {
   const text = $("#msg").value.trim();
   if (!text && !files.length) { toast("Please type or talk first."); return; }
@@ -1053,9 +1068,10 @@ async function send() {
   if (SAMPLE.live) { // REAL: the server sends it to KOS New Requests
     const btn = document.querySelector("#sheet .btn.pri"); if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
     try {
-      const total = files.reduce((s, f) => s + f.size, 0);
+      const small = await Promise.all(files.map(shrinkImage));
+      const total = small.reduce((s, f) => s + f.size, 0);
       if (total > 5.5e6) { toast("Files are too big. Please attach less than 5 MB in total."); if (btn) { btn.disabled = false; btn.textContent = "Send request"; } return; }
-      const atts = await Promise.all(files.map(f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok({ name: f.name, type: f.type, data: String(r.result).split(",")[1] || "" }); r.onerror = no; r.readAsDataURL(f); })));
+      const atts = await Promise.all(small.map(f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok({ name: f.name, type: f.type, data: String(r.result).split(",")[1] || "" }); r.onerror = no; r.readAsDataURL(f); })));
       const res = await call({ action: "sendRequest", message: text, when, attachments: atts }, 1);
       if (!res || !res.ok) { toast(res && res.error === "TOO_MANY" ? "Too many requests this hour. Please try again later." : "Could not send. Please try again."); if (btn) { btn.disabled = false; btn.textContent = "Send request"; } return; }
     } catch (e) { toast("Could not send. Please check your signal and try again."); if (btn) { btn.disabled = false; btn.textContent = "Send request"; } return; }
