@@ -608,7 +608,7 @@ const views = {
         <button class="tile t-prod" onclick="go('#/production')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>${SAMPLE.team || SAMPLE.brokOn || staffLook() ? "Production" : "My production"}</button>
         <button class="tile t-va" onclick="go('#/va')"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>VA schedule</button>
       </div>
-      ${staffLook() ? "" : `<button class="prospbtn" onclick="prospectShift()"><span class="pico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/></svg></span><span class="ptx"><b>Sign up for Prospecting shift</b><small>Pick your shift on the team portal</small></span><span class="chev">›</span></button>`}
+      ${isaSee() ? isaRow() : staffLook() ? "" : prospBtn()}
       <div class="pills"><button class="gpill pill-goal${plHome() ? "" : " wide"}" onclick="go('#/goal')"><span class="ib"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><span class="pt">${staffLook() ? "Agent's goal" : "My goal"}<small>${goalSummary()}</small></span></button>${plHome() && SAMPLE.pl ? plPill() : ""}</div>
       ${latest ? `<div class="latest"><small>Latest update</small>${esc(latest)}</div>` : ""}
       ${SAMPLE.live ? "" : `<button class="demobtn" onclick="previewPush()">▶ Demo: a VA sends you a question (notification preview)</button>`}
@@ -826,6 +826,26 @@ const views = {
   }
 };
 
+/* ---- ISA Scorecard preview (12/17): Jen, Kelda and Alan only. SAMPLE numbers until KOS tracks buyer reps and ZHL. ---- */
+const isaSee = () => /^(alan|kelda|jen|jennifer)\b/i.test(String(AUTH.name || "").trim());
+const prospBtn = () => `<button class="prospbtn" onclick="prospectShift()"><span class="pico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/></svg></span><span class="ptx"><b>Sign up for Prospecting shift</b><small>Pick your shift on the team portal</small></span><span class="chev">›</span></button>`;
+const ISA_CAL = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/></svg>`;
+const ISA_PPL = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.600 3-5.500 6.500-5.500s5.900 1.900 6.500 5.500"/><path d="M16 5.500a3.200 3.200 0 0 1 0 5.800M18 14.800c2 .8 3.200 2.500 3.600 5.200"/></svg>`;
+const isaRow = () => `<div class="grid isarow"><button class="tile t-isa${staffLook() ? " solo" : ""}" onclick="go('#/isa')"><span class="ico">${ISA_PPL}</span>ISA<small>Not live yet</small></button>${staffLook() ? "" : `<button class="tile t-pros" onclick="prospectShift()"><span class="ico">${ISA_CAL}</span>Prospecting shift</button>`}</div>`;
+const ISA_SAMPLE = { m: ["This month", [4, 3, 12, 5, 3, 1, 0]], l: ["Last month", [3, 2, 10, 4, 2, 1, 1]], y: ["This year", [21, 17, 74, 31, 18, 7, 4]] };
+let isaPer = "m";
+function isaPick(k) { isaPer = k; render(); }
+function isaView() {
+  if (!isaSee()) return `<div class="body"><button class="btn" onclick="go('#/')">Back to home</button></div>`;
+  const v = ISA_SAMPLE[isaPer][1], L = ["Buyer reps signed", "Sent to Zillow Home Loans", "Appts set", "Met with agent", "Touring homes", "Offers submitted", "Under contract"];
+  const stalled = [["Sample lead 1", "Appt set · Agent A", 18], ["Sample lead 2", "Met with · Agent B", 15]];
+  return `<div class="hdr"><div class="bar"><button aria-label="Back" onclick="goBack()"><i>‹</i><u>Back</u></button><span>ISA</span><span class="rgrp"></span></div></div><div class="body">
+    <div class="isanote"><b>Not live yet</b>Sample numbers for layout only. Only Jen, Kelda and Alan see this.</div>
+    <div class="isachips">${Object.keys(ISA_SAMPLE).map(k => `<button class="${k === isaPer ? "on" : ""}" aria-pressed="${k === isaPer}" onclick="isaPick('${k}')">${ISA_SAMPLE[k][0]}</button>`).join("")}</div>
+    <div class="isagrid">${L.map((n, i) => `<div class="isacard"><b>${v[i]}</b><span>${n}</span></div>`).join("")}</div>
+    <div class="isah">Stalled after handoff</div>
+    <div class="card" style="cursor:default">${stalled.map(x => `<div class="isarowx"><div><div class="t">${x[0]}</div><div class="s">${x[1]}</div></div><b>${x[2]} days</b></div>`).join("")}</div></div>`;
+}
 function render() {
   if (!AUTH.token && !AUTH.session) { $("#app").innerHTML = loginView(); mountGoogle(); return; }
   if (AUTH.busy) {
@@ -840,7 +860,7 @@ function render() {
   }
   if (window.PEEK && !/^#?\/agentprod/.test(location.hash)) unPeek();
   const h = location.hash.replace(/^#\/?/, ""), [name, arg] = h.split("/");
-  const v = views[name || "home"] || views.home;
+  const v = name === "isa" ? isaView : views[name || "home"] || views.home;
   const keepY = (render.last === location.hash) ? window.scrollY : 0; render.last = location.hash;
   $("#app").innerHTML = v(arg);
   if (!name || name === "attention") freshForms();
