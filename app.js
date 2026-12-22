@@ -105,7 +105,21 @@ function staffBar() {
   if (!AUTH.canViewAs) return "";
   return `<button class="dots" aria-label="View as" onclick="openStaff()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>`;
 }
-function setDealTab(k) { window.DEAL_TAB = k; render(); }
+function setDealTab(k) { window.DEAL_TAB = k; window.DEAL_Q = ""; render(); }
+/* Search field in My deals (Jen, 12/22/2026): address, client, agent, VA or MLS #, in both tabs. "street" also finds "St". */
+const DQ_AB = { street: "st", avenue: "ave", av: "ave", road: "rd", drive: "dr", lane: "ln", court: "ct", circle: "cir", place: "pl", boulevard: "blvd", terrace: "ter", highway: "hwy" };
+const dqWords = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'’]/g, "").split(/[^a-z0-9]+/).filter(Boolean).map(w => DQ_AB[w] || w);
+function dealHit(x, q) {
+  const v = n => { let o = ""; (x.groups || []).forEach(g => g[1].forEach(p => { if (p[0] === n) o = p[1]; })); return o; };
+  const have = dqWords([x.addr, x.agent, x.va, v("Client"), v("MLS #")].join(" "));
+  return dqWords(q).every(w => have.some(h => h.indexOf(w) === 0));
+}
+function dealSearch(v) {
+  window.DEAL_Q = v; const d = document.createElement("div"); d.innerHTML = views.deals();
+  ["#dtabs", "#dlist"].forEach(k => { const a = $(k), b = d.querySelector(k); if (a && b) a.innerHTML = b.innerHTML; });
+  const x = $("#dealx"); if (x) x.hidden = !v;
+}
+function dealClear() { const e = $("#dealq"); e.value = ""; dealSearch(""); e.focus(); }
 function setAttnTab(k) { window.ATTN_TAB = k; render(); }
 async function openStaff() {
   if (!AUTH.canViewAs) return;
@@ -465,7 +479,7 @@ const sfOf = x => x && x.k ? sfPast().find(f => f.k === x.k) : null;
 const sfStat = f => f.status === "Approved" ? "Approved" : "Changes requested";
 const sfWhen = f => f.at ? new Date(f.at).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "2-digit", day: "2-digit", year: "numeric" }) : "";
 const sfWhenT = f => f.at ? sfWhen(f) + ", " + new Date(f.at).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }) + " ET" : ""; /* with the time (Jen, 12/22/2026) */
-const sfLine = f => f ? `<div class="sfst${f.status === "Approved" ? "" : " ch"}">Sale / Lease Form: ${sfStat(f)} ${sfWhen(f)}</div>` : "";
+const sfLine = f => f ? `<div class="sfst${f.status === "Approved" ? "" : " ch"}">Sale / Lease Form: ${sfStat(f)} <span style="white-space:nowrap">${sfWhenT(f)}</span></div>` : "";
 const sfGrp = f => f ? `<div class="grp"><div class="gh">Sale / Lease Form</div><div class="kv"><span>Status</span><b><span class="sfst${f.status === "Approved" ? "" : " ch"}">${sfStat(f)}</span></b></div><div class="kv"><span>Date and time</span><b>${sfWhenT(f)}</b></div><div class="kv"><span>${f.status === "Approved" ? "Approved by" : "Requested by"}</span><b>${esc(f.by)}</b></div>${f.note ? `<div class="kv"><span>Changes</span><b>${esc(f.note)}</b></div>` : ""}<button class="sfview" onclick="go('#/saleform/${encodeURIComponent(f.id)}')">View the form ›</button></div>` : "";
 /* A TEST form has no real property, so it gets its own TEST deal card. The server sends TEST forms only to Jen. */
 function sfAllDeals() {
@@ -867,7 +881,8 @@ const views = {
     const open = d.map((x, i) => ({ x, i })).filter(o => o.x.st !== "closed" && !/^closed$/i.test(o.x.stage || ""));
     const isUC = o => o.x.st === "uc" || o.x.st === "soon";
     const tab = window.DEAL_TAB === "list" ? "list" : "uc";
-    const L = open.filter(o => tab === "uc" ? isUC(o) : !isUC(o));
+    const q = String(window.DEAL_Q || ""), find = dqWords(q).length > 0;
+    const L = open.filter(o => find ? dealHit(o.x, q) : tab === "uc" ? isUC(o) : !isUC(o));
     const card = o => { const x = o.x, i = o.i;
       const w = SAMPLE.requests.find(r => r.addr === x.addr && r.waitSince);
       return `<button class="card" onclick="go('#/deal/${i}')">
@@ -876,10 +891,10 @@ const views = {
       ${w ? `<div class="waitline ${waitHrs(w.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(w.va)} has waited ${ago(w.waitSince)} for your answer</div>` : ""}${sfLine(sfOf(x))}</button>`; };
     const byAgent = {}; L.forEach(o => { const a = String(o.x.agent || "").trim() || "No agent"; (byAgent[a] = byAgent[a] || []).push(o); });
     const names = Object.keys(byAgent).sort((a, b) => (b === "TEST") - (a === "TEST") || a.localeCompare(b));
-    const groups = names.map(n => `<div class="gh ${tab === "list" ? "gl" : "gu"}" style="border-radius:8px;margin:14px 0 8px">${esc(n)}<span class="cnt">${byAgent[n].length}</span></div>` + byAgent[n].sort((a, b) => pd(a.x.date) - pd(b.x.date)).map(card).join("")).join("");
+    const groups = names.map(n => `<div class="gh ${find ? "" : tab === "list" ? "gl" : "gu"}" style="border-radius:8px;margin:14px 0 8px">${esc(n)}<span class="cnt">${byAgent[n].length}</span></div>` + byAgent[n].sort((a, b) => pd(a.x.date) - pd(b.x.date)).map(card).join("")).join("");
     const nUC = open.filter(isUC).length, nL = open.length - nUC;
-    const tb = (k, t, n) => `<button class="atab${tab === k ? " on" : ""}" onclick="setDealTab('${k}')">${t} (${n})</button>`;
-    return header("My deals") + `<div class="body"><div class="atabs">${tb("uc", "Under contract", nUC)}${tb("list", "Listings", nL)}</div><div class="sub">${L.length} ${tab === "uc" ? "under contract" : "listings"} · by agent A to Z · closest closing first · tap one for everything</div>` + (groups || `<div class="s" style="padding:12px 0">Nothing here yet.</div>`) + `</div>`;
+    const tb = (k, t, n) => `<button class="atab${tab === k && !find ? " on" : ""}" onclick="setDealTab('${k}')">${t} (${n})</button>`;
+    return header("My deals") + `<div class="body"><div class="dsearch"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="dealq" type="text" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Search address, client, or agent" aria-label="Search deals" value="${esc(q)}" oninput="dealSearch(this.value)" onkeydown="if(event.key==='Enter')this.blur()"><button id="dealx" aria-label="Clear search" onclick="dealClear()"${q ? "" : " hidden"}>&#10005;</button></div><div class="atabs" id="dtabs">${tb("uc", "Under contract", nUC)}${tb("list", "Listings", nL)}</div><div id="dlist"><div class="sub">${find ? `${L.length} ${L.length === 1 ? "deal" : "deals"} found · under contract and listings` : `${L.length} ${tab === "uc" ? "under contract" : "listings"} · by agent A to Z · closest closing first · tap one for everything`}</div>` + (groups || `<div class="s" style="padding:12px 0">${find ? "No deal found. Check the spelling or type less." : "Nothing here yet."}</div>`) + `</div></div>`;
   },
   deal(i) {
     const x = sfAllDeals()[i]; if (!x) return views.deals();
@@ -1007,7 +1022,10 @@ function render() {
   const h = location.hash.replace(/^#\/?/, ""), [name, arg] = h.split("/");
   const v = name === "isa" ? isaView : views[name || "home"] || views.home;
   const keepY = (render.last === location.hash) ? window.scrollY : 0; render.last = location.hash;
+  if (!name) window.DEAL_Q = ""; /* a new visit to My deals starts with an empty search */
+  const typed = document.activeElement && document.activeElement.id === "dealq" && name === "deals" ? document.activeElement.selectionStart : null;
   $("#app").innerHTML = v(arg);
+  if (typed !== null && $("#dealq")) { $("#dealq").focus(); $("#dealq").setSelectionRange(typed, typed); }
   if (!name || name === "attention") freshForms();
   if (name === "daily" && SAMPLE.live && Date.now() - (render.duAt || 0) > 15000) { render.duAt = Date.now(); loadDaily(); }
   if (keepY) window.scrollTo(0, keepY);
