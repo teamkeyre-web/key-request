@@ -496,7 +496,7 @@ let sfBusy = false;
 function sfPop(kind, id) {
   sfPopClose(); if (!kind) return;
   const body = kind === "confirm" ? `<h2>Approve this form?</h2><p class="sfwarn">Not approved yet. Please choose below.</p><button class="sfgo sfact" onclick="sfAnswer('${esc(String(id))}','approve',true)">Yes, approve</button><button class="sfgo sfno sfact" onclick="sfPopClose();sfAskChanges()">No, I need changes</button><button class="sfback" onclick="sfPopClose()">&#8249; Back to the form</button>`
-    : `<div class="sfbig${kind === "sent" ? " ch" : ""}">&#10003;</div><h2>${kind === "sent" ? "Changes sent" : "Approved"}</h2><p>${kind === "sent" ? "Your VA will update the form and send it back to you." : "Your approval was received."}</p><p>Check the status in My Deals.</p><button class="sfgo" onclick="sfPopClose()">Done</button>`;
+    : `<div class="sfbig${kind === "sent" ? " ch" : ""}">&#10003;</div><h2>${kind === "sent" ? "Changes sent" : "Approved"}</h2><p>${kind === "sent" ? "Your VA will fix the form and submit it. You will get a notice." : "Your approval was received."}</p><p>Check the status in My Deals.</p><button class="sfgo" onclick="sfPopClose()">Done</button>`;
   const d = document.createElement("div"); d.id = "sfpop"; d.innerHTML = `<div class="sfpc"><h1>Team KEY &middot; Sale / Lease Form</h1>${body}</div>`;
   ($("#phone") || document.body).appendChild(d);
 }
