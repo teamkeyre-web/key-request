@@ -465,7 +465,7 @@ let sfBusy = false;
 /* Same look as the page the email buttons open (sale-review), inside the app instead of the browser popup. */
 function sfPop(kind, id) {
   sfPopClose(); if (!kind) return;
-  const body = kind === "confirm" ? `<p>Please confirm your approval.</p><button class="sfgo sfact" onclick="sfAnswer('${esc(String(id))}','approve',true)">&#10003; Approve</button><button class="sfback" onclick="sfPopClose()">&#8249; Back to the form</button>`
+  const body = kind === "confirm" ? `<h2>Approve this form?</h2><p class="sfwarn">Not approved yet. Please choose below.</p><button class="sfgo sfact" onclick="sfAnswer('${esc(String(id))}','approve',true)">Yes, approve</button><button class="sfgo sfno sfact" onclick="sfPopClose();sfAskChanges()">No, I need changes</button><button class="sfback" onclick="sfPopClose()">&#8249; Back to the form</button>`
     : `<div class="sfbig${kind === "sent" ? " ch" : ""}">&#10003;</div><h2>${kind === "sent" ? "Changes sent" : "Approved"}</h2><p>${kind === "sent" ? "Your VA will update the form and send it back to you." : "Your approval was received."}</p><p>Check the status in My Deals.</p><button class="sfgo" onclick="sfPopClose()">Done</button>`;
   const d = document.createElement("div"); d.id = "sfpop"; d.innerHTML = `<div class="sfpc"><h1>Team KEY &middot; Sale / Lease Form</h1>${body}</div>`;
   ($("#phone") || document.body).appendChild(d);
@@ -485,7 +485,7 @@ async function sfAnswer(id, action, ok) {
   } catch (e) { toast("Could not send. Please try again."); }
   sfBusy = false; btns.forEach(b => b.disabled = false);
 }
-function sfAskChanges() { $("#sfchange").hidden = false; $("#sfmain").hidden = true; $("#sfnote").focus(); }
+function sfAskChanges(back) { $("#sfchange").hidden = !!back; $("#sfmain").hidden = !back; if (!back) $("#sfnote").focus(); }
 
 const PLP = { mode: "year", q: Math.floor(new Date().getMonth() / 3) + 1, m: new Date().getMonth() };
 const PLMN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -812,15 +812,15 @@ const views = {
   saleform(id) {
     const f = sfForms().find(x => String(x.id) === decodeURIComponent(String(id || "")));
     if (!f) return views.attention();
-    const rowsH = rows => (rows || []).map(r => `<div class="sfrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("");
-    const has = s => s && ((s.rows && s.rows.length) || (s.sub && s.sub.rows.length));
-    const sec = `<div class="card sfintro" style="cursor:default">Hi ${esc(SAMPLE.agent.name)},<br>Please review the Sale / Lease Form.<br><br>1. If everything is correct, click <b>Approve</b>.<br>2. If something needs to be fixed, click <b>Request changes</b>.</div>`
-      + (f.sections || []).filter(has).map(s => `<div class="card sfbox" style="cursor:default"><div class="sfh">${esc(s.title)}</div>${rowsH(s.rows)}${s.sub && s.sub.rows.length ? `<div class="sfh sfsub">${esc(s.sub.title)}</div>${rowsH(s.sub.rows)}` : ""}</div>`).join("")
-      + `<div class="sfq">Is everything correct?</div>`;
+    /* Same look as the review email, design C: answer buttons on top, one column (Jen, 12/22/2026) */
+    const rowsH = rows => (rows || []).map(r => `<div class="sfr"><span>${esc(r[0])}:</span><div>${esc(r[1])}</div></div>`).join("");
+    const sec = (f.sections || []).filter(s => s && s.rows && s.rows.length).map(s => `<div class="sfx"><div class="sfxh">${esc(s.title)}</div>${rowsH(s.rows)}</div>`).join("")
+      + (f.total ? `<div class="sftot"><span>Commission total</span><b>${esc(f.total)}</b></div>` : "");
     const act = AUTH.viewAs ? `<p class="note">Only the agent can answer this form. You are in View as.</p>`
-      : `<div id="sfmain"><button class="btn pri sfact" onclick="sfAnswer('${esc(String(f.id))}','approve')">✓ Approve</button><button class="btn sfchg sfact" onclick="sfAskChanges()">Request changes</button></div>
-      <div id="sfchange" hidden><div class="s">What needs to change?</div><textarea id="sfnote" class="gin" rows="4" maxlength="500"></textarea><button class="btn pri sfact" onclick="sfAnswer('${esc(String(f.id))}','changes')">Send changes</button></div>`;
-    return header("Sale / Lease Form") + `<div class="body"><div class="card" style="cursor:default"><div class="t">${esc(f.address)}</div><div class="s">${sfNote(f)}</div></div>${sec}${act}</div>`;
+      : `<div id="sfmain" class="sftwo"><button class="btn sfyes sfact" onclick="sfAnswer('${esc(String(f.id))}','approve')">✓ Approve</button><button class="btn sfchg sfact" onclick="sfAskChanges()">Request changes</button></div>
+      <div id="sfchange" class="card" style="cursor:default" hidden><div class="t">What needs to change?</div><textarea id="sfnote" class="gin" rows="4" maxlength="500" aria-label="What needs to change?"></textarea><button class="btn pri sfact" onclick="sfAnswer('${esc(String(f.id))}','changes')">Send changes</button><button class="sfback" onclick="sfAskChanges(true)">&#8249; Back</button></div>`;
+    const late = f.sentAt && sfDay(f.sentAt) !== sfDay(Date.now()) ? `<div class="s" style="margin-bottom:8px">${sfNote(f)}</div>` : "";
+    return header("Sale / Lease Form") + `<div class="body sfv">${late}<p class="sfhi">Hi ${esc(String(SAMPLE.agent.name || "").split(" ")[0] || "there")}, please review the details below. Is everything correct?</p>${act}${sec}</div>`;
   },
   waiting() {
     const r = SAMPLE.requests.filter(x => x.status === "wait"), all = SAMPLE.requests.length;
