@@ -23,8 +23,10 @@ textarea{width:100%;box-sizing:border-box;border:1px solid #cfd8d8;border-radius
 <div class="card">
 <h1>Team KEY &middot; Sale / Lease Form</h1>
 <div id="bad" hidden><p>This link is not complete. Please open it again from your email.</p></div>
-<div id="ok" hidden><p>Please confirm your approval.</p><button class="ok" data-act="approve">&#10003; Approve</button></div>
-<div id="done" hidden><div class="big" style="color:#2e9e5b">&#10003;</div><h2>Approved</h2><p>Your approval was received. You can close this page.</p></div>
+<div id="ok" hidden><p>Saving your approval&hellip;</p><p style="color:#5f6b6b">Please keep this page open.</p></div>
+  <div id="ask" hidden><h2 style="margin:10px 0 4px">Approve this form?</h2><p style="background:#fdf0c4;color:#6b4e00;border-radius:8px;padding:9px 12px;font-weight:700">Not approved yet. Please choose below.</p><button class="ok" data-act="approve">Yes, approve</button><button data-act="no" style="background:#fff;color:#6b4e00;border:1px solid #d9a62e">No, I need changes</button></div>
+  <div id="retry" hidden><p style="background:#fdf0c4;color:#6b4e00;border-radius:8px;padding:9px 12px;font-weight:700">Not approved yet. It was not saved.</p><button class="ok" data-act="approve">Try again</button></div>
+<div id="done" hidden><div class="big" style="color:#2e9e5b">&#10003;</div><h2>Approved</h2><p>Thank you. You can close this page.</p><p style="color:#5f6b6b;font-size:14px">Clicked by mistake? Reply to the email and your VA will fix it.</p></div>
 <div id="change" hidden><p style="text-align:left">What needs to change?</p><textarea id="note" rows="4" maxlength="500"></textarea><button class="ch" data-act="changes">Send changes</button></div>
 <div id="sent" hidden><div class="big" style="color:#b98a1b">&#10003;</div><h2>Changes sent</h2><p>Your VA will update the form and send it back to you.</p></div>
 <div id="err"></div>
@@ -32,18 +34,34 @@ textarea{width:100%;box-sizing:border-box;border:1px solid #cfd8d8;border-radius
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbyQba2hLlGrhPQ6Qy6dVhRjPjFbiuQLHTqQr6wYGmfx8IGJ6YvFrkwblQF-yL7Gb6h1/exec';
 var p = new URLSearchParams(location.hash.slice(1)), code = p.get('k') || '';
-function show(id) { ['bad', 'ok', 'done', 'change', 'sent'].forEach(function (x) { document.getElementById(x).hidden = x !== id; }); }
+function show(id) { ['bad', 'ok', 'ask', 'retry', 'done', 'change', 'sent'].forEach(function (x) { document.getElementById(x).hidden = x !== id; }); }
 show(!code ? 'bad' : p.get('a') === 'change' ? 'change' : 'ok');
+var err = document.getElementById('err'), busy = false;
+function send(act, note) {
+  if (busy) return; busy = true; err.textContent = '';
+  if (act === 'approve') show('ok');
+  fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ code: code, action: act, note: note }) })
+    .then(function (r) { return r.json(); })
+    .then(function (r) {
+      busy = false;
+      if (r.ok || (act === 'approve' && /already approved/i.test(r.error || ''))) return show(act === 'approve' ? 'done' : 'sent');
+      throw new Error(r.error);
+    })
+    .catch(function (x) {
+      busy = false;
+      if (act === 'approve') show('retry');
+      err.textContent = /fetch|network|json|load/i.test(x.message || '') || !x.message ? 'Please check your internet and try again.' : x.message;
+    });
+}
 document.addEventListener('click', function (e) {
-var b = e.target.closest('[data-act]'); if (!b) return;
-var act = b.getAttribute('data-act'), note = document.getElementById('note').value.trim(), err = document.getElementById('err');
-if (act === 'changes' && note.length < 2) { document.getElementById('note').focus(); return; }
-b.disabled = true; err.textContent = '';
-fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ code: code, action: act, note: note }) })
-.then(function (r) { return r.json(); })
-.then(function (r) { if (!r.ok) throw new Error(r.error); show(act === 'approve' ? 'done' : 'sent'); })
-.catch(function (x) { b.disabled = false; err.textContent = x.message || 'Something went wrong. Please try again.'; });
+  var b = e.target.closest('[data-act]'); if (!b) return;
+  var act = b.getAttribute('data-act'), note = document.getElementById('note').value.trim();
+  if (act === 'no') { show('change'); document.getElementById('note').focus(); return; }
+  if (act === 'changes' && note.length < 2) { document.getElementById('note').focus(); return; }
+  send(act, act === 'changes' ? note : '');
 });
+/* The agent confirms with Yes or No; nothing is saved before that. */
+if (code && p.get('a') !== 'change') show('ask');
 </script>
 </body>
 </html>
