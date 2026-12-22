@@ -464,8 +464,9 @@ const sfPast = () => SAMPLE.past || [];
 const sfOf = x => x && x.k ? sfPast().find(f => f.k === x.k) : null;
 const sfStat = f => f.status === "Approved" ? "Approved" : "Changes requested";
 const sfWhen = f => f.at ? new Date(f.at).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "2-digit", day: "2-digit", year: "numeric" }) : "";
+const sfWhenT = f => f.at ? sfWhen(f) + ", " + new Date(f.at).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }) + " ET" : ""; /* with the time (Jen, 12/22/2026) */
 const sfLine = f => f ? `<div class="sfst${f.status === "Approved" ? "" : " ch"}">Sale / Lease Form: ${sfStat(f)} ${sfWhen(f)}</div>` : "";
-const sfGrp = f => f ? `<div class="grp"><div class="gh">Sale / Lease Form</div><div class="kv"><span>Status</span><b><span class="sfst${f.status === "Approved" ? "" : " ch"}">${sfStat(f)}</span></b></div><div class="kv"><span>Date</span><b>${sfWhen(f)}</b></div><div class="kv"><span>${f.status === "Approved" ? "Approved by" : "Requested by"}</span><b>${esc(f.by)}</b></div>${f.note ? `<div class="kv"><span>Changes</span><b>${esc(f.note)}</b></div>` : ""}<button class="sfview" onclick="go('#/saleform/${encodeURIComponent(f.id)}')">View the form ›</button></div>` : "";
+const sfGrp = f => f ? `<div class="grp"><div class="gh">Sale / Lease Form</div><div class="kv"><span>Status</span><b><span class="sfst${f.status === "Approved" ? "" : " ch"}">${sfStat(f)}</span></b></div><div class="kv"><span>Date and time</span><b>${sfWhenT(f)}</b></div><div class="kv"><span>${f.status === "Approved" ? "Approved by" : "Requested by"}</span><b>${esc(f.by)}</b></div>${f.note ? `<div class="kv"><span>Changes</span><b>${esc(f.note)}</b></div>` : ""}<button class="sfview" onclick="go('#/saleform/${encodeURIComponent(f.id)}')">View the form ›</button></div>` : "";
 /* A TEST form has no real property, so it gets its own TEST deal card. The server sends TEST forms only to Jen. */
 function sfAllDeals() {
   const d = SAMPLE.deals || [];
@@ -831,7 +832,7 @@ const views = {
     const rowsH = rows => (rows || []).map(r => `<div class="sfr"><span>${esc(r[0])}:</span><div>${esc(r[1])}</div></div>`).join("");
     const sec = (f.sections || []).filter(s => s && s.rows && s.rows.length).map(s => `<div class="sfx"><div class="sfxh">${esc(s.title)}</div>${rowsH(s.rows)}</div>`).join("")
       + (f.total ? `<div class="sftot"><span>Commission total</span><b>${esc(f.total)}</b></div>` : "");
-    if (past) return header("Sale / Lease Form") + `<div class="body sfv"><div class="sfst big${f.status === "Approved" ? "" : " ch"}">${sfStat(f)} ${sfWhen(f)}${f.by ? " by " + esc(f.by) : ""}${f.note ? `<br>Changes: ${esc(f.note)}` : ""}</div>${sec}</div>`;
+    if (past) return header("Sale / Lease Form") + `<div class="body sfv"><div class="sfst big${f.status === "Approved" ? "" : " ch"}">${sfStat(f)} ${sfWhenT(f)}${f.by ? " by " + esc(f.by) : ""}${f.note ? `<br>Changes: ${esc(f.note)}` : ""}</div>${sec}</div>`;
     const act = AUTH.viewAs ? `<p class="note">Only the agent can answer this form. You are in View as.</p>`
       : `<div id="sfmain" class="sftwo"><button class="btn sfyes sfact" onclick="sfAnswer('${esc(String(f.id))}','approve')">✓ Approve</button><button class="btn sfchg sfact" onclick="sfAskChanges()">Request changes</button></div>
       <div id="sfchange" class="card" style="cursor:default" hidden><div class="t">What needs to change?</div><textarea id="sfnote" class="gin" rows="4" maxlength="500" aria-label="What needs to change?"></textarea><button class="btn pri sfact" onclick="sfAnswer('${esc(String(f.id))}','changes')">Send changes</button><button class="sfback" onclick="sfAskChanges(true)">&#8249; Back</button></div>`;
