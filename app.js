@@ -433,7 +433,7 @@ async function loadForms() {
     if (who !== (AUTH.viewAs || "") || !r || !r.ok || !Array.isArray(r.forms)) return;
     if (JSON.stringify([r.forms, r.past || []]) === JSON.stringify([sfForms(), SAMPLE.past || []])) return; /* no change: do not redraw over what is being typed */
     SAMPLE.forms = r.forms; SAMPLE.past = r.past || [];
-    if (/^#?\/?$/.test(location.hash) || /^#?\/(attention|saleform)/.test(location.hash)) render();
+    if (/^#?\/?$/.test(location.hash) || /^#?\/(attention|saleform|deals?)\b/.test(location.hash)) render();
   } catch (e) {}
 }
 /* The list must not go stale: a form can be answered by email, or sent again, while the app stays open. */
@@ -459,6 +459,21 @@ function sfDeals() {
   const list = sfForms().map(sfCard).concat(sfWaiting().map(reqRow));
   return list.join("") || `<div class="card" style="cursor:default"><div class="t">You're all caught up &#10003;</div><div class="s">Nothing needs your attention right now.</div></div>`;
 }
+/* Answered Sale / Lease form of a deal: status in the My deals list and inside the deal (Jen, 12/22/2026, mock-up C). */
+const sfPast = () => SAMPLE.past || [];
+const sfOf = x => x && x.k ? sfPast().find(f => f.k === x.k) : null;
+const sfStat = f => f.status === "Approved" ? "Approved" : "Changes requested";
+const sfWhen = f => f.at ? new Date(f.at).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "2-digit", day: "2-digit", year: "numeric" }) : "";
+const sfLine = f => f ? `<div class="sfst${f.status === "Approved" ? "" : " ch"}">Sale / Lease Form: ${sfStat(f)} ${sfWhen(f)}</div>` : "";
+const sfGrp = f => f ? `<div class="grp"><div class="gh">Sale / Lease Form</div><div class="kv"><span>Status</span><b><span class="sfst${f.status === "Approved" ? "" : " ch"}">${sfStat(f)}</span></b></div><div class="kv"><span>Date</span><b>${sfWhen(f)}</b></div><div class="kv"><span>${f.status === "Approved" ? "Approved by" : "Requested by"}</span><b>${esc(f.by)}</b></div>${f.note ? `<div class="kv"><span>Changes</span><b>${esc(f.note)}</b></div>` : ""}<button class="sfview" onclick="go('#/saleform/${encodeURIComponent(f.id)}')">View the form ›</button></div>` : "";
+/* A TEST form has no real property, so it gets its own TEST deal card. The server sends TEST forms only to Jen. */
+function sfAllDeals() {
+  const d = SAMPLE.deals || [];
+  return d.concat(sfPast().filter(f => /^TEST\b/i.test(f.address) && !d.some(x => x.k === f.k)).map(f => {
+    const row = n => { let v = ""; (f.sections || []).forEach(s => (s.rows || []).forEach(r => { if (r[0] === n) v = r[1]; })); return v; };
+    return { k: f.k, addr: f.address, st: "uc", side: (f.sections || []).some(s => s.title === "KEY side: Buy") ? "Buy" : "List", price: row("Sale price"), ucd: "", dl: "Closing", date: row("Closing"), agent: "TEST", va: "", stage: "Under Contract", groups: [], tasks: [], act: [] };
+  }));
+}
 /* Where to look after answering: requests with no property in My deals are only in My requests. */
 const statusPlace = r => r && (SAMPLE.deals || []).some(d => d.addr === r.addr) ? "My Deals" : "My Requests";
 let sfBusy = false;
@@ -481,7 +496,7 @@ async function sfAnswer(id, action, ok) {
   try {
     const r = await (await fetch(SF_API, { method: "POST", credentials: "omit", body: JSON.stringify({ code: f.code, action, note }) })).json();
     if (!r.ok) { sfPopClose(); toast(r.error || "Could not send. Please try again."); loadForms(); }
-    else { SAMPLE.forms = sfForms().filter(x => x !== f); go("#/attention"); sfPop(action === "approve" ? "done" : "sent"); }
+    else { SAMPLE.forms = sfForms().filter(x => x !== f); go("#/attention"); sfPop(action === "approve" ? "done" : "sent"); loadForms(); }
   } catch (e) { toast("Could not send. Please try again."); }
   sfBusy = false; btns.forEach(b => b.disabled = false);
 }
@@ -810,12 +825,13 @@ const views = {
       <div class="asec">${cur[1]}</div><div class="acard">${items && items.length ? items.map(attnRow).join("") : `<div class="s" style="padding:10px 0">${empty}</div>`}</div></div>`;
   },
   saleform(id) {
-    const f = sfForms().find(x => String(x.id) === decodeURIComponent(String(id || "")));
+    const same = x => String(x.id) === decodeURIComponent(String(id || "")), f = sfForms().find(same) || sfPast().find(same), past = f && !!f.status;
     if (!f) return views.attention();
     /* Same look as the review email, design C: answer buttons on top, one column (Jen, 12/22/2026) */
     const rowsH = rows => (rows || []).map(r => `<div class="sfr"><span>${esc(r[0])}:</span><div>${esc(r[1])}</div></div>`).join("");
     const sec = (f.sections || []).filter(s => s && s.rows && s.rows.length).map(s => `<div class="sfx"><div class="sfxh">${esc(s.title)}</div>${rowsH(s.rows)}</div>`).join("")
       + (f.total ? `<div class="sftot"><span>Commission total</span><b>${esc(f.total)}</b></div>` : "");
+    if (past) return header("Sale / Lease Form") + `<div class="body sfv"><div class="sfst big${f.status === "Approved" ? "" : " ch"}">${sfStat(f)} ${sfWhen(f)}${f.by ? " by " + esc(f.by) : ""}${f.note ? `<br>Changes: ${esc(f.note)}` : ""}</div>${sec}</div>`;
     const act = AUTH.viewAs ? `<p class="note">Only the agent can answer this form. You are in View as.</p>`
       : `<div id="sfmain" class="sftwo"><button class="btn sfyes sfact" onclick="sfAnswer('${esc(String(f.id))}','approve')">✓ Approve</button><button class="btn sfchg sfact" onclick="sfAskChanges()">Request changes</button></div>
       <div id="sfchange" class="card" style="cursor:default" hidden><div class="t">What needs to change?</div><textarea id="sfnote" class="gin" rows="4" maxlength="500" aria-label="What needs to change?"></textarea><button class="btn pri sfact" onclick="sfAnswer('${esc(String(f.id))}','changes')">Send changes</button><button class="sfback" onclick="sfAskChanges(true)">&#8249; Back</button></div>`;
@@ -844,7 +860,7 @@ const views = {
       <p class="note">Replies will go to the request card in KOS and an email copy to the team inbox (when connected).</p></div>`;
   },
   deals() {
-    const d = SAMPLE.deals;
+    const d = sfAllDeals();
     if (SAMPLE.live && !d.length) return header("My deals") + `<div class="body"><div class="card" style="cursor:default"><div class="t">${SAMPLE.dealsErr ? "Could not load your deals" : "No active deals right now"}</div><div class="s">${SAMPLE.dealsErr ? "Please close the app and open it again." : "When you have an active listing or a deal under contract, it will show here."}</div></div></div>`;
     const pd = s => { const m = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(s || ""); return m ? +(m[3] + m[1] + m[2]) : 99999999; };
     const open = d.map((x, i) => ({ x, i })).filter(o => o.x.st !== "closed" && !/^closed$/i.test(o.x.stage || ""));
@@ -856,16 +872,16 @@ const views = {
       return `<button class="card" onclick="go('#/deal/${i}')">
       <div class="row"><div class="t">${esc(x.addr)}</div><span class="pill ${pill[x.st][0]}">${pill[x.st][1]}</span></div>
       <div class="meta"><span>${x.side} · ${x.price}</span><span class="dts">${x.dl} ${x.date}${x.ucd ? `<span class="ucd">UC Date ${esc(x.ucd)}</span>` : ""}</span></div>
-      ${w ? `<div class="waitline ${waitHrs(w.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(w.va)} has waited ${ago(w.waitSince)} for your answer</div>` : ""}</button>`; };
+      ${w ? `<div class="waitline ${waitHrs(w.waitSince) >= 2 ? "hot" : ""}">⏱ ${esc(w.va)} has waited ${ago(w.waitSince)} for your answer</div>` : ""}${sfLine(sfOf(x))}</button>`; };
     const byAgent = {}; L.forEach(o => { const a = String(o.x.agent || "").trim() || "No agent"; (byAgent[a] = byAgent[a] || []).push(o); });
-    const names = Object.keys(byAgent).sort((a, b) => a.localeCompare(b));
+    const names = Object.keys(byAgent).sort((a, b) => (b === "TEST") - (a === "TEST") || a.localeCompare(b));
     const groups = names.map(n => `<div class="gh ${tab === "list" ? "gl" : "gu"}" style="border-radius:8px;margin:14px 0 8px">${esc(n)}<span class="cnt">${byAgent[n].length}</span></div>` + byAgent[n].sort((a, b) => pd(a.x.date) - pd(b.x.date)).map(card).join("")).join("");
     const nUC = open.filter(isUC).length, nL = open.length - nUC;
     const tb = (k, t, n) => `<button class="atab${tab === k ? " on" : ""}" onclick="setDealTab('${k}')">${t} (${n})</button>`;
     return header("My deals") + `<div class="body"><div class="atabs">${tb("uc", "Under contract", nUC)}${tb("list", "Listings", nL)}</div><div class="sub">${L.length} ${tab === "uc" ? "under contract" : "listings"} · by agent A to Z · closest closing first · tap one for everything</div>` + (groups || `<div class="s" style="padding:12px 0">Nothing here yet.</div>`) + `</div>`;
   },
   deal(i) {
-    const x = SAMPLE.deals[i]; if (!x) return views.deals();
+    const x = sfAllDeals()[i]; if (!x) return views.deals();
     const reqs = SAMPLE.requests.filter(r => r.addr === x.addr), w = reqs.find(r => r.waitSince);
     return header("Deal") + `<div class="body">
       <div class="card" style="cursor:default"><div class="row"><div class="t">${esc(x.addr)}</div><span class="pill ${pill[x.st][0]}">${pill[x.st][1]}</span></div>
@@ -873,6 +889,7 @@ const views = {
         <div class="kv"><span>Side</span><b>${x.side}</b></div><div class="kv"><span>Property stage</span><b>${esc(x.stage)}</b></div></div>
       ${w ? `<div class="card warn" style="cursor:default"><div class="waitline ${waitHrs(w.waitSince) >= 2 ? "hot" : ""}" style="margin:0 0 6px">⏱ ${esc(w.va)} has waited ${ago(w.waitSince)} for your answer</div>
         <div class="t">${esc(w.title)}</div><div class="ask">${esc(w.ask)}</div><button class="btn pri" style="margin-top:10px" onclick="openReply('${w.id}')">Reply to ${esc(w.va)}</button></div>` : ""}
+      ${sfGrp(sfOf(x))}
       ${x.groups.map(g => { const rows = g[1].filter(r => r[1]); return rows.length ? `<div class="grp"><div class="gh">${g[0]}</div>${rows.map(r => `<div class="kv"><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join("")}</div>` : ""; }).join("")}
       <div class="grp"><div class="gh">Pending tasks <span class="cnt">${x.tasks.length}</span></div>
         ${x.tasks.map(t => { const od = new Date(t[1]) < new Date(new Date().toDateString()); return `<div class="task"><span class="bx"></span><div><div class="tt">${esc(t[0])}</div><div class="s">Due ${t[1]}${od ? ' · <b style="color:var(--red)">Overdue</b>' : ""} · ${av(t[2], "xs")} ${esc(t[2])}</div></div></div>`; }).join("")}</div>

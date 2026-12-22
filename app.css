@@ -508,6 +508,9 @@ html,body{overscroll-behavior-y:contain}
 .sfxh{background:#dceeec;color:#0f5c59;font-weight:700;font-size:15px;padding:7px 12px;margin-bottom:5px}
 .sfr{display:grid;grid-template-columns:104px minmax(0,1fr);padding:2.5px 12px;font-size:14px;line-height:1.4}.sfr span{color:#5f6b6b}.sfr div{overflow-wrap:anywhere}
 .sftot{display:flex;justify-content:space-between;align-items:center;background:#1f8f8d;color:#fff;border-radius:10px;padding:12px 14px;font-size:16px}.sftot b{font-size:20px}
+.sfst{background:#dcf1e3;color:#17653a;border-radius:8px;padding:7px 10px;margin-top:9px;font-size:13px;font-weight:700}.sfst.ch{background:#fdf0c4;color:#6b4e00}
+.sfst.big{margin:0 0 12px;font-size:15px;padding:10px 12px}.kv .sfst{display:inline-block;margin:0;border-radius:20px;padding:3px 10px;color:#17653a}.kv .sfst.ch{color:#6b4e00}
+.sfview{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 14px;min-height:44px;font:inherit;font-size:15px;font-weight:700;color:#1a7a72}
 .sfpc h2{margin:10px 0}.sfwarn{background:#fdf0c4;color:#6b4e00;border-radius:8px;padding:9px 12px;font-weight:700}
 .sfgo.sfno{background:#fff;color:#6b4e00;border:1px solid #d9a62e}
 .attnline.hot{background:#fdf0ef;border-color:#f2c9c5}
