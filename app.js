@@ -24,8 +24,8 @@ async function call(body, tries = 3) {
     } finally { clearTimeout(to); }
   }
 }
-function saveSnap() { ls("snap", JSON.stringify({ n: AUTH.name, r: AUTH.role, cv: AUTH.canViewAs, ag: AUTH.agents, full: SAMPLE.agent.full, d: SAMPLE.deals, p: SAMPLE.prod, va: SAMPLE.va, vl: SAMPLE.vaLive, vw: AUTH.viewAs, g: SAMPLE.goal, tm: SAMPLE.team, pl: SAMPLE.pl, at: SAMPLE.attn, ao: SAMPLE.asOf, bo: SAMPLE.brokOn, pa: SAMPLE.prodAll, ag2: SAMPLE.agentsG, bg: SAMPLE.brokG, du: SAMPLE.du })); }
-function loadSnap() { try { const o = JSON.parse(ls("snap") || "null"); if (!o || !o.n) return false; if ((o.vw || null) !== (ss("va") || null)) return false; AUTH.name = o.n; AUTH.role = o.r; AUTH.canViewAs = o.cv; AUTH.agents = o.ag || []; SAMPLE.agent.full = o.full; SAMPLE.agent.name = (o.full || "").split(" ")[0] || "there"; SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = o.d || []; SAMPLE.prod = o.p; if (o.va) SAMPLE.va = o.va; SAMPLE.vaLive = !!o.vl; SAMPLE.goal = o.g || null; SAMPLE.team = o.tm || null; SAMPLE.pl = o.pl || null; SAMPLE.attn = o.at || null; SAMPLE.du = o.du || null; SAMPLE.asOf = o.ao || null; SAMPLE.brokOn = !!o.bo; SAMPLE.prodAll = !!o.pa; if (o.ag2 && !o.ag2.err) SAMPLE.agentsG = o.ag2; if (o.bg && !o.bg.err) SAMPLE.brokG = o.bg; return true; } catch (e) { return false; } }
+function saveSnap() { ls("snap", JSON.stringify({ n: AUTH.name, r: AUTH.role, cv: AUTH.canViewAs, ag: AUTH.agents, full: SAMPLE.agent.full, d: SAMPLE.deals, p: SAMPLE.prod, va: SAMPLE.va, vl: SAMPLE.vaLive, vw: AUTH.viewAs, g: SAMPLE.goal, gn: SAMPLE.goalNext, gy: SAMPLE.goalYear, tm: SAMPLE.team, pl: SAMPLE.pl, at: SAMPLE.attn, ao: SAMPLE.asOf, bo: SAMPLE.brokOn, pa: SAMPLE.prodAll, ag2: SAMPLE.agentsG, bg: SAMPLE.brokG, du: SAMPLE.du })); }
+function loadSnap() { try { const o = JSON.parse(ls("snap") || "null"); if (!o || !o.n) return false; if ((o.vw || null) !== (ss("va") || null)) return false; AUTH.name = o.n; AUTH.role = o.r; AUTH.canViewAs = o.cv; AUTH.agents = o.ag || []; SAMPLE.agent.full = o.full; SAMPLE.agent.name = (o.full || "").split(" ")[0] || "there"; SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = o.d || []; SAMPLE.prod = o.p; if (o.va) SAMPLE.va = o.va; SAMPLE.vaLive = !!o.vl; SAMPLE.goal = o.g || null; SAMPLE.goalNext = o.gn || null; SAMPLE.goalYear = o.gy || null; SAMPLE.team = o.tm || null; SAMPLE.pl = o.pl || null; SAMPLE.attn = o.at || null; SAMPLE.du = o.du || null; SAMPLE.asOf = o.ao || null; SAMPLE.brokOn = !!o.bo; SAMPLE.prodAll = !!o.pa; if (o.ag2 && !o.ag2.err) SAMPLE.agentsG = o.ag2; if (o.bg && !o.bg.err) SAMPLE.brokG = o.bg; return true; } catch (e) { return false; } }
 function signOut() { SAMPLE.du = null; SAMPLE.forms = []; ls("snap", null);AUTH.session = null; ls("sess", null); AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.canViewAs = false; AUTH.viewAs = null; ss("tok", null); ss("va", null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} render(); }
 async function enter(token, session, silent) {
   window.PEEK = null;
@@ -44,7 +44,7 @@ async function enter(token, session, silent) {
       let [l, d, p, sc, rq] = await pre; if (!(rq && rq.ok && Array.isArray(rq.requests))) { await new Promise(r => setTimeout(r, 1500)); rq = await call({ action: "requests" }).catch(() => ({})); } SAMPLE.requests = rq && rq.ok && Array.isArray(rq.requests) ? rq.requests : prevReq; if (sc && sc.ok && sc.schedule) { SAMPLE.va = sc.schedule; SAMPLE.vaLive = true; } else SAMPLE.vaLive = false;
       if (AUTH.viewAs !== (ss("va") || null)) { let r2; [d, p, r2] = await Promise.all([call({ action: "deals" }), call({ action: "production" }), call({ action: "requests" }).catch(() => ({}))]); if (r2 && r2.ok && Array.isArray(r2.requests)) SAMPLE.requests = r2.requests; }
       AUTH.agents = AUTH.canViewAs && l.ok ? (l.agents || []) : [];
-      try { const gj = await call({ action: "goal" }); if (gj && gj.ok) { SAMPLE.goal = gj.goal || null; SAMPLE.team = gj.team || null; SAMPLE.brokOn = !!gj.brokerage || !!gj.prodAll; SAMPLE.prodAll = !!gj.prodAll; } } catch (e) {}
+      try { const gj = await call({ action: "goal" }); if (gj && gj.ok) { takeGoal(gj); window.GOAL_EDIT = false; SAMPLE.team = gj.team || null; SAMPLE.brokOn = !!gj.brokerage || !!gj.prodAll; SAMPLE.prodAll = !!gj.prodAll; } } catch (e) {}
       loadDaily();
       loadForms(); SAMPLE.todos = null; if (SAMPLE.prodAll) loadTodos();SAMPLE.agentsG = null; SAMPLE.brokG = null; if (SAMPLE.team || SAMPLE.prodAll) loadAgentGoals(); if (SAMPLE.brokOn) loadBrok(); // warm the Team and Brokerage tabs in the background
       if (SAMPLE.team) {
@@ -295,9 +295,19 @@ function agentsView() {
 }
 const goalKey = () => "goal:" + (AUTH.viewAs || AUTH.name || SAMPLE.agent.full || "x");
 function getGoal() { const g = SAMPLE.goal; return g && g.u > 0 && g.v > 0 ? g : null; }
-async function saveGoal() { const u = parseFloat($("#gU").value), v = parseFloat($("#gV").value); if (!(u > 0) || !(v > 0)) { toast("Please enter both numbers."); return; } toast("Saving…"); try { const j = await call({ action: "setGoal", u, v }); if (j && j.ok) { SAMPLE.goal = j.goal; saveSnap(); } else { toast("Could not save. Try again."); return; } } catch (e) { toast("Could not save. Check your connection."); return; } render(); }
-function editGoal() { SAMPLE.goal = null; render(); }
-async function removeGoal() { if (!confirm("Remove the goals?")) return; try { const j = await call({ action: "clearGoal" }); if (j && j.ok) { SAMPLE.goal = null; saveSnap(); render(); } else toast("Could not remove. Try again."); } catch (e) { toast("Could not remove. Check your connection."); } }
+/* 12/22: goals are linked with the KOS dashboard. From October the goal being set is next year's (goalYear), same as KOS. */
+function takeGoal(j) { SAMPLE.goal = j.goal || null; SAMPLE.goalNext = j.next || null; SAMPLE.goalYear = j.goalYear || null; }
+const setYear = () => SAMPLE.goalYear || (SAMPLE.prod || {}).year || new Date().getFullYear();
+const nextOn = () => !!SAMPLE.goalYear && SAMPLE.goalYear > ((SAMPLE.prod || {}).year || new Date().getFullYear());
+const goalBtns = y => `<button class="btn" onclick="editGoal()">Change my ${y} goals</button><button class="btn" style="margin-top:8px;color:#b0453b" onclick="removeGoal()">Remove my ${y} goals</button>`;
+function nextGoalCard() {
+  const n = SAMPLE.goalNext; if (!n) return "";
+  const r = (a, b) => `<div class="hist"><span>${a}</span><b>${b}</b></div>`;
+  return `<div class="card"><div class="gh2">My ${n.y} goal</div>${n.u ? r("Units", n.u) : ""}${n.v ? r("Volume", money0(n.v)) : ""}${n.c ? r("Commission", money0(n.c)) : ""}<div class="s" style="margin-top:6px">Same as your goal in the KOS dashboard.</div></div>`;
+}
+async function saveGoal() { const u = parseFloat($("#gU").value), v = parseFloat($("#gV").value); if (!(u > 0) || !(v > 0)) { toast("Please enter both numbers."); return; } toast("Saving…"); try { const j = await call({ action: "setGoal", u, v, y: SAMPLE.goalYear || undefined }); if (j && j.ok) { takeGoal(j); window.GOAL_EDIT = false; saveSnap(); } else { toast("Could not save. Try again."); return; } } catch (e) { toast("Could not save. Check your connection."); return; } render(); }
+function editGoal() { window.GOAL_EDIT = true; render(); window.scrollTo(0, 0); }
+async function removeGoal() { if (!confirm(`Remove your ${setYear()} goals? They will also be removed in the KOS dashboard.`)) return; try { const j = await call({ action: "clearGoal", y: SAMPLE.goalYear || undefined }); if (j && j.ok) { takeGoal(j); saveSnap(); render(); } else toast("Could not remove. Try again."); } catch (e) { toast("Could not remove. Check your connection."); } }
 const yearFrac = () => { const n = new Date(), a = new Date(n.getFullYear(), 0, 1), b = new Date(n.getFullYear() + 1, 0, 1); return Math.min(1, Math.max(0.01, (n - a) / (b - a))); };
 const money0 = n => "$" + Math.round(n).toLocaleString("en-US");
 const moneyS = n => n >= 1e6 ? "$" + (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/, "") + "M" : n >= 1000 ? "$" + Math.round(n / 1000) + "K" : money0(n);
@@ -313,7 +323,7 @@ function myStats(g) {
 function teamStats() { const t = SAMPLE.team; return { gu: t.goalU, gv: t.goalV, u: t.units, v: t.volume, ucU: t.ucUnits || 0, ucV: t.ucVolume || 0, act: t.active || 0, ly: t.lastYear || null }; }
 function goalSummary() {
   const p = SAMPLE.prod; if (!p || !p.closed) return SAMPLE.team ? "Team goal" : "Tap to open";
-  const g = getGoal(); if (!g) return "Set your " + p.year + " goal";
+  const g = getGoal(), nx = SAMPLE.goalNext; if (!g) return nx ? nx.y + ": " + [nx.u ? nx.u + " units" : "", nx.v ? moneyS(nx.v) : ""].filter(Boolean).join(" · ") : "Set your " + setYear() + " goal";
   const s = myStats(g), pace = g.u * yearFrac(), d = s.u - pace;
   const hit = s.u >= g.u && s.v >= g.v;
   return (hit ? "⭐ " : "") + fU1(s.u) + " of " + g.u + " · " + (hit ? "goal reached" : d >= 0 ? "ahead of pace" : "behind pace");
@@ -361,7 +371,7 @@ function goalBody(s, team) {
     ${hist.length ? `<div class="card"><div class="gh2">${team ? "History" : "Your history says"}</div>${hist.join("")}</div>` : ""}
     <div class="card"><div class="gh2">How to catch up</div>${recs.join("")}</div>
     ${needU || needV ? `<div class="s" style="margin-bottom:8px">Reach both goals and you earn the trophy 🏆</div>` : `<div class="card gcard">${medal}<div class="gt" style="color:#1d7a44">🏆 You reached both goals!</div></div>`}
-    ${team ? "" : `<button class="btn" onclick="editGoal()">Change my goals</button><button class="btn" style="margin-top:8px;color:#b0453b" onclick="removeGoal()">Remove my goals</button>`}
+    ${team ? "" : nextOn() && !SAMPLE.goalNext ? `<button class="btn" onclick="editGoal()">Set my ${setYear()} goals</button>` : goalBtns(setYear())}
     <div class="s" style="padding:10px 0">Closed deals only, from KOS All Closed.</div>`;
 }
 
@@ -437,7 +447,10 @@ const sfForms = () => SAMPLE.forms || [];
 const sfWaiting = () => (SAMPLE.requests || []).filter(r => r.status === "wait");
 const bdayOn = () => isAdminHome() && !!SAMPLE.attn;
 const bdayCount = () => bdayOn() ? (SAMPLE.attn.today.length || attnUp().length) : 0;
-const dealCount = () => sfForms().length + sfWaiting().length;
+/* 12/22 (Jen): an agent with no goal yet (none in KOS either) sees a reminder here; it goes away once the goal is set. Not for staff or Alan. */
+const goalAsk = () => !!SAMPLE.goalYear && !SAMPLE.team && !staffLook() && (AUTH.role === "agent" || !!AUTH.viewAs) && !(nextOn() ? SAMPLE.goalNext : getGoal());
+const goalAskCard = () => `<button class="card warn" onclick="go('#/goal')"><div class="t">Set your ${SAMPLE.goalYear} goal</div><div class="s">You have not set your goal yet. Tap here to set it.</div></button>`;
+const dealCount = () => sfForms().length + sfWaiting().length + (goalAsk() ? 1 : 0);
 async function loadForms() {
   const who = AUTH.viewAs || "";
   if (SAMPLE.formsFor !== who) { SAMPLE.forms = []; SAMPLE.past = []; SAMPLE.formsFor = who; }
@@ -470,7 +483,7 @@ const sfCard = f => `<div class="card sfc" role="button" tabindex="0" onclick="g
 /* Deals & Requests: only what needs the person's answer, no tabs (Jen, 12/17, mock-up). Status is checked in My deals. */
 function sfDeals() {
   const reqRow = x => `<button class="card warn" onclick="go('#/request/${x.id}')"><div class="t">${esc(x.title)}</div><div class="s">${esc(x.addr)}</div><div class="s">A VA is waiting for your answer</div></button>`;
-  const list = sfForms().map(sfCard).concat(sfWaiting().map(reqRow));
+  const list = sfForms().map(sfCard).concat(sfWaiting().map(reqRow), goalAsk() ? [goalAskCard()] : []);
   return list.join("") || `<div class="card" style="cursor:default"><div class="t">You're all caught up &#10003;</div><div class="s">Nothing needs your attention right now.</div></div>`;
 }
 /* Answered Sale / Lease form of a deal: status in the My deals list and inside the deal (Jen, 12/22/2026, mock-up C). */
@@ -501,7 +514,6 @@ function sfPop(kind, id) {
   ($("#phone") || document.body).appendChild(d);
 }
 function sfPopClose() { const d = document.getElementById("sfpop"); if (d) d.remove(); }
-window.addEventListener("popstate", () => { if (!sfBusy) sfPopClose(); });
 async function sfAnswer(id, action, ok) {
   const f = sfForms().find(x => String(x.id) === String(id)); if (!f || sfBusy || AUTH.viewAs) return;
   const box = document.getElementById("sfnote"), note = box ? box.value.trim() : "";
@@ -963,13 +975,14 @@ const views = {
     const tabs = SAMPLE.team ? goalTabs(goalTab) : "";
     if (goalTab === "agents" && SAMPLE.team) return header("My goal") + `<div class="body">${tabs}${agentsView()}</div>`;
     if (goalTab === "team" && SAMPLE.team) return header("My goal") + `<div class="body">${tabs}${goalBody(teamStats(), true)}</div>`;
-    const g = getGoal();
-    if (!g) return header("Set your goals") + `<div class="body">${tabs}<div class="card gcard"><svg class="gic64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#fdf0d8"/><circle cx="32" cy="32" r="20" fill="none" stroke="#d9a233" stroke-width="4"/><circle cx="32" cy="32" r="11" fill="none" stroke="#d9a233" stroke-width="4"/><circle cx="32" cy="32" r="3.5" fill="#d9a233"/><path d="M32 32L50 14" stroke="#26343a" stroke-width="3" stroke-linecap="round"/></svg><div class="gt">Welcome, ${esc(SAMPLE.agent.name)}</div><div class="s">Set your goals for ${p.year}. You can change them later.</div></div>
-      <div class="card"><div class="gh2">Units goal</div><div class="s">How many deals do you want to close?</div><input id="gU" type="number" inputmode="decimal" min="1" placeholder="e.g. 24" class="gin">
-      <div class="gh2">Volume goal</div><div class="s">How much sales volume do you want to close?</div><input id="gV" type="number" inputmode="numeric" min="1" placeholder="e.g. 9000000" class="gin">
+    const g = getGoal(), nx = SAMPLE.goalNext, ed = window.GOAL_EDIT || (!g && !nx), was = nextOn() ? nx : g;
+    if (!ed && !g) return header("My goal") + `<div class="body">${tabs}${nextGoalCard()}${goalBtns(nx.y)}</div>`;
+    if (ed) return header("Set your goals") + `<div class="body">${tabs}<div class="card gcard"><svg class="gic64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#fdf0d8"/><circle cx="32" cy="32" r="20" fill="none" stroke="#d9a233" stroke-width="4"/><circle cx="32" cy="32" r="11" fill="none" stroke="#d9a233" stroke-width="4"/><circle cx="32" cy="32" r="3.5" fill="#d9a233"/><path d="M32 32L50 14" stroke="#26343a" stroke-width="3" stroke-linecap="round"/></svg><div class="gt">Welcome, ${esc(SAMPLE.agent.name)}</div><div class="s">Set your goals for ${setYear()}. You can change them later.</div></div>
+      <div class="card"><div class="gh2">Units goal</div><div class="s">How many deals do you want to close?</div><input id="gU" type="number" inputmode="decimal" min="1" placeholder="e.g. 24" class="gin" value="${was && was.u ? was.u : ""}">
+      <div class="gh2">Volume goal</div><div class="s">How much sales volume do you want to close?</div><input id="gV" type="number" inputmode="numeric" min="1" placeholder="e.g. 9000000" class="gin" value="${was && was.v ? was.v : ""}">
       ${(() => { const ly = (p.ylist || []).find(y => y.y === p.year - 1); return ly ? `<div class="s">Last year: ${Math.round(ly.u * 10) / 10} deals, ${moneyS(ly.v)}. This helps us show your progress.</div>` : ""; })()}</div>
-      <button class="btn pri" onclick="saveGoal()">Save my goals</button></div>`;
-    return header("My goal") + `<div class="body">${tabs}${goalBody(myStats(g), false)}</div>`;
+      <button class="btn pri" onclick="saveGoal()">Save my goals</button>${g || nx ? `<button class="btn" style="margin-top:8px" onclick="GOAL_EDIT=false;render()">Cancel</button>` : ""}</div>`;
+    return header("My goal") + `<div class="body">${tabs}${nextGoalCard()}${goalBody(myStats(g), false)}</div>`;
   },
   va() {
     const v = SAMPLE.va, L = v.list || [], brk = L.filter(x => x.state === "break" || x.onBreak).length, on = L.filter(x => x.state === "on" || (x.on && !x.onBreak && !x.state)).length;
@@ -986,7 +999,8 @@ const views = {
 };
 
 /* ---- ISA Scorecard preview (12/17): Jen, Kelda and Alan only. SAMPLE numbers until KOS tracks buyer reps and ZHL. ---- */
-const isaSee = () => /^(alan|kelda|jen|jennifer)\b/i.test(String(AUTH.name || "").trim());
+/* 12/22: in View as, follow the person being viewed, so an agent's view never shows ISA. */
+const isaSee = () => /^(alan|kelda|jen|jennifer)\b/i.test(String((AUTH.viewAs ? SAMPLE.agent.full : AUTH.name) || "").trim());
 const prospBtn = () => `<button class="prospbtn" onclick="prospectShift()"><span class="pico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/></svg></span><span class="ptx"><b>Sign up for Prospecting shift</b><small>Pick your shift on the team portal</small></span><span class="chev">›</span></button>`;
 const ISA_CAL = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/></svg>`;
 const ISA_PPL = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.600 3-5.500 6.500-5.500s5.900 1.900 6.500 5.500"/><path d="M16 5.500a3.200 3.200 0 0 1 0 5.800M18 14.800c2 .8 3.200 2.500 3.600 5.200"/></svg>`;
@@ -1022,6 +1036,7 @@ function render() {
   const h = location.hash.replace(/^#\/?/, ""), [name, arg] = h.split("/");
   const v = name === "isa" ? isaView : views[name || "home"] || views.home;
   const keepY = (render.last === location.hash) ? window.scrollY : 0; render.last = location.hash;
+  if (name !== "goal") window.GOAL_EDIT = false;
   if (!name) window.DEAL_Q = ""; /* a new visit to My deals starts with an empty search */
   const typed = document.activeElement && document.activeElement.id === "dealq" && name === "deals" ? document.activeElement.selectionStart : null;
   $("#app").innerHTML = v(arg);
@@ -1042,6 +1057,26 @@ window.addEventListener("hashchange", render);
   } catch (e) {}
 })();
 function goBack() { if (history.state && history.state.k >= 1) history.back(); else go("#/"); }
+/* Phone back button closes an open pop-up first and stays on the same page (Jen, 12/22/2026).
+   An open pop-up adds one history step (ov). If the pop-up was closed by tapping, the next Back skips that left-over step. */
+(function () {
+  const SEL = "#staffsheet,#greetsheet,#sfpop,#minpop,#dupop,.msheet";
+  const isOpen = () => !$("#sheet").hidden || !!document.querySelector(SEL);
+  const push = history.pushState.bind(history);
+  let cur = history.state;
+  history.pushState = (s, t, u) => { push(s, t, u); cur = s; };
+  const mark = () => { if (isOpen() && cur && !cur.ov) history.pushState({ k: Math.max(cur.k, 0) + 1, ov: 1 }, "", location.href); };
+  window.addEventListener("popstate", e => {
+    const was = cur; cur = e.state; if (!cur || !was || cur.k >= was.k) return;
+    if (isOpen()) {
+      if (sfBusy && document.getElementById("sfpop")) { mark(); return; }
+      if (!$("#sheet").hidden) closeSheet();
+      document.querySelectorAll(SEL).forEach(x => x.remove());
+    } else if (was.ov && cur.k >= 1) history.back();
+  });
+  const mo = new MutationObserver(mark);
+  mo.observe(document.body, { childList: true }); mo.observe($("#phone"), { childList: true }); mo.observe($("#sheet"), { attributes: true, attributeFilter: ["hidden"] });
+})();
 
 const MN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const fU = n => n + (n > 1 ? " units" : " unit"), fM = n => "$" + Math.round(n).toLocaleString("en-US");
