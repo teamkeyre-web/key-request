@@ -450,16 +450,21 @@ const bdayCount = () => bdayOn() ? SAMPLE.attn.today.length : 0; /* only today c
 /* 12/22 (Jen): an agent with no goal yet (none in KOS either) sees a reminder here; it goes away once the goal is set. Not for staff or Alan. */
 const goalAsk = () => !!SAMPLE.goalYear && !SAMPLE.team && !staffLook() && (AUTH.role === "agent" || !!AUTH.viewAs) && !(nextOn() ? SAMPLE.goalNext : getGoal());
 const goalAskCard = () => `<button class="card warn" onclick="go('#/goal')"><div class="t">Set your ${SAMPLE.goalYear} goal</div><div class="s">You have not set your goal yet. Tap here to set it.</div></button>`;
-const dealCount = () => sfForms().length + sfWaiting().length + (goalAsk() ? 1 : 0);
+/* ListTrac is set up (Jen, 12/23/2026): shows for 7 days or until the agent taps Got it on this phone. */
+const ltSeen = () => { try { return JSON.parse(ls("ltSeen") || "[]"); } catch (e) { return []; } };
+const ltList = () => { const s = ltSeen(); return (SAMPLE.lt || []).filter(x => !s.includes(x.id)); };
+function ltOk(i) { const x = ltList()[i]; if (x) ls("ltSeen", JSON.stringify([x.id].concat(ltSeen()).slice(0, 60))); render(); }
+const ltCard = (x, i) => `<div class="card"><div class="t">ListTrac is set up</div><div class="s">${esc(x.addr)}</div><div class="s">${[x.price, x.stage, x.seller].filter(Boolean).map(esc).join(" · ")}</div><div class="s" style="margin-top:10px"><b>What ListTrac does</b></div><ul class="s" style="margin:4px 0 8px;padding-left:18px"><li>Sends your seller an automatic email report every week.</li><li>Shows how the listing is doing online, such as views and inquiries.</li><li>You will be CC'd, so you see the same report.</li></ul><div class="s">${new Date(x.at).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" })}</div><button class="btn" onclick="ltOk(${i})">Got it</button></div>`;
+const dealCount = () => sfForms().length + ltList().length + sfWaiting().length + (goalAsk() ? 1 : 0);
 async function loadForms() {
   const who = AUTH.viewAs || "";
-  if (SAMPLE.formsFor !== who) { SAMPLE.forms = []; SAMPLE.past = []; SAMPLE.formsFor = who; }
+  if (SAMPLE.formsFor !== who) { SAMPLE.forms = []; SAMPLE.past = []; SAMPLE.lt = []; SAMPLE.formsFor = who; }
   loadForms.at = Date.now();
   try {
     const r = await call({ action: "saleForms" });
     if (who !== (AUTH.viewAs || "") || !r || !r.ok || !Array.isArray(r.forms)) return;
-    if (JSON.stringify([r.forms, r.past || []]) === JSON.stringify([sfForms(), SAMPLE.past || []])) return; /* no change: do not redraw over what is being typed */
-    SAMPLE.forms = r.forms; SAMPLE.past = r.past || [];
+    if (JSON.stringify([r.forms, r.past || [], r.lt || []]) === JSON.stringify([sfForms(), SAMPLE.past || [], SAMPLE.lt || []])) return; /* no change: do not redraw over what is being typed */
+    SAMPLE.forms = r.forms; SAMPLE.past = r.past || []; SAMPLE.lt = r.lt || [];
     if (/^#?\/?$/.test(location.hash) || /^#?\/(attention|saleform|deals?)\b/.test(location.hash)) render();
   } catch (e) {}
 }
@@ -483,7 +488,7 @@ const sfCard = f => `<div class="card sfc" role="button" tabindex="0" onclick="g
 /* Deals & Requests: only what needs the person's answer, no tabs (Jen, 12/17, mock-up). Status is checked in My deals. */
 function sfDeals() {
   const reqRow = x => `<button class="card warn" onclick="go('#/request/${x.id}')"><div class="t">${esc(x.title)}</div><div class="s">${esc(x.addr)}</div><div class="s">A VA is waiting for your answer</div></button>`;
-  const list = sfForms().map(sfCard).concat(sfWaiting().map(reqRow), goalAsk() ? [goalAskCard()] : []);
+  const list = sfForms().map(sfCard).concat(sfWaiting().map(reqRow), ltList().map(ltCard), goalAsk() ? [goalAskCard()] : []);
   return list.join("") || `<div class="card" style="cursor:default"><div class="t">You're all caught up &#10003;</div><div class="s">Nothing needs your attention right now.</div></div>`;
 }
 /* Answered Sale / Lease form of a deal: status in the My deals list and inside the deal (Jen, 12/22/2026, mock-up C). */
