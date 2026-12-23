@@ -26,7 +26,7 @@ async function call(body, tries = 3) {
 }
 function saveSnap() { ls("snap", JSON.stringify({ n: AUTH.name, r: AUTH.role, cv: AUTH.canViewAs, ag: AUTH.agents, full: SAMPLE.agent.full, d: SAMPLE.deals, p: SAMPLE.prod, va: SAMPLE.va, vl: SAMPLE.vaLive, vw: AUTH.viewAs, g: SAMPLE.goal, gn: SAMPLE.goalNext, gy: SAMPLE.goalYear, tm: SAMPLE.team, pl: SAMPLE.pl, at: SAMPLE.attn, ao: SAMPLE.asOf, bo: SAMPLE.brokOn, pa: SAMPLE.prodAll, ag2: SAMPLE.agentsG, bg: SAMPLE.brokG, du: SAMPLE.du })); }
 function loadSnap() { try { const o = JSON.parse(ls("snap") || "null"); if (!o || !o.n) return false; if ((o.vw || null) !== (ss("va") || null)) return false; AUTH.name = o.n; AUTH.role = o.r; AUTH.canViewAs = o.cv; AUTH.agents = o.ag || []; SAMPLE.agent.full = o.full; SAMPLE.agent.name = (o.full || "").split(" ")[0] || "there"; SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = o.d || []; SAMPLE.prod = o.p; if (o.va) SAMPLE.va = o.va; SAMPLE.vaLive = !!o.vl; SAMPLE.goal = o.g || null; SAMPLE.goalNext = o.gn || null; SAMPLE.goalYear = o.gy || null; SAMPLE.team = o.tm || null; SAMPLE.pl = o.pl || null; SAMPLE.attn = o.at || null; SAMPLE.du = o.du || null; SAMPLE.asOf = o.ao || null; SAMPLE.brokOn = !!o.bo; SAMPLE.prodAll = !!o.pa; if (o.ag2 && !o.ag2.err) SAMPLE.agentsG = o.ag2; if (o.bg && !o.bg.err) SAMPLE.brokG = o.bg; return true; } catch (e) { return false; } }
-function signOut() { SAMPLE.du = null; SAMPLE.forms = []; ls("snap", null);AUTH.session = null; ls("sess", null); AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.canViewAs = false; AUTH.viewAs = null; ss("tok", null); ss("va", null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} render(); }
+function signOut() { pushStop(); SAMPLE.du = null; SAMPLE.forms = []; ls("snap", null);AUTH.session = null; ls("sess", null); AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.canViewAs = false; AUTH.viewAs = null; ss("tok", null); ss("va", null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} render(); }
 async function enter(token, session, silent) {
   window.PEEK = null;
   AUTH.busy = !silent; AUTH.err = ""; AUTH.token = token; AUTH.session = session || null; AUTH.viewAs = ss("va") || null; if (!silent) render();
@@ -767,6 +767,7 @@ const views = {
       <div class="hbot"><span class="upd">${asOfTxt()}</span><span class="hbtn">${staffBar()}</span></div></div>
     <div class="body${SAMPLE.du ? " hasdu" : ""}">
       ${attnLine()}
+      ${notifCard()}
       ${duLine()}
       ${staffLook() ? `<div class="splitrow"><button class="sbtn s-req" onclick="openNew()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14 21 3"/><path d="M21 3l-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1z"/></svg><b>${/^alan\b/i.test(String(AUTH.name||"")) ? "New request" : "Send request to KOS"}</b><small>${/^alan\b/i.test(String(AUTH.name||"")) ? "Voice, type, or attach" : "Talk, type, or attach"}</small></button><button class="sbtn s-brain" onclick="openBrain()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/></svg><b>Brain Dump/Projects</b><small>Add an idea or project</small></button></div>` : `<button class="newbtn" onclick="openNew()"><span class="mic">🎙</span><span><b>New request</b><span>Talk, type, or attach</span></span></button>`}
       <div class="grid">
@@ -1274,7 +1275,43 @@ async function send() {
 }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
-{ const sess = ls("sess"); if (sess && loadSnap()) { AUTH.session = sess; AUTH.busy = false; render(); enter(null, sess, true).then(() => render()); } else if (sess) enter(null, sess); else render(); }
+/* ---- Phone notifications (Jen, 12/22/2026). The server sends them when a VA has a question or a Sale / Lease Form needs a review.
+   Always for the person who is signed in, never while in View as. On an iPhone they work only after "Add to Home Screen". ---- */
+const pushCan = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+function notifCard() {
+  if (!SAMPLE.live || !AUTH.session || AUTH.viewAs || AUTH.role === "va" || !pushCan() || Notification.permission === "granted") return "";
+  const no = Notification.permission === "denied";
+  return `<div class="install" id="notifcard" style="margin:0 0 14px"><b>Turn on notifications</b><div class="s">${no ? "Notifications are blocked for this app. Open your phone Settings, find KEY Phone App, and allow notifications." : "Get an alert on your phone when something needs your attention."}</div>${no ? "" : `<button class="btn pri" onclick="pushAsk(this)">Allow notifications</button>`}</div>`;
+}
+const b64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+async function pushAsk(b) {
+  let p; try { p = await Notification.requestPermission(); } catch (e) { p = "default"; }
+  if (p !== "granted") { render(); return; }
+  if (b) { b.disabled = true; b.textContent = "Turning on…"; }
+  const ok = await pushSync(true); toast(ok ? "Notifications are on" : "Could not turn on notifications. Please close the app and open it again."); render();
+}
+/* Runs after "Allow", and once a day when the app opens, so a phone that changed its address is not lost. */
+async function pushSync(now) {
+  if (!pushCan() || Notification.permission !== "granted" || !AUTH.session || AUTH.viewAs || AUTH.role === "va") return false;
+  if (!now && Date.now() - Number(ls("pushAt") || 0) < 864e5) return true;
+  try {
+    const reg = await navigator.serviceWorker.ready, k = await call({ action: "pushKey" }); if (!k.ok) return false;
+    let s = await reg.pushManager.getSubscription();
+    if (s && s.options.applicationServerKey && btoa(String.fromCharCode(...new Uint8Array(s.options.applicationServerKey))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") !== k.key) { await s.unsubscribe(); s = null; }
+    if (!s) s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(k.key) });
+    const j = await call({ action: "pushOn", sub: s.toJSON() }); if (j.ok) ls("pushAt", String(Date.now())); return !!j.ok;
+  } catch (e) { return false; }
+}
+function pushStop() { /* sign out = no more alerts on this phone */
+  const sess = AUTH.session; ls("pushAt", null); if (!pushCan() || !sess) return;
+  navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(s => { if (s) { call({ action: "pushOff", session: sess, viewAs: undefined, endpoint: s.endpoint }).catch(() => { }); s.unsubscribe(); } }).catch(() => { });
+}
+const badge0 = () => { try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch (e) { } };
+document.addEventListener("visibilitychange", () => { if (!document.hidden) badge0(); }); badge0();
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", async e => { /* a notification was tapped */
+  if (!e.data || !e.data.open) return; go("#/attention"); if (AUTH.session && !refreshing) { REFRESH_ID = String(Date.now()); try { await enter(null, AUTH.session, true); } catch (x) { } REFRESH_ID = null; }
+});
+{ const sess = ls("sess"); if (sess && loadSnap()) { AUTH.session = sess; AUTH.busy = false; render(); enter(null, sess, true).then(() => { render(); pushSync(); }); } else if (sess) enter(null, sess).then(() => pushSync()); else render(); }
 
 
 // ---- Demo preview of a push notification + red badge (real app: sent by the server as a web push) ----

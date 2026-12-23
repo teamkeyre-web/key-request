@@ -1,4 +1,4 @@
-const CACHE = "key-request-v196";
+const CACHE = "key-request-v197";
 const FILES = ["./", "index.html", "app.css?v=100", "app.js?v=100", "manifest.webmanifest", "logo.png", "logo-white.png", "kos-title.png", "kos-title2.png", "logo-line.png",
   "va/jen.jpg", "va/stephen.jpg", "va/jordan.jpg", "va/cherry.jpg", "va/janette.jpg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", e => {
@@ -12,4 +12,15 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   e.respondWith(fetch(e.request, { cache: "no-cache" }).catch(() => caches.match(e.request))); // always check the server so a new version is never held back by the browser cache
+});
+/* Phone notifications: always show one (iPhone stops them if we do not), and a tap opens Needs attention. */
+self.addEventListener("push", e => {
+  let d = {}; try { d = e.data.json(); } catch (x) { }
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(d.t || "KEY Phone App", { body: d.b || "Something needs your attention.", tag: d.g || "key", icon: "icons/icon-192.png", badge: "icons/icon-192.png" }),
+    d.n && self.navigator.setAppBadge ? self.navigator.setAppBadge(d.n).catch(() => { }) : 0]));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => { const c = cs[0]; if (!c) return self.clients.openWindow("./#/attention"); c.postMessage({ open: 1 }); return c.focus(); }));
 });
