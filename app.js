@@ -97,7 +97,7 @@ function loginView() {
 function mountGoogle() {
   const el = document.getElementById("gbtn"); if (!el) return;
   if (!window.google || !google.accounts) { setTimeout(mountGoogle, 300); return; }
-  google.accounts.id.initialize({ client_id: CLIENT_ID, callback: r => enter(r.credential), auto_select: false });
+  google.accounts.id.initialize({ client_id: CLIENT_ID, callback: r => enter(r.credential).then(pushBack), auto_select: false });
   google.accounts.id.renderButton(el, { theme: "outline", size: "large", text: "signin_with", width: 280 });
 }
 const noMid = n => String(n || "").replace(/\s+[A-Za-z]\.?(?=\s)/g, "").replace(/\s+/g, " ").trim();
@@ -1281,7 +1281,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
    Always for the person who is signed in, never while in View as. On an iPhone they work only after "Add to Home Screen". ---- */
 const pushCan = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 function notifCard() {
-  if (!SAMPLE.live || !AUTH.session || AUTH.viewAs || AUTH.role === "va" || !pushCan() || Notification.permission === "granted") return "";
+  if (!SAMPLE.live || !AUTH.session || AUTH.viewAs || AUTH.role === "va" || !pushCan() || (Notification.permission === "granted" && ls("pushAt"))) return ""; /* allowed but not saved on the server yet: keep the box, so alerts are never off without anyone knowing */
   const no = Notification.permission === "denied";
   return `<div class="install" id="notifcard" style="margin:0 0 14px"><b>Turn on notifications</b><div class="s">${no ? "Notifications are blocked for this app. Open your phone Settings, find KEY Phone App, and allow notifications." : "Get an alert on your phone when something needs your attention."}</div>${no ? "" : `<button class="btn pri" onclick="pushAsk(this)">Allow notifications</button>`}</div>`;
 }
@@ -1304,6 +1304,8 @@ async function pushSync(now) {
     const j = await call({ action: "pushOn", sub: s.toJSON() }); if (j.ok) ls("pushAt", String(Date.now())); return !!j.ok;
   } catch (e) { return false; }
 }
+/* After sign in and when the app opens: turn alerts back on by itself if this phone already allowed them. */
+async function pushBack() { if (await pushSync() && document.getElementById("notifcard")) render(); }
 function pushStop() { /* sign out = no more alerts on this phone */
   const sess = AUTH.session; ls("pushAt", null); if (!pushCan() || !sess) return;
   navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(s => { if (s) { call({ action: "pushOff", session: sess, viewAs: undefined, endpoint: s.endpoint }).catch(() => { }); s.unsubscribe(); } }).catch(() => { });
@@ -1313,7 +1315,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) badg
 if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", async e => { /* a notification was tapped */
   if (!e.data || !e.data.open) return; go("#/attention"); if (AUTH.session && !refreshing) { REFRESH_ID = String(Date.now()); try { await enter(null, AUTH.session, true); } catch (x) { } REFRESH_ID = null; }
 });
-{ const sess = ls("sess"); if (sess && loadSnap()) { AUTH.session = sess; AUTH.busy = false; render(); enter(null, sess, true).then(() => { render(); pushSync(); }); } else if (sess) enter(null, sess).then(() => pushSync()); else render(); }
+{ const sess = ls("sess"); if (sess && loadSnap()) { AUTH.session = sess; AUTH.busy = false; render(); enter(null, sess, true).then(() => { render(); pushBack(); }); } else if (sess) enter(null, sess).then(pushBack); else render(); }
 
 
 // ---- Demo preview of a push notification + red badge (real app: sent by the server as a web push) ----
