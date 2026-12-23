@@ -1154,7 +1154,7 @@ function sheetHTML() {
 }
 let sheetText = "";
 function paint() { const m = $("#msg"); if (m) sheetText = m.value; $("#sheet").innerHTML = sheetHTML(); }
-function openSheet() { files = []; sheetText = ""; paint(); const s = $("#sheet"); s.hidden = false; s.onclick = e => { if (e.target === s) closeSheet(); }; }
+function openSheet() { files = []; sheetText = ""; $("#sheet").innerHTML = ""; paint(); const s = $("#sheet"); s.hidden = false; s.onclick = e => { if (e.target === s) closeSheet(); }; }
 function openNew() { replyId = null; urgAsk = false; sel = { type: "Deal", urg: "By end of day", when: "today", date: "", prop: "" }; openSheet(); }
 let todoTab = "todo";
 function setTodoSort(k) { ls("todosort", k); render(); }
