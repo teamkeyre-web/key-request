@@ -222,7 +222,7 @@ const pill = { new: ["p-prog", "Sent"], wait: ["p-wait", "Waiting on you"], prog
 
 let deferredInstall = null;
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; render(); });
-window.addEventListener("appinstalled", () => { deferredInstall = null; render(); });
+window.addEventListener("appinstalled", () => { deferredInstall = null; render(); sendOpen(true); });
 const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
 
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
@@ -1304,7 +1304,14 @@ async function pushSync(now) {
   } catch (e) { return false; }
 }
 /* After sign in and when the app opens: turn alerts back on by itself if this phone already allowed them. */
-async function pushBack() { if (await pushSync() && document.getElementById("notifcard")) render(); }
+/* Tells the server this person opened the app, and if it is installed (for Admin > Agent Activity in KOS). Runs in the background. */
+let openSentAt = 0;
+function sendOpen(inst) {
+  if (!AUTH.session || (!inst && Date.now() - openSentAt < 1800000)) return; openSentAt = Date.now();
+  call({ action: "appOpen", viewAs: undefined, inst: !!(inst || standalone()) }).then(r => { if (!r || !r.ok) openSentAt = 0; }).catch(() => { openSentAt = 0; });
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) sendOpen(); });
+async function pushBack() { sendOpen(); if (await pushSync() && document.getElementById("notifcard")) render(); }
 function pushStop() { /* sign out = no more alerts on this phone */
   const sess = AUTH.session; ls("pushAt", null); if (!pushCan() || !sess) return;
   navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(s => { if (s) { call({ action: "pushOff", session: sess, viewAs: undefined, endpoint: s.endpoint }).catch(() => { }); s.unsubscribe(); } }).catch(() => { });
