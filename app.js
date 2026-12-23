@@ -447,7 +447,7 @@ function reqDates(x, long) {
 const sfForms = () => SAMPLE.forms || [];
 const sfWaiting = () => (SAMPLE.requests || []).filter(r => r.status === "wait");
 const bdayOn = () => isAdminHome() && !!SAMPLE.attn;
-const bdayCount = () => bdayOn() ? (SAMPLE.attn.today.length || attnUp().length) : 0;
+const bdayCount = () => bdayOn() ? SAMPLE.attn.today.length : 0; /* only today counts; upcoming ones stay in the list (Jen, 12/22) */
 /* 12/22 (Jen): an agent with no goal yet (none in KOS either) sees a reminder here; it goes away once the goal is set. Not for staff or Alan. */
 const goalAsk = () => !!SAMPLE.goalYear && !SAMPLE.team && !staffLook() && (AUTH.role === "agent" || !!AUTH.viewAs) && !(nextOn() ? SAMPLE.goalNext : getGoal());
 const goalAskCard = () => `<button class="card warn" onclick="go('#/goal')"><div class="t">Set your ${SAMPLE.goalYear} goal</div><div class="s">You have not set your goal yet. Tap here to set it.</div></button>`;

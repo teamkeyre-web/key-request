@@ -1,6 +1,6 @@
-const CACHE = "key-request-v198";
+const CACHE = "key-request-v199";
 const FILES = ["./", "index.html", "app.css?v=100", "app.js?v=100", "manifest.webmanifest", "logo.png", "logo-white.png", "kos-title.png", "kos-title2.png", "logo-line.png",
-  "va/jen.jpg", "va/stephen.jpg", "va/jordan.jpg", "va/cherry.jpg", "va/janette.jpg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
+  "va/jen.jpg", "va/stephen.jpg", "va/jordan.jpg", "va/cherry.jpg", "va/janette.jpg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/badge-96.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
   self.skipWaiting();
@@ -17,7 +17,7 @@ self.addEventListener("fetch", e => {
 self.addEventListener("push", e => {
   let d = {}; try { d = e.data.json(); } catch (x) { }
   e.waitUntil(Promise.all([
-    self.registration.showNotification(d.t || "KEY Phone App", { body: d.b || "Something needs your attention.", tag: d.g || "key", icon: "icons/icon-192.png", badge: "icons/icon-192.png" }),
+    self.registration.showNotification(d.t || "KEY Phone App", { body: d.b || "Something needs your attention.", tag: d.g || "key", icon: "icons/icon-192.png", badge: "icons/badge-96.png" }),
     d.n && self.navigator.setAppBadge ? self.navigator.setAppBadge(d.n).catch(() => { }) : 0]));
 });
 self.addEventListener("notificationclick", e => {
