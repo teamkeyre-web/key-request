@@ -1,6 +1,6 @@
 {
-  "name": "KEY Request",
-  "short_name": "KEY Request",
+  "name": "KEY Phone App",
+  "short_name": "KEY Phone App",
   "description": "Send requests to the Team KEY support team and see your deals.",
   "start_url": "./index.html",
   "scope": "./",

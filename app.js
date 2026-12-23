@@ -611,9 +611,9 @@ function mailHTML(g) {
   if (g.real) return `<div class="mail"><div class="mhead"><div class="mfrom">${av(String(g.from).split(" ")[0] || "Team", "sm")}<div><b>${esc(g.from)}</b><small>${fmtET(g.at)}</small></div></div>
     <div class="mrow"><span>To</span>${esc(g.to)}</div><div class="mrow"><span>Subject</span><b>${esc(g.subject)}</b></div></div>
     <div class="mbody">${String(g.body || "").trim().split(/\n{2,}/).map(p => `<p>${esc(p.trim()).replace(/\n/g, "<br>")}</p>`).join("")}</div></div>`;
-  if (g.sys) return `<div class="mail"><div class="mhead"><div class="mfrom">${av(g.va, "sm")}<div><b>Status update</b><small>${fmtET(g.at)}</small></div></div></div><div class="mbody">${g.text}</div><div class="msig"><span>Automatic update from the KEY Request app. This was not sent as an email.</span></div></div>`;
+  if (g.sys) return `<div class="mail"><div class="mhead"><div class="mfrom">${av(g.va, "sm")}<div><b>Status update</b><small>${fmtET(g.at)}</small></div></div></div><div class="mbody">${g.text}</div><div class="msig"><span>Automatic update from the KEY Phone App. This was not sent as an email.</span></div></div>`;
   const me = SAMPLE.agent.full || "You", from = g.me ? me : g.va, to = g.me ? "Team KEY Support" : me;
-  const sig = g.me ? `<div class="msig">${esc(me)}<br><span>Sent from the KEY Request app</span></div>` : `<div class="msig">${esc(g.va)}<br><span>Team KEY Support</span></div>`;
+  const sig = g.me ? `<div class="msig">${esc(me)}<br><span>Sent from the KEY Phone App</span></div>` : `<div class="msig">${esc(g.va)}<br><span>Team KEY Support</span></div>`;
   return `<div class="mail"><div class="mhead"><div class="mfrom">${g.me ? "" : av(g.va, "sm")}<div><b>${esc(from)}</b><small>${fmtET(g.at)}</small></div></div>
     <div class="mrow"><span>To</span>${esc(to)}</div><div class="mrow"><span>Subject</span><b>${esc(g.subject)}</b></div></div>
     <div class="mbody">${g.body}</div>${sig}</div>`;
@@ -626,7 +626,7 @@ function reqMail(x) {
   const paras = main.split(/\n{2,}/).map(p => `<p>${esc(p.trim()).replace(/\n/g, "<br>")}</p>`).join("");
   return `<div class="mail" style="margin:10px 0"><div class="mhead"><div class="mfrom"><div><b>${esc(me)}</b><small>${fmtET(x.at)}</small></div></div>
     <div class="mrow"><span>To</span>Team KEY Support</div><div class="mrow"><span>Subject</span><b>${esc(x.title)}</b></div></div>
-    <div class="mbody">${paras || "<p></p>"}</div>${sig ? `<div class="msig">${esc(sig).replace(/\n/g, "<br>")}</div>` : `<div class="msig">${esc(me)}<br><span>Sent from the KEY Request app</span></div>`}</div>`;
+    <div class="mbody">${paras || "<p></p>"}</div>${sig ? `<div class="msig">${esc(sig).replace(/\n/g, "<br>")}</div>` : `<div class="msig">${esc(me)}<br><span>Sent from the KEY Phone App</span></div>`}</div>`;
 }
 function openOrig(id) {
   const x = SAMPLE.requests.find(r => String(r.id) === String(id)); if (!x || !x.info) return;
@@ -759,8 +759,8 @@ const views = {
   },
   home() {
     const d = SAMPLE, waiting = d.requests.filter(r => r.status === "wait").length;
-    const inst = standalone() ? "" : `<div class="install"><b>Install this app</b><div class="s">Put KEY Request on your phone like a normal app.</div>
-      ${deferredInstall ? `<button class="btn pri" onclick="doInstall()">Install KEY Request</button>`
+    const inst = standalone() ? "" : `<div class="install"><b>Install this app</b><div class="s">Put the KEY Phone App on your phone like a normal app.</div>
+      ${deferredInstall ? `<button class="btn pri" onclick="doInstall()">Install KEY Phone App</button>`
         : `<div class="s" style="margin-top:6px">iPhone: tap the Share button, then "Add to Home Screen".<br>Android: open the browser menu, then "Install app".</div>`}</div>`;
     return `    <div class="hdr home"><img class="logow" src="logo-white.png" alt="KEY Real Estate">
       <div class="greet">${av(d.agent.full || d.agent.name, "")}<span class="gtx"><small>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"},</small><b>${esc(d.agent.name)}</b></span><span class="gbtn2">${topBtns()}</span></div>
@@ -1285,7 +1285,7 @@ function previewPush() {
   try { navigator.setAppBadge && navigator.setAppBadge(1); } catch (e) {}
   let n = document.getElementById("notif"); if (n) n.remove();
   n = document.createElement("div"); n.id = "notif"; n.className = "notif";
-  n.innerHTML = `<div class="nic">KEY</div><div class="ntx"><div class="nh"><b>KEY Request</b><span>now</span></div><div class="nt">Janette is waiting for your answer</div><div class="ns">22 Pine Rd · waiting 3 hours · "Which email should I send it to?"</div></div><span class="nbadge">1</span>`;
+  n.innerHTML = `<div class="nic">KEY</div><div class="ntx"><div class="nh"><b>KEY Phone App</b><span>now</span></div><div class="nt">Janette is waiting for your answer</div><div class="ns">22 Pine Rd · waiting 3 hours · "Which email should I send it to?"</div></div><span class="nbadge">1</span>`;
   n.onclick = () => { n.remove(); try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch (e) {} go("#/request/1"); };
   document.getElementById("phone").appendChild(n); beep();
   setTimeout(() => { if (n.parentNode) n.classList.add("out"); }, 9000); setTimeout(() => n.remove(), 9500);
