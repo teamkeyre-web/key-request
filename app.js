@@ -135,8 +135,7 @@ async function openStaff() {
   o.addEventListener("click", async e => {
     if (e.target === o || e.target.closest(".sx")) { o.remove(); return; }
     const r = e.target.closest(".srow"); if (!r) return;
-    o.querySelector(".sp").innerHTML = '<div class="sl" style="padding:22px 0;text-align:center;display:block">Opening\u2026</div>';
-    try { await setViewAs(r.dataset.e); } finally { o.remove(); }
+    o.remove(); await setViewAs(r.dataset.e); // the full loading screen shows right away, so no second "Opening" box on top of it
   });
   o.querySelector(".ssrch").addEventListener("input", e => { const q = e.target.value.trim().toLowerCase(); o.querySelectorAll(".srow").forEach(r => { r.style.display = !q || r.dataset.n.indexOf(q) >= 0 ? "" : "none"; }); });
   document.body.appendChild(o);
