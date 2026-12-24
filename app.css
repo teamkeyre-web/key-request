@@ -597,3 +597,14 @@ html,body{overscroll-behavior-y:contain}
 
 /* Friday weekend pop-up */
 .wkday{margin:10px 0}.wkday small{display:block;font-size:12px;color:var(--mut)}.wkrow{display:flex;align-items:center;gap:10px;margin-top:6px}.wkrow .av{border:2px solid var(--teal-l)}.wkrow b{display:block;font-size:15px}.wkrow span{font-size:13px}
+.sscard{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;color:var(--char);cursor:pointer;border-left:4px solid var(--teal)}.sscard b{display:block;font-size:17px}.sscard small{color:var(--mut);font-size:14px}.ssic{flex:none;width:44px;height:44px;border-radius:50%;background:var(--teal-l);color:var(--teal-d);display:flex;align-items:center;justify-content:center}
+.ssl{display:block;font-weight:600;margin-bottom:14px}.ssl select{display:block;width:100%;margin-top:6px;font:inherit;font-weight:400;font-size:17px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--char)}.sserr{color:var(--red);margin-bottom:12px}.sslink{width:100%;border:0;background:none;font:inherit;font-weight:600}.ssdl{width:100%;margin-top:10px}
+/* Client type cards (Jen, 12/23/2026) */
+.ctpill{display:inline-block;color:#2b6cb0;background:#e6effa;font-size:12px;font-weight:700;border-radius:20px;padding:3px 10px;margin-bottom:8px}
+.ctq{font-weight:700;margin:14px 0 4px}.card.ctdone{border:2px solid #9fd1cd}
+.cttiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.cttiles button{font:inherit;color:inherit;background:#fff;border:1.5px solid var(--line);border-radius:14px;min-height:92px;padding:8px;font-weight:700;font-size:15px}
+.cttiles small{display:block;font-weight:400;color:var(--mut);font-size:12px;margin-top:3px}
+.cttiles button.on{background:var(--teal);border-color:var(--teal);color:#fff}.cttiles button.on small{color:#fff}
+.ctnote{width:100%;box-sizing:border-box;font:inherit;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:#fff;margin-top:10px}
+.card .btn.pri:disabled{opacity:.45}.ctchg{font:inherit;background:none;border:0;color:var(--teal);font-weight:700;padding:12px 0 0}

@@ -26,7 +26,7 @@ async function call(body, tries = 3) {
 }
 function saveSnap() { ls("snap", JSON.stringify({ n: AUTH.name, r: AUTH.role, cv: AUTH.canViewAs, ag: AUTH.agents, full: SAMPLE.agent.full, d: SAMPLE.deals, p: SAMPLE.prod, va: SAMPLE.va, vl: SAMPLE.vaLive, vw: AUTH.viewAs, g: SAMPLE.goal, gn: SAMPLE.goalNext, gy: SAMPLE.goalYear, tm: SAMPLE.team, pl: SAMPLE.pl, at: SAMPLE.attn, ao: SAMPLE.asOf, bo: SAMPLE.brokOn, pa: SAMPLE.prodAll, ag2: SAMPLE.agentsG, bg: SAMPLE.brokG, du: SAMPLE.du })); }
 function loadSnap() { try { const o = JSON.parse(ls("snap") || "null"); if (!o || !o.n) return false; if ((o.vw || null) !== (ss("va") || null)) return false; AUTH.name = o.n; AUTH.role = o.r; AUTH.canViewAs = o.cv; AUTH.agents = o.ag || []; SAMPLE.agent.full = o.full; SAMPLE.agent.name = (o.full || "").split(" ")[0] || "there"; SAMPLE.live = true; SAMPLE.requests = []; SAMPLE.deals = o.d || []; SAMPLE.prod = o.p; if (o.va) SAMPLE.va = o.va; SAMPLE.vaLive = !!o.vl; SAMPLE.goal = o.g || null; SAMPLE.goalNext = o.gn || null; SAMPLE.goalYear = o.gy || null; SAMPLE.team = o.tm || null; SAMPLE.pl = o.pl || null; SAMPLE.attn = o.at || null; SAMPLE.du = o.du || null; SAMPLE.asOf = o.ao || null; SAMPLE.brokOn = !!o.bo; SAMPLE.prodAll = !!o.pa; if (o.ag2 && !o.ag2.err) SAMPLE.agentsG = o.ag2; if (o.bg && !o.bg.err) SAMPLE.brokG = o.bg; return true; } catch (e) { return false; } }
-function signOut() { pushStop(); SAMPLE.du = null; SAMPLE.forms = []; ls("snap", null);AUTH.session = null; ls("sess", null); AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.canViewAs = false; AUTH.viewAs = null; ss("tok", null); ss("va", null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} render(); }
+function signOut() { pushStop(); SAMPLE.du = null; SAMPLE.forms = []; SAMPLE.ct = []; ls("snap", null);AUTH.session = null; ls("sess", null); AUTH.token = null; AUTH.name = ""; AUTH.role = ""; AUTH.canViewAs = false; AUTH.viewAs = null; ss("tok", null); ss("va", null); try { google.accounts.id.disableAutoSelect(); } catch (e) {} render(); }
 async function enter(token, session, silent) {
   window.PEEK = null;
   AUTH.busy = !silent; AUTH.err = ""; AUTH.token = token; AUTH.session = session || null; AUTH.viewAs = ss("va") || null; if (!silent) render();
@@ -82,7 +82,7 @@ async function peekAgent(i) {
   try {
     const r = await call({ action: "production", viewAs: a.email });
     if (!r || !r.ok || !r.production) { toast("Could not open. Try again."); o.remove(); return; }
-    if (!window.PEEK) window.PEEK = { prod: SAMPLE.prod, full: SAMPLE.agent.full, name: SAMPLE.agent.name };
+    if (!window.PEEK) window.PEEK = { prod: SAMPLE.prod, full: SAMPLE.agent.full, name: SAMPLE.agent.name }; window.PEEK.email = a.email;
     SAMPLE.prod = r.production; SAMPLE.agent.full = noMid(a.name); SAMPLE.agent.name = SAMPLE.agent.full.split(" ")[0] || "";
     history.pushState({ k: ((history.state && history.state.k) || 0) + 1 }, "", location.pathname + location.search + "#/agentprod"); render(); window.scrollTo(0, 0);
   } catch (e) { toast("Could not open. Try again."); }
@@ -455,16 +455,41 @@ const ltSeen = () => { try { return JSON.parse(ls("ltSeen") || "[]"); } catch (e
 const ltList = () => { const s = ltSeen(); return (SAMPLE.lt || []).filter(x => !s.includes(x.id)); };
 function ltOk(i) { const x = ltList()[i]; if (x) ls("ltSeen", JSON.stringify([x.id].concat(ltSeen()).slice(0, 60))); render(); }
 const ltCard = (x, i) => `<div class="card"><div class="t">ListTrac is set up</div><div class="s">${esc(x.addr)}</div><div class="s">${[x.price, x.stage, x.seller].filter(Boolean).map(esc).join(" · ")}</div><div class="s" style="margin-top:10px"><b>What ListTrac does</b></div><ul class="s" style="margin:4px 0 8px;padding-left:18px"><li>Sends your seller an automatic email report every week.</li><li>Shows how the listing is doing online, such as views and inquiries.</li><li>You will be CC'd, so you see the same report.</li></ul><div class="s">${new Date(x.at).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" })}</div><button class="btn" onclick="ltOk(${i})">Got it</button></div>`;
-const dealCount = () => sfForms().length + ltList().length + sfWaiting().length + (goalAsk() ? 1 : 0);
+/* Client type: the agent confirms the buyer type when a deal goes Under Contract (Jen, 12/23/2026, approved mock-up: cards). */
+const CT_TYPES = [["First-time home buyer", "Buying a first home"], ["Investor", "To rent out or resell"], ["Vacation / second home", "Not the main home"], ["Relocation", "Moving from another area"], ["Change of home", "Moving to a bigger or smaller home"], ["Other", "Add a short note"]];
+const CTD = {}; /* what is picked but not saved yet, per deal */
+const ctAll = () => SAMPLE.ct || [];
+const ctList = () => ctAll().filter(x => !x.type);
+function ctPick(i, n) { const x = ctAll()[i]; if (!x) return; const d = CTD[x.id] = CTD[x.id] || { note: "" }; d.p = n; render(); }
+function ctNote(i, v) { const x = ctAll()[i]; if (x && CTD[x.id]) CTD[x.id].note = v; }
+function ctEdit(i) { const x = ctAll()[i]; if (!x) return; CTD[x.id] = { p: CT_TYPES.findIndex(t => t[0] === x.type), note: x.note || "" }; render(); }
+async function ctSave(i) {
+  const x = ctAll()[i], d = x && CTD[x.id]; if (!d || !CT_TYPES[d.p] || d.busy) return;
+  const type = CT_TYPES[d.p][0], note = type === "Other" ? d.note.trim() : "";
+  if (type === "Other" && !note) { toast("Please add a short note."); return; }
+  d.busy = true; render();
+  let r = null; try { r = await call({ action: "clientType", id: x.id, type, note }); } catch (e) {}
+  d.busy = false;
+  if (r && r.ok) { delete CTD[x.id]; SAMPLE.ct = r.ct || []; toast("Client type saved"); }
+  else toast(r && r.error === "VIEW_ONLY" ? "View only. The agent must answer." : "Could not save. Please try again.");
+  render();
+}
+function ctCard(x, i) {
+  const d = CTD[x.id], top = `<span class="ctpill">Under Contract</span><div class="t">${esc(x.addr)}</div>${x.town ? `<div class="s">${esc(x.town)}</div>` : ""}${x.buyer ? `<div class="s">Buyer: ${esc(x.buyer)}</div>` : ""}`;
+  if (x.type && !d) return `<div class="card ctdone">${top}<div class="ctq">Client type saved</div><div>${esc(x.type)}${x.note ? `: ${esc(x.note)}` : ""}</div><button class="ctchg" onclick="ctEdit(${i})">Change answer</button></div>`;
+  const p = d ? d.p : -1;
+  return `<div class="card warn">${top}<div class="ctq">Confirm your client type</div><div class="s">What type of buyer is your client?</div><div class="cttiles">${CT_TYPES.map((t, n) => `<button class="${p === n ? "on" : ""}" aria-pressed="${p === n}" onclick="ctPick(${i},${n})">${t[0]}<small>${t[1]}</small></button>`).join("")}</div>${p === 5 ? `<input class="ctnote" aria-label="Short note" placeholder="Short note" maxlength="200" value="${esc(d.note)}" oninput="ctNote(${i},this.value)">` : ""}<button class="btn pri" onclick="ctSave(${i})"${p < 0 || d.busy ? " disabled" : ""}>${d && d.busy ? "Saving…" : "Confirm"}</button></div>`;
+}
+const dealCount = () => ctList().length + sfForms().length + ltList().length + sfWaiting().length + (goalAsk() ? 1 : 0);
 async function loadForms() {
   const who = AUTH.viewAs || "";
-  if (SAMPLE.formsFor !== who) { SAMPLE.forms = []; SAMPLE.past = []; SAMPLE.lt = []; SAMPLE.formsFor = who; }
+  if (SAMPLE.formsFor !== who) { SAMPLE.forms = []; SAMPLE.past = []; SAMPLE.lt = []; SAMPLE.ct = []; SAMPLE.formsFor = who; }
   loadForms.at = Date.now();
   try {
     const r = await call({ action: "saleForms" });
     if (who !== (AUTH.viewAs || "") || !r || !r.ok || !Array.isArray(r.forms)) return;
-    if (JSON.stringify([r.forms, r.past || [], r.lt || []]) === JSON.stringify([sfForms(), SAMPLE.past || [], SAMPLE.lt || []])) return; /* no change: do not redraw over what is being typed */
-    SAMPLE.forms = r.forms; SAMPLE.past = r.past || []; SAMPLE.lt = r.lt || [];
+    if (JSON.stringify([r.forms, r.past || [], r.lt || [], r.ct || []]) === JSON.stringify([sfForms(), SAMPLE.past || [], SAMPLE.lt || [], SAMPLE.ct || []])) return; /* no change: do not redraw over what is being typed */
+    SAMPLE.forms = r.forms; SAMPLE.past = r.past || []; SAMPLE.lt = r.lt || []; SAMPLE.ct = r.ct || [];
     if (/^#?\/?$/.test(location.hash) || /^#?\/(attention|saleform|deals?)\b/.test(location.hash)) render();
   } catch (e) {}
 }
@@ -488,7 +513,7 @@ const sfCard = f => `<div class="card sfc" role="button" tabindex="0" onclick="g
 /* Deals & Requests: only what needs the person's answer, no tabs (Jen, 12/17, mock-up). Status is checked in My deals. */
 function sfDeals() {
   const reqRow = x => `<button class="card warn" onclick="go('#/request/${x.id}')"><div class="t">${esc(x.title)}</div><div class="s">${esc(x.addr)}</div><div class="s">A VA is waiting for your answer</div></button>`;
-  const list = sfForms().map(sfCard).concat(sfWaiting().map(reqRow), ltList().map(ltCard), goalAsk() ? [goalAskCard()] : []);
+  const list = ctAll().map(ctCard).concat(sfForms().map(sfCard), sfWaiting().map(reqRow), ltList().map(ltCard), goalAsk() ? [goalAskCard()] : []);
   return list.join("") || `<div class="card" style="cursor:default"><div class="t">You're all caught up &#10003;</div><div class="s">Nothing needs your attention right now.</div></div>`;
 }
 /* Answered Sale / Lease form of a deal: status in the My deals list and inside the deal (Jen, 12/22/2026, mock-up C). */
@@ -962,6 +987,7 @@ const views = {
     const hb = (rows, cols) => { const mx = Math.max(...rows.map(r => r[1]), 1); return rows.map((r, i) => `<div class="hb"><span>${esc(r[0])}</span><div class="meter"><i style="width:${Math.round(r[1] / mx * 100)}%;background:${cols ? cols[i % cols.length] : "#1a8d8f"}"></i></div><b>${r[1]}</b></div>`).join(""); };
     return header("My production") + `<div class="body">${SAMPLE.live ? "" : `<div class="demo2">Sample numbers</div>`}
       <div class="stat prof">${av(SAMPLE.agent.full || SAMPLE.agent.name, "lg")}<div><div class="t">${esc(SAMPLE.agent.name)}</div>${p.level || p.split ? `<div class="s">${p.level ? `<span class="pchip lvl">${esc(p.level)}</span>` : ""}${p.split ? ` <span class="pchip ${splitCls(p.split)}">${esc(p.split)} split</span>` : ""}</div>` : ""}${p.since ? `<div class="s">With KEY since ${p.since}${p.yrs ? ` · ${p.yrs} yrs` : ""}</div>` : ""}</div></div>
+      ${ssCard()}
       ${p.net ? `<div class="kgrid"><div class="stat k" onclick="showDetail('net')" style="cursor:pointer"><div class="s">My net commission</div><div class="big sm">${p.net[0]}</div><div class="s">${p.year} · this year</div>${cmp(netNum, sumTo(p.lyNetByMonth), x => "$" + Math.round(x).toLocaleString("en-US"))}<div class="s tap">Tap to see the deals</div></div><div class="stat k" onclick="showDetail('netall')" style="cursor:pointer"><div class="s">My net commission</div><div class="big sm">${p.net[1]}</div><div class="s">all years</div><div class="s tap">Tap to see each year</div></div></div>` : ""}
       <div class="sec">${p.year} · this year</div>
       <div class="kgrid">${p.kpi.map((k, i) => `<div class="stat k" ${p.closed ? `onclick="showDetail('${["cu", "cv", "uc", "ac"][i]}')" style="cursor:pointer"` : ""}><div class="s">${k[0]}</div><div class="big sm">${k[1]}</div><div class="s">${k[2]}</div>${cmpK(i)}</div>`).join("")}</div>
@@ -1087,6 +1113,46 @@ function goBack() { if (history.state && history.state.k >= 1) history.back(); e
 
 const MN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const fU = n => n + (n > 1 ? " units" : " unit"), fM = n => "$" + Math.round(n).toLocaleString("en-US");
+/* Sales sheet PDF for a listing or buyer presentation (Jen, 12/23/2026). KOS makes the file; the ticket from our server says for which agent. */
+const SS_GATE = "https://script.google.com/macros/s/AKfycbyq8qQuinBhAoWyk4-YGMlcCZk0J9PoUL7ScSWsJGAFmAY744cD6k0ei_pu8va91MAL/exec";
+let SS_FILE = null;
+function ssCard() {
+  if (/cappucci/i.test(SAMPLE.agent.full || "")) return ""; // Team agents only
+  return `<button class="stat sscard" onclick="ssOpen()"><span class="ssic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sales sheet PDF</b><small>For a listing or buyer presentation</small></span></button>`;
+}
+function ssPanel(html) { const s = $("#sheet"); s.innerHTML = `<div class="panel sspanel" role="dialog" aria-modal="true" aria-label="Sales sheet">${html}</div>`; s.hidden = false; s.onclick = e => { if (e.target === s) ssClose(); }; }
+function ssClose() { const s = $("#sheet"); s.hidden = true; s.innerHTML = ""; s.onclick = null; SS_FILE = null; }
+function ssOpen(err, was) {
+  const y = (SAMPLE.prod && SAMPLE.prod.year) || new Date().getFullYear(), w = was || {}, sel = (a, b) => a === b ? " selected" : "";
+  ssPanel(`<h2>Sales sheet</h2><div class="s" style="margin:-6px 0 14px">${esc(SAMPLE.agent.full || SAMPLE.agent.name)}</div>
+    <label class="ssl">Which sales<select id="ssPer"><option value="year">${y}</option><option value="12m"${sel(w.period, "12m")}>Last 12 months</option><option value="all"${sel(w.period, "all")}>All sales</option></select></label>
+    <label class="ssl">Use for<select id="ssUse"><option value="listing">Listing presentation</option><option value="buyer"${sel(w.use, "buyer")}>Buyer presentation</option></select></label>
+    ${err ? `<div class="sserr" role="alert">${esc(err)}</div>` : ""}<button class="btn pri" onclick="ssMake()">Make PDF</button><button class="link sslink" onclick="ssClose()">Close</button>`);
+}
+async function ssMake() {
+  const o = { period: $("#ssPer").value, use: $("#ssUse").value }, box = {};
+  if (!SAMPLE.live) return ssOpen("Please sign in first.", o);
+  ssPanel(`<div style="text-align:center;padding:26px 0"><div class="spin" style="margin:0 auto 14px"></div><b>Making the PDF…</b><div class="s" style="margin-top:6px">Getting the sales and photos. This can take a few seconds.</div></div>`);
+  const mine = $("#sheet").firstElementChild, gone = () => $("#sheet").firstElementChild !== mine; // closed while waiting
+  let file = null, homes = 0, err = "";
+  try {
+    const t = await call(Object.assign({ action: "salesTicket" }, o, window.PEEK && window.PEEK.email ? { viewAs: window.PEEK.email } : {}));
+    if (!t || !t.ok) err = t && t.error === "PICK_AGENT" ? "Pick an agent first, using View as." : "Could not make the PDF. Please try again.";
+    else {
+      const j = await (await fetch(SS_GATE, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "salesSheet", ticket: t.ticket }) })).json();
+      if (!j || !j.ok) err = (j && j.error && j.error.message) || "Could not make the PDF. Please try again.";
+      else { const b = atob(j.data.base64), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); file = new File([a], j.data.name, { type: "application/pdf" }); homes = j.data.homes; }
+    }
+  } catch (e) { err = "Check your connection and try again."; }
+  if (gone()) return;
+  if (!file) return ssOpen(err, o);
+  SS_FILE = file;
+  const can = navigator.canShare && navigator.canShare({ files: [file] });
+  ssPanel(`<h2>Your PDF is ready</h2><div class="s" style="margin:-6px 0 14px;overflow-wrap:anywhere">${esc(file.name)} · ${homes} ${homes === 1 ? "home" : "homes"}</div>
+    ${can ? `<button class="btn pri" onclick="ssShare()">Share or attach</button>` : ""}<button class="btn${can ? "" : " pri"} ssdl" onclick="ssSave()">Download</button><button class="link sslink" onclick="ssClose()">Close</button>`);
+}
+async function ssShare() { try { await navigator.share({ files: [SS_FILE], title: SS_FILE.name }); } catch (e) { if (e && e.name !== "AbortError") toast("Could not share. Use Download."); } }
+function ssSave() { const u = URL.createObjectURL(SS_FILE), a = document.createElement("a"); a.href = u; a.download = SS_FILE.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
 function showDetail(kind, i) {
   const p = SAMPLE.prod; if (!p || !p.closed) return;
   let title, sub, rows;
