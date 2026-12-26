@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>2026 Year-End Stats</title>
+<style>
+:root{--ink:#1d2f33;--soft:#56686c;--line:#dfe8e8;--teal:#1a8d8f;--deep:#126b6d;--light:#a9d8d9;--wash:#eef7f7;--bg:#f5f8f8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Lato,"Segoe UI",Arial,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 18px 40px}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:18px}
+h1{font-size:30px;line-height:1.15;margin:0;color:var(--deep)}h2{font-size:18px;line-height:1.3;margin:0 0 10px}
+.sub{color:var(--soft);margin-top:4px}
+button{font:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #1ec3c6;outline-offset:2px}
+.up{background:var(--deep);color:#fff;border:0;border-radius:10px;padding:12px 22px;font-weight:700}.up:hover{background:#0d5557}.up[disabled],.copy[disabled]{opacity:.65;cursor:default}
+.note{background:var(--wash);border:1px solid #cfe6e6;border-radius:12px;padding:12px 16px;margin-bottom:18px}
+.note[hidden]{display:none}
+.msg{margin:-6px 0 18px;padding:10px 16px;border-radius:10px;background:#fff6dc;border:1px solid #ecd9a0}.msg[hidden]{display:none}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.copy{background:#fff;border:1.5px solid var(--deep);color:var(--deep);border-radius:10px;padding:10px 16px;font-weight:700}
+.side{display:grid;grid-template-columns:repeat(12,1fr);margin-bottom:20px;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.side>div{padding:14px 18px;border-top:1px solid var(--line)}.side>.hd,.g3{grid-column:1/-1}.side>.big{grid-column:span 5}.side>.g4{grid-column:span 7;border-left:1px solid var(--line)}.ch{grid-column:span 7}.tws{grid-column:span 5;border-left:1px solid var(--line)}.side>.hd{border:0;background:var(--deep);color:#fff;font-size:20px;font-weight:700;padding:12px 18px}.side.t>.hd{background:var(--teal);background:#2b5f75}
+.lab{color:var(--soft);font-size:14px}.num{font-weight:700;font-size:24px;line-height:1.25}.big .num{font-size:34px;color:var(--deep)}.small{color:var(--soft);font-size:13px}
+.big{display:grid;grid-template-columns:2fr 3fr;gap:12px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+h2{font-size:16px;margin-bottom:6px}
+.chart{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;align-items:end;height:130px;border-bottom:1px solid #c9d6d6}
+.col{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:100%;position:relative}.col b{font-size:12px;text-align:center;font-weight:400;color:var(--soft)}.col.top b{font-weight:700;color:var(--ink)}
+.fill{background:var(--light);border-radius:4px 4px 0 0}.col.top .fill{background:var(--teal)}.fill.nx{border:1.5px dashed var(--deep);background:#fff!important;border-bottom:0;margin-bottom:2px}.fill.nx + .fill{border-radius:0}
+.tip{display:none;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:7px 11px;font-size:13px;white-space:nowrap;z-index:3}.col:hover .tip,.col:focus .tip{display:block}.col:nth-child(-n+3) .tip{left:0;transform:none}.col:nth-child(n+10) .tip{left:auto;right:0;transform:none}
+.mon{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;text-align:center;font-size:12px;color:var(--soft);padding-top:4px}
+.key{display:flex;gap:16px;font-size:13px;color:var(--soft);margin-top:6px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--light)}.key .k1{background:var(--teal)}.key .k2{background:#fff;border:1.5px dashed var(--deep)}
+.tw{display:grid;grid-template-columns:150px 1fr 30px;gap:10px;align-items:center;margin:4px 0;font-size:15px}.tw i{display:block;height:11px;border-radius:0 4px 4px 0;background:var(--light)}.tw b{text-align:right}
+ul{list-style:none;margin:0;padding:0}.row{display:flex;gap:10px;justify-content:space-between;font-size:14px;padding:3px 0}.row span:last-child{white-space:nowrap}
+.next{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px}.next ul{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}.next li{padding:8px 0;border-top:1px solid var(--line)}.next label{display:flex;gap:12px;align-items:flex-start;cursor:pointer}.next input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--deep);flex:none}.next .g{flex:1}.off{opacity:.55;text-decoration:line-through}
+.kp,.see,.tw,.mrow{border:0;background:none;color:inherit;text-align:left;padding:0}.kp{display:block;margin:-8px -10px;padding:8px 10px;border-radius:10px}.kp:hover,.tw:hover,.mrow:hover{background:var(--wash)}.kp .lab::after,.mrow .nm::after{content:" \203A";color:var(--teal);font-weight:700}.tw{width:100%;border-radius:6px}button.col{border:0;background:none;padding:0;color:inherit}button.col:hover .fill{filter:brightness(.93)}
+.see{color:var(--deep);font-weight:700;font-size:14px;margin-top:8px;text-decoration:underline;text-underline-offset:3px}
+dialog{border:0;border-radius:16px;padding:0;width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 48px);color:var(--ink);box-shadow:0 20px 60px rgba(10,40,42,.35)}dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:rgba(15,40,43,.5)}
+.dh{display:flex;gap:12px;align-items:flex-start;padding:16px 20px;border-bottom:1px solid var(--line)}.dh>div{flex:1}.dh h2{font-size:21px;margin:0;color:var(--deep)}.dh button{border:1.5px solid var(--deep);background:#fff;color:var(--deep);border-radius:9px;padding:6px 14px;font-weight:700}.dh button[hidden]{display:none}
+.ds{padding:12px 20px;border-bottom:1px solid var(--line)}.ds input{width:100%;font:inherit;color:inherit;padding:10px 14px;border:1.5px solid #b9cccc;border-radius:10px;background:#fff}.ds .small{margin-top:6px}.ds .small:empty{display:none}.db [hidden]{display:none}
+.ds[hidden]{display:none}.fubi{grid-column:1/-1}.ab{padding:7px 14px;font-size:14px}.ab:hover{background:var(--wash)}.info{display:grid;grid-template-columns:190px 1fr;gap:4px 18px;padding:12px 0;border-bottom:1px solid var(--line)}.info b{font-size:16px}.info div{grid-column:2}.info div span{color:var(--soft)}.db p{margin:12px 0}
+.db{overflow:auto;flex:1;padding:4px 20px 20px}.db h3{position:sticky;top:0;background:#fff;margin:0;padding:14px 0 6px;font-size:15px;display:flex;justify-content:space-between;border-bottom:2px solid var(--light)}.db h3 span{font-weight:400;color:var(--soft)}
+.it{display:flex;gap:14px;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}.it>span:last-child{text-align:right;white-space:nowrap}.mrow{width:100%}.tag{background:#fff6dc;border:1px solid #ecd9a0;border-radius:6px;padding:0 6px;font-size:12px;white-space:nowrap}
+@media(max-width:820px){.info{display:block}.info div{margin-top:4px}dialog{width:100vw;max-width:100vw;height:100%;max-height:100%;border-radius:0}.next ul{grid-template-columns:1fr}.side{display:block;margin-bottom:14px}.side>.g4,.tws{border-left:0}.side>div{padding:12px 14px}.big .num{font-size:27px}.g4{grid-template-columns:1fr 1fr}.num{font-size:21px}.acts,.acts button{width:100%}.chart,.mon{gap:3px}.col b,.mon{font-size:11px}.tw{grid-template-columns:135px 1fr 26px}}
+.in{text-align:center;padding:34px 18px}.in p{margin:0 0 16px}.in .er{color:#a5301f;font-weight:700}#gbtn{display:inline-block;min-height:44px}
+</style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body><div class="wrap">
+<header><div><h1>2026 Year-End Stats</h1><div class="sub" id="asof"></div></div><div class="acts"><button class="copy" id="copy" disabled>Copy these stats</button><button class="up" id="up" disabled>Update data</button></div></header>
+<div class="note" id="note" hidden></div><div class="msg" id="msg" role="status" hidden></div>
+<main id="out"><div class="next">Loading the numbers...</div></main></div>
+<dialog id="dlg" aria-labelledby="dt"><div class="dh"><button id="back" hidden>Back</button><div><h2 id="dt"></h2><div class="sub" id="ds"></div></div><button id="shut">Close</button></div><div class="ds"><input type="search" id="q" autocomplete="off" aria-label="Search this list"><div class="small" id="qn" role="status"></div></div><div class="db" id="db" tabindex="0"></div></dialog>
+<script>
+function nsSum_(list) {
+  var o = { units: 0, volume: 0, buyers: 0, sellers: 0, homes: 0, million: [], towns: [], months: [], homeList: [] }, homes = {}, tw = {}, i;
+  for (i = 0; i < 12; i++) o.months.push({ u: 0, v: 0 });
+  list.forEach(function (x) {
+    o.units += x.u; o.volume += x.v; if (x.k === 'buy') o.buyers += x.u; else o.sellers += x.u;
+    var m = o.months[+x.d.slice(5, 7) - 1]; m.u += x.u; m.v += x.v;
+    if (!homes[x.h]) homes[x.h] = { a: x.a, t: x.t, s: x.s, p: x.p, d: x.d, next: !!x.next, deals: [] };
+    homes[x.h].deals.push(x);
+  });
+  Object.keys(homes).forEach(function (k) {
+    var h = homes[k], n = h.t || 'No town'; o.homes++; o.homeList.push(h);
+    if (h.p >= 1000000) o.million.push(h);
+    var t = tw[n] || (tw[n] = { n: n, s: h.s, c: 0, v: 0 }); t.c++; t.v += h.p;
+  });
+  o.million.sort(function (a, b) { return b.p - a.p; });
+  o.towns = Object.keys(tw).map(function (k) { return tw[k]; }).sort(function (a, b) { return b.c - a.c || b.v - a.v; });
+  return o;
+}
+</script>
+<script>
+var DATA = null, OFF = {}, MN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function $(i) { return document.getElementById(i); }
+function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function n(x) { return String(Math.round(x * 10) / 10).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function usd(x) { return '$' + String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function day(d) { return MN[+d.slice(5, 7) - 1].slice(0, 3) + ' ' + (+d.slice(8, 10)); }
+function deals(g, all) { var f = function (x) { return g === 'all' || x.g === g; }; return DATA.closed.filter(f).concat(all ? DATA.next.filter(function (x) { return f(x) && !OFF[x.h + x.k + x.ag]; }).map(function (x) { var o = {}; for (var k in x) o[k] = x[k]; o.next = true; return o; }) : []); }
+function best(s, k) { var b = 0; s.months.forEach(function (m, i) { if (m[k] > s.months[b][k]) b = i; }); return b; }
+var NAME = { all: 'Total Brokerage (includes Team)', team: 'Team only' };
+/** One side of the page. max = the tallest month of the brokerage, so the two charts use the same scale. */
+function side(g, max) {
+  var list = deals(g, true), s = nsSum_(list), c = nsSum_(deals(g)), onx = nsSum_(list.filter(function (x) { return x.next; })), bu = best(s, 'u'), bv = best(s, 'v'), f = DATA.fub, tm = s.towns.slice(0, 6), open = DATA.next.length > 0;
+  var kp = function (k, l, v, x) { return '<button type="button" class="kp" data-open="' + g + '|' + k + '"><div class="lab">' + l + '</div><div class="num">' + v + '</div>' + (x ? '<div class="small">' + x + '</div>' : '') + '</button>'; };
+  return '<section class="side ' + (g === 'all' ? 'b' : 't') + '" aria-label="' + NAME[g] + '"><div class="hd">' + NAME[g] + '</div>' +
+    '<div class="big">' + kp('deals', open ? 'Deals by end of year' : 'Deals', n(s.units), open ? 'Closed so far: ' + n(c.units) : '') + kp('volume', open ? 'Volume by end of year' : 'Volume', usd(s.volume), open ? 'Closed so far: ' + usd(c.volume) : '') + '</div>' +
+    '<div class="g4">' + kp('buyers', 'Buyers', n(s.buyers)) + kp('sellers', 'Sellers', n(s.sellers)) + kp('homes', 'Homes sold', n(s.homes)) + kp('million', '$1M and above', n(s.million.length)) + '</div>' +
+    (g === 'all' ? '' : '<div class="g3">' + kp('convos', 'Conversations', n(f.convos)) + kp('followUps', 'Follow-up calls', n(f.followUps)) + kp('apSet', 'Appointments set', n(f.apSet)) + '<div class="fubi"><button type="button" class="copy ab" data-open="team|info">About the FUB numbers</button></div></div>') +
+    '<div class="ch"><h2>Biggest closing month: ' + MN[bu] + ' (' + n(s.months[bu].u) + ' deals)</h2><div class="small">Highest volume: ' + MN[bv] + ', ' + usd(s.months[bv].v) + '</div><div class="chart">' + s.months.map(function (m, i) { var q = onx.months[i].u; return '<button type="button" class="col' + (i === bu ? ' top' : '') + '" data-open="' + g + '|month|' + i + '" aria-label="' + MN[i] + ', ' + n(m.u) + ' deals, ' + usd(m.v) + '"><div class="tip">' + MN[i] + ': ' + n(m.u) + ' deals, ' + usd(m.v) + (q ? '<br>' + n(q) + ' still to close' : '') + '</div><b>' + (m.u ? n(m.u) : '') + '</b>' + (q ? '<div class="fill nx" style="height:' + q / max * 80 + '%"></div>' : '') + '<div class="fill" style="height:' + (m.u - q) / max * 80 + '%"></div></button>'; }).join('') + '</div><div class="mon">' + MN.map(function (x) { return '<span>' + x.slice(0, 3) + '</span>'; }).join('') + '</div><div class="key"><span><i class="k1"></i>Biggest month</span><span><i></i>Closed deals</span>' + (onx.units ? '<span><i class="k2"></i>Still to close</span>' : '') + '</div><button type="button" class="see" data-open="' + g + '|months">See all months</button></div>' +
+    '<div class="tws"><h2>Towns with the most homes sold</h2>' + tm.map(function (t) { return '<button type="button" class="tw" data-open="' + esc(g + '|town|' + t.n) + '"><span>' + esc(t.n) + ', ' + esc(t.s) + '</span><span><i style="width:' + t.c / tm[0].c * 100 + '%"></i></span><b>' + t.c + '</b></button>'; }).join('') + '<button type="button" class="see" data-open="' + g + '|towns">See all ' + s.towns.length + ' towns</button></div>' + '</section>';
+}
+function draw() {
+  var b = nsSum_(deals('all', true)), max = b.months[best(b, 'u')].u || 1, nx = DATA.next, late = DATA.late || [], allTeam = nx.every(function (x) { return x.g === 'team'; });
+  $('asof').textContent = 'Data as of ' + DATA.asOf;
+  // The welcome message is in the email. The page only says so when the year is over: final, or a deal is still waiting.
+  $('note').hidden = !late.length && !DATA.over;
+  $('note').innerHTML = late.length ? '<b>Not final yet.</b> ' + late.length + (late.length > 1 ? ' deals' : ' deal') + ' due to close in 2026 not marked closed yet, so not counted: ' + esc(late.join('; ')) + '. Click <b>Update data</b> again later.' : '<b>These are the year-end numbers.</b> The year is over and no 2026 closing is waiting.';
+  $('out').innerHTML = side('all', max) + side('team', max) +
+    (nx.length ? '<div class="next"><h2>Projected to close by December 31</h2><div class="small">' + (allTeam ? 'These are all Team deals, so they are in both totals. ' : '') + 'If a deal will not close this year, remove the check and the totals will change.</div><ul>' + nx.map(function (x) { var k = x.h + x.k + x.ag; return '<li><label><input type="checkbox" data-k="' + esc(k) + '"' + (OFF[k] ? '' : ' checked') + '><span class="g' + (OFF[k] ? ' off' : '') + '">' + esc(x.a) + ', ' + esc(x.t) + ', ' + esc(x.s) + '<br><span class="small">' + day(x.d) + ' | ' + (x.k === 'buy' ? 'Buyer' : 'Seller') + ' side | ' + esc(x.ag) + '</span></span><span>' + usd(x.v) + '</span></label></li>'; }).join('') + '</ul></div>' : '') +
+    '<div class="small">Sales only, no rentals. A deal is one side of a sale: if we helped both the buyer and the seller of a home, that is 2 deals and 1 home. A shared deal counts as half. Conversations are calls of 1 minute or longer. The Follow Up Boss numbers are not projected.</div>';
+}
+function text() {
+  var one = function (g) { var s = nsSum_(deals(g, true)), f = DATA.fub, bu = best(s, 'u'); return [NAME[g].toUpperCase(), 'Deals: ' + n(s.units), 'Volume: ' + usd(s.volume), 'Buyers: ' + n(s.buyers), 'Sellers: ' + n(s.sellers), 'Homes sold: ' + n(s.homes), 'Top towns: ' + s.towns.slice(0, 3).map(function (t) { return t.n + ' (' + t.c + ')'; }).join(', '), 'Homes sold at $1M and above: ' + s.million.length, 'Biggest closing month: ' + MN[bu] + ' (' + n(s.months[bu].u) + ' deals)'].concat(g === 'all' ? [] : ['Conversations: ' + n(f.convos), 'Follow-up calls: ' + n(f.followUps), 'Appointments set: ' + n(f.apSet)]).join('\n'); };
+  return '2026 stats' + (DATA.next.length ? ', projected by December 31' : '') + ' (data as of ' + DATA.asOf + ')\n\n' + one('all') + '\n\n' + one('team');
+}
+/** The full list behind a card. what = deals, volume, buyers, sellers, homes, million, months, month, towns, town, convos, followUps, apSet. */
+function view(g, what, arg) {
+  var all = deals(g, true), s = nsSum_(all), pre = DATA.next.length ? ' by end of year' : '', latest = function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; };
+  var tag = function (x) { return x.next ? ' <span class="tag">Projected</span>' : ''; }, one = function (c, w) { return n(c) + ' ' + w + (c === 1 ? '' : 's'); };
+  var item = function (l, sub, r, rs, x) { return '<div class="it"' + (x ? ' data-u="' + x.u + '" data-v="' + x.v + '"' : '') + '><span>' + l + (sub ? '<br><span class="small">' + sub + '</span>' : '') + '</span><span>' + r + (rs ? '<br><span class="small">' + rs + '</span>' : '') + '</span></div>'; };
+  var go = function (k, l, r, rs) { return '<button type="button" class="it mrow" data-open="' + esc(g + '|' + k) + '"><span class="nm">' + l + '</span><span>' + r + (rs ? '<br><span class="small">' + rs + '</span>' : '') + '</span></button>'; };
+  var groups = function (list, f, head) { return MN.map(function (m, i) { var l = list.filter(function (x) { return +x.d.slice(5, 7) === i + 1; }).sort(latest); return l.length ? '<h3>' + m + '<span>' + head(l) + '</span></h3>' + l.map(f).join('') : ''; }).reverse().join(''); };
+  var dealList = function (list) { return groups(list, function (x) { return item(esc(x.a) + ', ' + esc(x.t) + ', ' + esc(x.s) + tag(x), day(x.d) + ' | ' + (x.k === 'buy' ? 'Buyer' : 'Seller') + ' side | ' + esc(x.ag), usd(x.v), x.u !== 1 ? 'counts as ' + n(x.u) + ' deal, price ' + usd(x.p) : '', x); }, function (l) { var q = nsSum_(l); return one(q.units, 'deal') + ', ' + usd(q.volume); }); };
+  var homeList = function (list) { return groups(list, function (h) { var k = {}, a = []; h.deals.forEach(function (x) { k[x.k] = 1; if (a.indexOf(x.ag) < 0) a.push(x.ag); }); return item(esc(h.a) + ', ' + esc(h.t) + ', ' + esc(h.s) + tag(h), day(h.d) + ' | ' + (k.buy && k.list ? 'Buyer and seller side' : k.buy ? 'Buyer side' : 'Seller side') + ' | ' + a.map(esc).join(', '), usd(h.p)); }, function (l) { return one(l.length, 'home'); }); };
+  var sub = function (list) { var q = nsSum_(list), sh = list.filter(function (x) { return x.u !== 1; }).length, p = list.filter(function (x) { return x.next; }).length; return usd(q.volume) + (p ? ' | ' + p + ' projected' : '') + (sh ? ' | ' + list.length + ' on the list, ' + sh + ' shared and counted as half' : ''); };
+  if (what === 'deals' || what === 'volume') return { t: what === 'deals' ? 'Deals' + pre + ': ' + n(s.units) : 'Volume' + pre + ': ' + usd(s.volume), s: (what === 'volume' ? one(s.units, 'deal') + ' | ' : '') + sub(all), h: dealList(all) };
+  if (what === 'buyers' || what === 'sellers') { var l = all.filter(function (x) { return (x.k === 'buy') === (what === 'buyers'); }); return { t: (what === 'buyers' ? 'Buyers: ' : 'Sellers: ') + n(s[what]), s: sub(l), h: dealList(l) }; }
+  if (what === 'month') { var ml = all.filter(function (x) { return +x.d.slice(5, 7) === +arg + 1; }); return { t: MN[arg] + ': ' + one(s.months[arg].u, 'deal'), s: sub(ml), h: dealList(ml) || '<p>No deals closed this month.</p>' }; }
+  if (what === 'months') return { t: 'Deals by closing month', s: one(s.units, 'deal') + ' | ' + usd(s.volume), h: s.months.map(function (m, i) { return go('month|' + i, MN[i], one(m.u, 'deal'), usd(m.v)); }).join('') };
+  if (what === 'homes') return { t: 'Homes sold: ' + n(s.homes), s: 'Each home is counted once, even if we helped both the buyer and the seller.', h: homeList(s.homeList) };
+  if (what === 'million') return { t: 'Homes sold at $1M and above: ' + s.million.length, s: '', h: homeList(s.million) };
+  if (what === 'towns') return { t: 'Homes sold in ' + s.towns.length + ' towns', s: one(s.homes, 'home'), h: s.towns.map(function (t) { return go('town|' + t.n, esc(t.n) + ', ' + esc(t.s), one(t.c, 'home'), usd(t.v)); }).join('') };
+  if (what === 'info') {
+    var i = DATA.fub, line = function (name, how, where) { return '<div class="info"><b>' + name + '</b><div><span>What we count:</span> ' + how + '</div><div><span>Where to check:</span> ' + where + '</div></div>'; };
+    return { t: 'About the FUB numbers', s: 'January 1 to ' + DATA.fubTo, info: true, h: '<h3>Want to verify the numbers?</h3><p>Close this box and click any card. The deal cards open the full list with the address, closing date, agent and price, and you can search it. The three Follow Up Boss cards show the count for each month. To see each call or appointment, check in Follow Up Boss as shown below.</p><h3>How we got them</h3><p>KOS copies the calls and appointments from Follow Up Boss into a Google Sheet, and this page counts them from that sheet. Only the ' + DATA.agents + ' Team agents are counted. Calls made by the VAs, the ISA and the office agents are not included.</p><h3>Each number, and where to check it in Follow Up Boss</h3>' +
+      line('Follow-up calls: ' + n(i.followUps), 'Calls made by our Team agents, answered or not. Texts, emails and incoming calls are not included.', 'Reporting > Calls > Call Report, the <b style="font-size:inherit">Calls Made</b> column.') +
+      line('Conversations: ' + n(i.convos), 'Calls of 1 minute or longer, incoming or outgoing. This is the KOS rule.', 'The same Call Report, the <b style="font-size:inherit">Connected</b> column (1 minute or longer). The Conversations column there will be lower, because Follow Up Boss counts only calls of 2 minutes or longer. By that rule we have ' + n(i.convos2) + '.') +
+      line('Appointments set: ' + n(i.apSet), 'Showings and consultations with a Team agent, by the date they were set, even if a VA or the ISA set them. An appointment with two agents counts once. Appointments with no type are not included, so the real number may be higher.', 'Reporting > Agent Activity, the appointments columns. The total there will be different, because that report counts appointments for each agent.') +
+      '<h3>When you check in Follow Up Boss</h3><p>Set the dates to January 1 to ' + esc(DATA.fubTo) + ' and choose only the Team agents. The owner and admins can see all the agents. An agent can see only their own numbers.</p>' };
+  }
+  if (what === 'town') { var hl = s.homeList.filter(function (h) { return (h.t || 'No town') === arg; }); return { t: arg + ': ' + one(hl.length, 'home') + ' sold', s: '', h: homeList(hl) }; }
+  var F = DATA.fub, ty = F.types, name = { convos: ['Conversations', 'Calls of 1 minute or longer'], followUps: ['Follow-up calls', 'Calls made by our agents'], apSet: ['Appointments set', 'Showings and consultations, by the date they were set'] }[what];
+  return { t: name[0] + ': ' + n(F[what]), s: name[1] + '. From Follow Up Boss, January 1 to ' + DATA.fubTo + '.', h: '<h3>By month</h3>' + MN.map(function (m, i) { return item(m, '', n(F.m[what][i])); }).join('') + (what === 'apSet' ? '<h3>By type</h3>' + Object.keys(ty).sort(function (a, b) { return ty[b] - ty[a]; }).map(function (k) { return item(esc(k), '', n(ty[k])); }).join('') : '') };
+}
+var POP = [];
+/** Show only the rows that have every word typed. The month heading counts as part of its rows. */
+function find() {
+  var clean = function (t) { return t.toLowerCase().replace(/(\d),(?=\d)/g, '$1'); }, w = clean($('q').value).split(/[\s,]+/).filter(Boolean), head = null, any = false, hit = 0, all = 0, u = 0, v = 0, deal = false, end = function () { if (head) head.hidden = !any; };
+  [].forEach.call($('db').children, function (e) {
+    if (e.tagName === 'H3') { end(); head = e; any = false; if (e.lastElementChild) e.lastElementChild.hidden = w.length > 0; return; }
+    if (!e.classList.contains('it')) return;
+    var t = clean((head ? head.firstChild.textContent + ' ' : '') + [].map.call(e.querySelectorAll('span'), function (x) { return x.textContent; }).join(' ')), ok = w.every(function (x) { return t.indexOf(x) >= 0; });
+    e.hidden = !ok; all++; if (ok) { any = true; hit++; if (e.dataset.u) { u += +e.dataset.u; v += +e.dataset.v; } } if (e.dataset.u) deal = true;
+  });
+  end();
+  $('qn').textContent = !w.length ? '' : !hit ? 'Nothing found. Try a shorter word.' : 'Found ' + hit + ' of ' + all + (deal ? ': ' + n(u) + (u === 1 ? ' deal, ' : ' deals, ') + usd(v) : '');
+}
+$('q').oninput = function () { POP[POP.length - 1].q = this.value; find(); $('db').scrollTop = 0; };
+function show() { var p = POP[POP.length - 1], q = p.k.split('|'), v = view(q[0], q[1], q.slice(2).join('|')); $('dt').textContent = v.t; $('ds').textContent = NAME[q[0]] + (v.s ? ' | ' + v.s : ''); $('db').innerHTML = v.h; $('q').value = p.q || ''; $('q').placeholder = /^(convos|followUps|apSet)$/.test(q[1]) ? 'Search a month' + (q[1] === 'apSet' ? ' or type' : '') : q[1] === 'months' ? 'Search a month' : q[1] === 'towns' ? 'Search a town' : 'Search address, town, agent or month'; $('q').parentNode.hidden = !!v.info; if (!v.info) find(); $('db').scrollTop = p.y || 0; $('back').hidden = POP.length < 2; if (!$('dlg').open) { $('dlg').showModal(); $('shut').focus(); } }
+document.addEventListener('click', function (e) { var b = e.target.closest('[data-open]'); if (!b) return; if ($('dlg').open) POP[POP.length - 1].y = $('db').scrollTop; else POP = []; POP.push({ k: b.dataset.open }); show(); if (POP.length > 1) $('back').focus(); });
+$('back').onclick = function () { POP.pop(); show(); };
+$('shut').onclick = function () { $('dlg').close(); };
+$('dlg').onclick = function (e) { if (e.target === this) this.close(); };
+function say(t) { $('msg').textContent = t; $('msg').hidden = !t; }
+$('out').addEventListener('change', function (e) { var k = e.target.dataset.k; if (k == null) return; if (e.target.checked) delete OFF[k]; else OFF[k] = 1; draw(); var c = [].filter.call(document.querySelectorAll('.next input'), function (i) { return i.dataset.k === k; })[0]; if (c) c.focus(); });
+$('copy').onclick = function () { var t = text(), b = this, ok = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy these stats'; }, 1800); }, old = function () { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); var r = document.execCommand('copy'); a.remove(); if (r) ok(); else say('Copy did not work. Please select the numbers and copy them.'); }; if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, old); else old(); };
+/** The numbers are not in this page. The server sends them only after a Google sign-in by a person on its list. #open=all|deals opens that list. */
+var API = 'https://script.google.com/macros/s/AKfycbySD-An_J-fc414yW7gqmBL-a-3Xu2TnD7q8LfcnXZfl_nM961Dy6zzbKhL61KS6Jea-g/exec', CLIENT = '276571038346-os8bau66qttd72ta5thd9i3lkgukpljl.apps.googleusercontent.com', LINK = new URLSearchParams(location.hash.slice(1)), TOKEN = '', KEEP = 'yearEndSignIn', ready = false;
+function who(t) { try { return JSON.parse(decodeURIComponent(escape(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { return {}; } }
+/** Every card in the email opens a new tab, so the sign-in is kept in this browser until Google ends it (1 hour). */
+function keep(t) { TOKEN = t; try { if (t) localStorage.setItem(KEEP, t); else localStorage.removeItem(KEEP); } catch (e) {} }
+function kept() { try { var t = localStorage.getItem(KEEP) || ''; return who(t).exp * 1000 > Date.now() + 60000 ? t : ''; } catch (e) { return ''; } }
+function ask(fresh, ok, fail) {
+  var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 60000);
+  fetch(API, { method: 'POST', body: JSON.stringify({ idToken: TOKEN, fresh: !!fresh }), credentials: 'omit', cache: 'no-store', signal: c.signal }).then(function (r) { return r.json(); }).then(function (r) { clearTimeout(t); if (r.ok) ok(r.data); else fail(r.error); }).catch(function () { clearTimeout(t); fail('net'); });
+}
+function signIn(err) {
+  $('up').disabled = $('copy').disabled = true; $('up').textContent = 'Update data'; $('note').hidden = true; $('asof').textContent = ''; say(''); if ($('dlg').open) $('dlg').close(); DATA = null;
+  $('out').innerHTML = '<div class="next in">' + (err ? '<p class="er">' + esc(err) + '</p>' : '') + '<p>Please sign in to see the numbers. Use the Google account of the email that this link was sent to.</p><div id="gbtn"></div></div>';
+  var tries = 0; (function go() {
+    if (!window.google || !google.accounts) { if (++tries === 40) $('gbtn').textContent = 'The Google sign-in did not load. Please refresh this page.'; if (tries < 200) setTimeout(go, 300); return; }
+    if (!ready) { google.accounts.id.initialize({ client_id: CLIENT, callback: function (r) { keep(r.credential); load(); }, auto_select: !err }); ready = true; }
+    google.accounts.id.renderButton($('gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', width: 280 });
+    if (!err) google.accounts.id.prompt();
+  })();
+}
+function refuse(e) {
+  if (e !== 'signin' && e !== 'who') return false;
+  var m = who(TOKEN).email || 'This account'; keep(''); if (e === 'who' && window.google && google.accounts) google.accounts.id.disableAutoSelect();
+  signIn(e === 'who' ? m + ' does not have access to this page. Please choose another account.' : 'Your sign-in has ended. Please sign in again.'); return true;
+}
+$('up').onclick = function () {
+  var b = this, end = function () { b.disabled = false; b.textContent = 'Update data'; }; b.disabled = true; b.textContent = 'Updating...'; say('');
+  ask(true, function (d) { end(); DATA = d; OFF = {}; draw(); say('Updated. The data is now as of ' + d.asOf + '.'); }, function (e) { if (refuse(e)) return; end(); say('The update did not work, so the numbers did not change. Please try again in a minute.'); });
+};
+function load() {
+  $('out').innerHTML = '<div class="next">Loading the numbers...</div>';
+  ask(false, function (d) {
+    DATA = d; draw(); $('up').disabled = $('copy').disabled = false;
+    [].some.call(document.querySelectorAll('#out [data-open]'), function (b) { if (b.dataset.open !== LINK.get('open')) return false; b.click(); return true; });
+  }, function (e) { if (refuse(e)) return; $('out').innerHTML = '<div class="next">The numbers did not load.<br><button type="button" class="see" id="again">Try again</button></div>'; $('again').onclick = load; });
+}
+window.addEventListener('hashchange', function () { location.reload(); });
+TOKEN = kept(); if (TOKEN) load(); else signIn();
+</script></body></html>
