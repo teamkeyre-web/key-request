@@ -184,16 +184,16 @@ const SAMPLE = {
       act: [["Wed 12/02", "Cherry", "Clear to close received"], ["Mon 11/30", "Cherry", "Appraisal received"]] }
   ],
   prod: {
-    year: 2026, level: "Level 6", split: "75/25", since: "Sep 2021",
-    kpi: [["Closed (sales + rental)", "16", "15 sales · 1 rental"], ["Volume (sale)", "$6.78M", "15 sales in 2026"], ["Net (sales + referrals)", "$105,489", "Lead agent net + referral"],
-          ["Under contract", "1", "$380K pending"], ["Active listings", "3", ""], ["Avg days on market", "60", "106.2% sale-to-list"]],
-    unitsByMonth: [0, 3, 2, 3, 3, 1, 3, 1, 1, 0, 3, 0],
-    volByMonth: [0, 0.8, 0.5, 1.2, 0.9, 0.7, 0.9, 0.3, 0.2, 0, 1.3, 0],
-    ucStage: [["Closing Prep", 1]], listStage: [["Listing Prep", 2], ["Coming Soon", 0], ["Active Listing", 1]],
-    mix: [["Buy", 13], ["List", 4], ["Referral", 1]],
-    area: [["Colchester CT", 2], ["Norwich CT", 2], ["Berlin CT", 1], ["West Haven CT", 1], ["Other", 9]],
-    deadlines: [["12/03/2026", "Closing · 64 Broadway Street"]],
-    years: [["2026", 16, "$6.78M", 12, 4, 1, "$105,489"], ["2025", 25.5, "$10.18M", 17, 10, 0, "$129,011"], ["2024", 24, "$5.95M", 17, 7, 0, "$80,470"], ["2023", 16, "$3.98M", 12, 4, 0, "—"], ["2022", 16, "$2.87M", 9, 11, 0, "—"]]
+    year: 2026, level: "Level 3", split: "70/30", since: "Jan 2022",
+    kpi: [["Closed (sales + rental)", "12", "12 sales · 0 rental"], ["Volume (sale)", "$3.6M", "12 sales in 2026"], ["Net (sales + referrals)", "$60,000", "Lead agent net + referral"],
+          ["Under contract", "3", "$1.28M pending"], ["Active listings", "1", ""], ["Avg days on market", "30", "100% sale-to-list"]],
+    unitsByMonth: [0, 1, 1, 2, 1, 1, 2, 1, 1, 1, 1, 0],
+    volByMonth: [0, 0.3, 0.3, 0.6, 0.3, 0.3, 0.6, 0.3, 0.3, 0.3, 0.3, 0],
+    ucStage: [["Under Contract", 2], ["Closing Prep", 1]], listStage: [["Listing Prep", 0], ["Coming Soon", 0], ["Active Listing", 1]],
+    mix: [["Buy", 8], ["List", 4], ["Referral", 0]],
+    area: [["Warwick RI", 4], ["Cranston RI", 3], ["Providence RI", 3], ["Other", 2]],
+    deadlines: [["12/04/2026", "Closing · 71 Bay St"]],
+    years: [["2026", 12, "$3.6M", 8, 4, 0, "$60,000"], ["2025", 10, "$3M", 6, 4, 0, "$50,000"], ["2024", 8, "$2.4M", 5, 3, 0, "$40,000"], ["2023", 6, "$1.8M", 4, 2, 0, "—"], ["2022", 4, "$1.2M", 3, 1, 0, "—"]]
   },
   va: { date: "Today, Tue 12/01 · Eastern time", list: [
     { n: "Jennifer", on: true, time: "2 PM - 10 PM", note: "Ends in 6h 30m", brk: "Break 6 PM - 6:30 PM", pct: 20 },
