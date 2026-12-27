@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Client type</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:0 12px;font-family:Arial,sans-serif;background:#f4f8f8;color:#2b2b2a;text-align:center}
+.card{max-width:460px;margin:24px auto;background:#fff;border:1px solid #dfe9e9;border-radius:12px;padding:20px}
+h1{font-size:15px;color:#17706e;margin:0 0 4px}
+h2{font-size:20px;margin:14px 0 4px}
+p{margin:8px 0}
+.mut{color:#5f6b6b;font-size:14px}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}
+.pick button{font:inherit;font-weight:700;color:#125b59;background:#fff;border:1.5px solid #9cc7c4;border-radius:10px;padding:12px 8px;cursor:pointer}
+.pick small{display:block;font-weight:400;font-size:12px;color:#5f6b6b;margin-top:3px}
+.pick button[aria-pressed=true]{background:#e3f3f1;border-color:#1a7a72;box-shadow:0 0 0 1.5px #1a7a72}
+input{width:100%;font:inherit;font-size:16px;border:1px solid #cfd8d8;border-radius:8px;padding:10px;margin-top:12px}
+.go{width:100%;font:inherit;font-size:17px;font-weight:700;border:0;border-radius:10px;padding:13px;color:#fff;background:#1a7a72;cursor:pointer;margin-top:14px}
+.go:disabled{opacity:.45;cursor:default}
+.alt{width:100%;font:inherit;font-weight:700;border:1px solid #9cc7c4;border-radius:10px;padding:11px;color:#125b59;background:#fff;cursor:pointer;margin-top:10px}
+.big{font-size:44px;color:#2e9e5b}
+#err{color:#b3261e;margin-top:10px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>Team KEY &middot; Client type</h1>
+<p class="mut" id="prop"></p>
+<div id="load"><p>Loading&hellip;</p></div>
+<div id="bad" hidden><p id="why"></p><button class="alt" id="again" hidden>Try again</button></div>
+<div id="ask" hidden>
+<h2>What type of buyer is your client?</h2>
+<div class="pick" id="pick"></div>
+<input id="note" maxlength="200" placeholder="Short note" aria-label="Short note" hidden>
+<button class="go" id="go" disabled>Confirm</button>
+</div>
+<div id="done" hidden><div class="big">&#10003;</div><h2>Saved</h2><p id="saved" style="font-weight:700"></p><p>Thank you. You can close this page.</p><button class="alt" id="change">Change answer</button></div>
+<div id="err" role="alert"></div>
+</div>
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbyQba2hLlGrhPQ6Qy6dVhRjPjFbiuQLHTqQr6wYGmfx8IGJ6YvFrkwblQF-yL7Gb6h1/exec';
+var TYPES = [['First-time home buyer', 'Buying a first home'], ['Investor', 'To rent out or resell'], ['Vacation / second home', 'Not the main home'], ['Relocation', 'Moving from another area'], ['Change of home', 'Moving to a bigger or smaller home'], ['Other', 'Add a short note']];
+var $ = function (id) { return document.getElementById(id); };
+var code = new URLSearchParams(location.hash.slice(1)).get('k') || '', cur = '', busy = false;
+function show(id) { ['load', 'bad', 'ask', 'done'].forEach(function (x) { $(x).hidden = x !== id; }); }
+function net(x) { return !x.message || /fetch|network|json|load/i.test(x.message) ? 'Please check your internet and try again.' : x.message; }
+function call(body) {
+  body.code = code;
+  return fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify(body) }).then(function (r) { return r.json(); }).then(function (r) { if (!r.ok) throw new Error(r.error); return r; });
+}
+function pick(t) {
+  cur = t;
+  [].forEach.call($('pick').children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-t') === t)); });
+  $('note').hidden = t !== 'Other'; if (t === 'Other') $('note').focus();
+  ready();
+}
+function ready() { $('go').disabled = busy || !cur || (cur === 'Other' && !$('note').value.trim()); }
+function saved(t, n) { $('saved').textContent = t + (n ? ': ' + n : ''); show('done'); }
+function load() {
+  show('load');
+  call({ action: 'ctInfo' }).then(function (r) {
+    $('prop').textContent = r.property + (r.buyer ? ' - ' + r.buyer : '');
+    if (r.type) { $('note').value = r.note || ''; pick(r.type); saved(r.type, r.note); } else show('ask');
+  }).catch(function (x) { $('why').textContent = net(x); $('again').hidden = net(x) === x.message; show('bad'); });
+}
+TYPES.forEach(function (t) {
+  var b = document.createElement('button'), s = document.createElement('small');
+  b.type = 'button'; b.setAttribute('data-t', t[0]); b.setAttribute('aria-pressed', 'false'); b.textContent = t[0]; s.textContent = t[1]; b.appendChild(s);
+  b.onclick = function () { pick(t[0]); }; $('pick').appendChild(b);
+});
+$('note').oninput = ready;
+$('again').onclick = load;
+$('change').onclick = function () { show('ask'); };
+$('go').onclick = function () {
+  if (busy) return; busy = true; ready(); $('err').textContent = ''; $('go').textContent = 'Saving\u2026';
+  var t = cur, n = t === 'Other' ? $('note').value.trim() : '';
+  call({ action: 'ctSave', type: t, note: n }).then(function (r) { saved(r.type, r.note); }).catch(function (x) { $('err').textContent = 'Not saved. ' + net(x); })
+    .then(function () { busy = false; $('go').textContent = 'Confirm'; ready(); });
+};
+if (/^[a-f0-9]{64}$/.test(code)) load(); else { $('why').textContent = 'This link is not complete. Please open it again from your email.'; show('bad'); }
+</script>
+</body>
+</html>
